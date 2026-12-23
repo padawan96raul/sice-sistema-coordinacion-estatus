@@ -1,0 +1,210 @@
+/* CAMPOS DE FILTRO: inputs, selects nativos y multiselect de PrimeNG comparten el mismo estilo y el mismo resaltado verde al enfocarse */
+:root {
+	--color-campo-borde: #dae2e8;
+	--color-campo-texto: #526c81;
+	--color-campo-foco: #80cbbb;
+	--color-verde-aplicar: #158961;
+}	
+
+.campo-control,
+.campo-multiselect.p-multiselect {
+	min-height: 40px;
+	height: 40px;
+	font-size: 14px;
+	color: var(--color-campo-texto);
+	background-color: #fff;
+	border: 1px solid var(--color-campo-borde);
+	border-radius: 5px;
+	box-shadow: none;
+}
+
+.campo-control:disabled {
+	background-color: #eef1f4;
+	color: #6b7f8f;
+	opacity: 1;
+}
+
+.campo-control:focus,
+.campo-control:focus-visible,
+.campo-multiselect.p-multiselect:focus-within,
+.campo-multiselect.p-multiselect.p-focus,
+.campo-multiselect.p-multiselect.p-multiselect-open {
+	outline: 2px solid var(--color-campo-foco);
+	outline-offset: 1px;
+	border-color: var(--color-campo-borde);
+	box-shadow: none;
+}
+
+.campo-multiselect .p-multiselect-label {
+	color: var(--color-campo-texto);
+	min-width: 0;
+}
+
+/* Nombres seleccionados en una sola línea: los que no caben se cortan con "…" */
+.campo-multiselect .resumen-seleccion {
+	display: block;
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}
+
+/* Misma flecha en selects nativos y multiselect */
+.campo-control.form-select {
+	padding-right: 2.25rem;
+	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23526c81' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+	background-repeat: no-repeat;
+	background-position: right 0.75rem center;
+	background-size: 16px 16px;
+}
+
+.campo-multiselect .p-multiselect-dropdown {
+	color: var(--color-campo-texto);
+	width: 2.25rem;
+}
+
+/* Placeholder de los selects (opción vacía seleccionada) */
+.campo-control.form-select:has(option[value=""]:checked) {
+	color: var(--color-campo-texto);
+	font-weight: 400;
+}
+
+/* Las opciones de la lista siempre en negro, aunque el select muestre el placeholder */
+.campo-control.form-select option {
+	color: #000;
+	font-weight: 400;
+}
+
+.panel-unidades {
+	min-width: 260px;
+	max-width: min(345px, 90vw);
+	padding: 9px 0 0;
+	background: #fff;
+	border: 1px solid #d4e2e7;
+	border-radius: 9px;
+	box-shadow: 0 10px 30px #233c5230;
+}
+
+.panel-unidades .unidades-encabezado {
+	padding: 8px 15px;
+	font-size: 11px;
+	font-weight: 700;
+	color: #8393a0;
+}
+
+.panel-unidades .unidades-divisor {
+	height: 1px;
+	margin: 4px 12px;
+	background: #cfd8de;
+	transform: scaleY(0.5);
+}
+
+.panel-unidades .unidades-todas {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	padding: 10px 15px;
+	font-size: 12px;
+	font-weight: 700;
+	color: #344b5e;
+	cursor: pointer;
+}
+
+/* Todas las casillas son el checkbox nativo; el de PrimeNG se oculta y se pinta uno nativo con el template #item */
+.panel-unidades .unidades-todas input,
+.panel-unidades .unidad-opcion input {
+	flex: none;
+	width: 16px;
+	height: 16px;
+	margin: 0;
+	accent-color: #13966d;
+	pointer-events: none;
+}
+
+.panel-unidades .p-multiselect-option .p-checkbox {
+	display: none;
+}
+
+.panel-unidades .unidad-opcion {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+}
+
+.panel-unidades .p-multiselect-header {
+	display: block;
+	padding: 0;
+	border-bottom: 0;
+	background: transparent;
+}
+
+.panel-unidades .p-multiselect-list {
+	padding: 4px 0;
+}
+
+.panel-unidades .p-multiselect-option,
+.panel-unidades .p-multiselect-option span {
+	font-family: inherit;
+	font-size: 12px;
+	font-weight: 700;
+	color: #344b5e;
+}
+
+.panel-unidades .p-multiselect-option {
+	gap: 10px;
+	padding: 10px 15px;
+}
+
+.panel-unidades .p-multiselect-option.p-focus,
+.panel-unidades .p-multiselect-option.p-multiselect-option-selected.p-focus {
+	background: transparent;
+}
+
+.panel-unidades .p-multiselect-option:hover {
+	background: #eef8f4;
+}
+
+.panel-unidades .p-multiselect-option.p-multiselect-option-selected {
+	background: transparent;
+	color: #344b5e;
+}
+
+.panel-unidades .unidades-pie {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	gap: 8px;
+	padding: 10px 12px;
+	border-top: 1px solid #e4eaee;
+	font-size: 10px;
+	color: #748793;
+}
+
+.panel-unidades .unidades-pie button {
+	padding: 7px 12px;
+	border: 0;
+	border-radius: 5px;
+	background: var(--color-verde-aplicar);
+	color: #fff;
+	font-weight: 700;
+	font-size: 12px;
+}
+
+
+/* Botón "Limpiar filtros" */
+.boton-limpiar.btn {
+	padding: 0.3rem 0.85rem;
+	border: 1px solid #c4e4da;
+	border-radius: 8px;
+	background: #fff;
+	font-size: 13px;
+	font-weight: 500;
+	color: #0b6b4a;
+	white-space: nowrap;
+}
+
+.boton-limpiar.btn:hover,
+.boton-limpiar.btn:focus-visible {
+	border-color: #7bd4c1;
+	background: #f1faf6;
+	color: #0b6b4a;
+}

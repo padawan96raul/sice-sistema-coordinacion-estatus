@@ -1,0 +1,361 @@
+<section class="avance" aria-labelledby="titulo-avance">
+	<a class="avance-regresar" [routerLink]="rutaProyectos">← Proyectos</a>
+	<header class="avance-cabecera">
+		<div>
+			<h1 id="titulo-avance">Avance del correo</h1>
+			<p class="avance-sub">Actividades de la semana, tabla de ejecución, casos de prueba, resumen, enlaces y nota. Los porcentajes se calculan al guardar.</p>
+		</div>
+		<div class="acciones">
+			<a class="btn btn-outline-secondary" [routerLink]="rutaCorreo">Ver el correo</a>
+			@if (isEditable()) {
+			<button type="button" class="btn btn-primary" (click)="guardar()" [disabled]="ocupado()">Guardar</button>
+			<button type="button" class="btn btn-outline-primary" (click)="guardar('correo')" [disabled]="ocupado()">Guardar y ver el correo</button>
+			}
+		</div>
+	</header>
+
+	@if (aviso(); as texto) { <div class="alert alert-success" role="status">{{ texto }}</div> }
+	@if (error(); as mensaje) { <div class="alert alert-danger" role="alert">{{ mensaje }}</div> }
+	@if (cargando() && !form()) { <p class="avance-sub">Cargando…</p> }
+
+	@if (form(); as f) {
+	@if (!isEditable()) { <p class="alert alert-info" role="status">Solo lectura: el avance lo captura el operativo dueño del proyecto.</p> }
+	@if (isSucio()) { <p class="avance-sucio" role="status">Hay cambios sin guardar. Los porcentajes que ves son los de lo guardado.</p> }
+
+	<!-- Formato de Excel: fuera del fieldset para que el jefe también lo descargue. -->
+	<div class="card">
+		<div class="card-body avance-excel">
+			<div>
+				<h2>Formato de Excel</h2>
+				<p class="avance-ayuda">
+					Descárgalo con los criterios de aceptación y la tabla guardada, llénalo (por HU o caso por caso) y cárgalo: si cumple los
+					criterios, reemplaza la tabla de ejecución; si una fila no cumple, no se guarda nada y te dice qué corregir. También acepta el
+					formato institucional <strong>SGMP_PC_DA_DisEjePbaQA</strong> (Diseño y Ejecución de Pruebas): toma la columna Estatus y agrupa
+					por la HU de Observaciones.
+				</p>
+			</div>
+			<div class="acciones">
+				<button type="button" class="btn btn-outline-secondary" (click)="descargarFormato()" [disabled]="ocupado()">Descargar formato</button>
+				@if (isEditable()) {
+				<input #entradaExcel id="av-excel" type="file" class="visually-hidden" accept=".xlsx,.xlsm,.csv" aria-label="Archivo de Excel con el formato lleno"
+				       (change)="elegirExcel(entradaExcel)" [disabled]="ocupado()">
+				<button type="button" class="btn btn-outline-primary" (click)="entradaExcel.click()" [disabled]="ocupado()">Cargar Excel lleno</button>
+				}
+			</div>
+		</div>
+	</div>
+
+	<fieldset [disabled]="!isEditable() || ocupado()">
+		<legend class="visually-hidden">Avance del proyecto</legend>
+
+		<div class="card">
+			<div class="card-body">
+				<label class="form-label" for="av-titulo">Título del sprint o de la entrega</label>
+				<input id="av-titulo" class="form-control" maxlength="200" [value]="f.titulo" (input)="cambiar('titulo', $any($event.target).value)"
+				       placeholder="Ej. Sprint 4 – Módulo de afiliación (demo)">
+				<p class="avance-ayuda">Va arriba de la tabla de ejecución y debajo del título del resumen.</p>
+			</div>
+		</div>
+
+		<!-- Actividades de la semana (tareas de la 4.13) -->
+		<datalist id="av-sugerencias">@for (s of sugerencias(); track s) { <option [value]="s"></option> }</datalist>
+		<div class="card">
+			<div class="card-body">
+				<h2>Actividades de la semana</h2>
+				<p class="avance-ayuda">
+					Van en el correo como «Avance de Tareas». Las observaciones aceptan los marcadores del correo, como
+					<code>{{ '{' }}dias_daily{{ '}' }}</code>, <code>{{ '{' }}horario{{ '}' }}</code> o <code>{{ '{' }}proyecto{{ '}' }}</code>.
+					Un renglón sin descripción ni observaciones no se guarda.
+				</p>
+				<div class="table-responsive">
+					<table class="table table-sm avance-tabla">
+						<caption class="visually-hidden">Actividades de la semana con su estado y observaciones</caption>
+						<thead>
+							<tr>
+								<th scope="col" class="col-desc">Descripción</th><th scope="col" class="col-estado">Estado</th><th scope="col">Observaciones</th>
+								<th scope="col">Cada semana</th><th scope="col"><span class="visually-hidden">Quitar</span></th>
+							</tr>
+						</thead>
+						<tbody>
+							@for (t of f.tareas; track $index; let i = $index) {
+							<tr>
+								<td><input class="form-control form-control-sm" maxlength="1000" list="av-sugerencias" [value]="t.descripcion"
+								           [attr.aria-label]="'Actividad de la semana ' + (i + 1) + ': descripción'" (input)="cambiarTarea(i, 'descripcion', $any($event.target).value)"></td>
+								<td>
+									<select class="form-select form-select-sm" [attr.aria-label]="'Actividad de la semana ' + (i + 1) + ': estado'"
+									        (change)="cambiarTarea(i, 'estado', $any($event.target).value)">
+										@if (!t.estado) { <option value="" selected>— Elegir —</option> }
+										@for (e of estados(); track e.cve_estado_tarea) {
+										<option [value]="e.cve_estado_tarea" [selected]="e.cve_estado_tarea === t.estado">{{ e.des_estado_tarea }}</option>
+										}
+									</select>
+								</td>
+								<td><textarea class="form-control form-control-sm" rows="2" maxlength="2000" [value]="t.obs" (focus)="obsActiva.set(i)"
+								              [attr.aria-label]="'Actividad de la semana ' + (i + 1) + ': observaciones'" (input)="cambiarTarea(i, 'obs', $any($event.target).value)"></textarea></td>
+								<td class="centro">
+									<input class="form-check-input" type="checkbox" [checked]="t.recurrente" [attr.aria-label]="'Actividad de la semana ' + (i + 1) + ': se repite cada semana'"
+									       (change)="cambiarTarea(i, 'recurrente', $any($event.target).checked)">
+								</td>
+								<td><button type="button" class="btn btn-link btn-sm" (click)="quitar('tareas', i)" [attr.aria-label]="'Quitar la actividad de la semana ' + (i + 1)">Quitar</button></td>
+							</tr>
+							} @empty {
+							<tr><td colspan="5" class="avance-sub">Sin actividades capturadas.</td></tr>
+							}
+							@for (t of tfsTareas(); track t.id_tarea) {
+							<tr class="avance-tfs">
+								<td>{{ t.des_tarea }} <span class="badge text-bg-light">TFS #{{ t.num_item_tfs }}</span></td>
+								<td>{{ desEstado(t.cve_estado_tarea) }}</td>
+								<td class="pre">{{ t.des_observacion }}</td>
+								<td colspan="2" class="avance-ayuda">De TFS</td>
+							</tr>
+							}
+						</tbody>
+					</table>
+				</div>
+				@if (tfsTareas().length) {
+				<p class="avance-ayuda">Las actividades de TFS se actualizan en cada sincronización (Datos de TFS); aquí no se editan.</p>
+				}
+				<button type="button" class="btn btn-outline-secondary btn-sm" (click)="agregar('tareas')">Agregar actividad de la semana</button>
+				@if (frasesObservacion().length && f.tareas.length) {
+				<div class="avance-frases" role="group" aria-labelledby="av-frases-obs">
+					<p id="av-frases-obs" class="avance-ayuda">
+						@if (obsActiva() !== null) { Frases para las observaciones de la actividad {{ obsActiva()! + 1 }}: }
+						@else { Frases: primero haz clic en las observaciones de una actividad. }
+					</p>
+					@for (fr of frasesObservacion(); track $index) {
+					<button type="button" class="btn btn-light btn-sm avance-frase" [title]="fr" [disabled]="obsActiva() === null"
+					        (click)="insertarObservacion(fr)">{{ verFrase(fr) }}</button>
+					}
+				</div>
+				}
+				<div class="form-check mt-3">
+					<input class="form-check-input" type="checkbox" id="av-limpiar" [checked]="f.limpiarConcluidas"
+					       (change)="cambiar('limpiarConcluidas', $any($event.target).checked)" aria-describedby="av-limpiar-ayuda">
+					<label class="form-check-label" for="av-limpiar">Al enviar el correo, quitar las concluidas que no se repiten cada semana</label>
+					<p id="av-limpiar-ayuda" class="avance-ayuda">Solo cuando el correo sale desde SICE (relay o envío programado), no al descargar el .eml.</p>
+				</div>
+			</div>
+		</div>
+
+		<!-- Ejecución -->
+		<div class="card">
+			<div class="card-body">
+				<div class="avance-bloque">
+					<h2>Avance de ejecución</h2>
+					<div class="form-check form-switch">
+						<input class="form-check-input" type="checkbox" id="av-e-mostrar" [checked]="f.ejecucionMostrar"
+						       (change)="cambiar('ejecucionMostrar', $any($event.target).checked)">
+						<label class="form-check-label" for="av-e-mostrar">Incluir en el correo</label>
+					</div>
+				</div>
+				<div class="avance-fila-campos">
+					<div>
+						<label class="form-label" for="av-modo">Total de ejecución</label>
+						<select id="av-modo" class="form-select" (change)="cambiarModo($any($event.target).value)">
+							<option value="promedio" [selected]="f.modoTotal === 'promedio'">Promedio de los % por renglón</option>
+							<option value="cp" [selected]="f.modoTotal === 'cp'">Ejecutados entre el total de CP</option>
+						</select>
+					</div>
+					<div>
+						<label class="form-label" for="av-ident">CP identificados (para el % de diseño)</label>
+						<input id="av-ident" class="form-control" inputmode="numeric" [value]="f.identificados"
+						       (input)="cambiar('identificados', $any($event.target).value)" aria-describedby="av-ident-ayuda">
+						<p id="av-ident-ayuda" class="avance-ayuda">Vacío: se usa el total de la tabla.</p>
+					</div>
+				</div>
+				<div class="table-responsive">
+					<table class="table table-sm avance-tabla">
+						<caption class="visually-hidden">Casos de prueba por HU, CU, módulo o funcionalidad</caption>
+						<thead>
+							<tr>
+								<th scope="col">HU / CU / Módulo / Funcionalidad</th><th scope="col">Total CP</th><th scope="col">Exitosos</th>
+								<th scope="col">Fallidos</th><th scope="col">Pendientes</th><th scope="col">% Ejecución</th><th scope="col">Observaciones</th>
+								<th scope="col"><span class="visually-hidden">Quitar</span></th>
+							</tr>
+						</thead>
+						<tbody>
+							@for (fila of f.filas; track $index; let i = $index) {
+							<tr>
+								<td><input class="form-control form-control-sm" maxlength="300" [value]="fila.nombre" [attr.aria-label]="'Renglón ' + (i + 1) + ': nombre'"
+								           (input)="cambiarFila(i, 'nombre', $any($event.target).value)"></td>
+								<td><input class="form-control form-control-sm num" inputmode="numeric" [value]="fila.total" [attr.aria-label]="'Renglón ' + (i + 1) + ': total de CP'"
+								           (input)="cambiarFila(i, 'total', $any($event.target).value)"></td>
+								<td><input class="form-control form-control-sm num" inputmode="numeric" [value]="fila.exitosos" [attr.aria-label]="'Renglón ' + (i + 1) + ': exitosos'"
+								           (input)="cambiarFila(i, 'exitosos', $any($event.target).value)"></td>
+								<td><input class="form-control form-control-sm num" inputmode="numeric" [value]="fila.fallidos" [attr.aria-label]="'Renglón ' + (i + 1) + ': fallidos'"
+								           (input)="cambiarFila(i, 'fallidos', $any($event.target).value)"></td>
+								<td><input class="form-control form-control-sm num" inputmode="numeric" [value]="fila.pendientes" [placeholder]="pendientesFila(i)"
+								           [attr.aria-label]="'Renglón ' + (i + 1) + ': pendientes (vacío se calcula)'" (input)="cambiarFila(i, 'pendientes', $any($event.target).value)"></td>
+								<td class="calc">{{ pctFila(i) }}</td>
+								<td><input class="form-control form-control-sm" maxlength="1000" [value]="fila.obs" [attr.aria-label]="'Renglón ' + (i + 1) + ': observaciones'"
+								           (input)="cambiarFila(i, 'obs', $any($event.target).value)"></td>
+								<td><button type="button" class="btn btn-link btn-sm" (click)="quitar('filas', i)" [attr.aria-label]="'Quitar el renglón ' + (i + 1)">Quitar</button></td>
+							</tr>
+							} @empty {
+							<tr><td colspan="8" class="avance-sub">Sin renglones. Agrega uno por HU, CU, módulo o funcionalidad.</td></tr>
+							}
+						</tbody>
+						@if (calculo(); as c) { @if (f.filas.length && !isSucio()) {
+						<tfoot>
+							<tr>
+								<th scope="row">Total</th><td class="calc">{{ c.totales.num_total }}</td><td class="calc">{{ c.totales.num_exitosos }}</td>
+								<td class="calc">{{ c.totales.num_fallidos }}</td><td class="calc">{{ c.totales.num_pendientes }}</td>
+								<td class="calc">{{ c.totales.por_ejecucion }}%</td>
+								<td colspan="2" class="avance-ayuda">Diseño: {{ c.totales.num_total }} de {{ c.totales.num_identificados }} CP ({{ c.totales.por_diseno | number: '1.0-2' }}%)</td>
+							</tr>
+						</tfoot>
+						} }
+					</table>
+				</div>
+				<button type="button" class="btn btn-outline-secondary btn-sm" (click)="agregar('filas')">Agregar renglón</button>
+			</div>
+		</div>
+
+		<!-- Casos de prueba diseñados (casos de la 4.13) -->
+		<div class="card">
+			<div class="card-body">
+				<h2>Diseño de casos de prueba</h2>
+				<p class="avance-ayuda">CP identificados y diseñados por módulo o funcionalidad: van en el correo con el título del avance de casos de prueba.</p>
+				<div class="table-responsive">
+					<table class="table table-sm avance-tabla">
+						<caption class="visually-hidden">CP identificados y diseñados por módulo o funcionalidad</caption>
+						<thead>
+							<tr><th scope="col">Módulo / funcionalidad</th><th scope="col">CP identificados</th><th scope="col">CP diseñados</th>
+								<th scope="col"><span class="visually-hidden">Quitar</span></th></tr>
+						</thead>
+						<tbody>
+							@for (c of f.casos; track $index; let i = $index) {
+							<tr>
+								<td><input class="form-control form-control-sm" maxlength="300" [value]="c.area" [attr.aria-label]="'Caso de prueba ' + (i + 1) + ': módulo o funcionalidad'"
+								           (input)="cambiarCaso(i, 'area', $any($event.target).value)"></td>
+								<td><input class="form-control form-control-sm num" inputmode="numeric" [value]="c.identificados"
+								           [attr.aria-label]="'Caso de prueba ' + (i + 1) + ': CP identificados'" (input)="cambiarCaso(i, 'identificados', $any($event.target).value)"></td>
+								<td><input class="form-control form-control-sm num" inputmode="numeric" [value]="c.disenados"
+								           [attr.aria-label]="'Caso de prueba ' + (i + 1) + ': CP diseñados'" (input)="cambiarCaso(i, 'disenados', $any($event.target).value)"></td>
+								<td><button type="button" class="btn btn-link btn-sm" (click)="quitar('casos', i)" [attr.aria-label]="'Quitar el caso de prueba ' + (i + 1)">Quitar</button></td>
+							</tr>
+							} @empty {
+							@if (!tfsCasos().length) { <tr><td colspan="4" class="avance-sub">Sin casos capturados.</td></tr> }
+							}
+							@for (c of tfsCasos(); track c.id_caso) {
+							<tr class="avance-tfs">
+								<td>{{ c.nom_area }} <span class="badge text-bg-light">TFS</span></td>
+								<td class="calc">{{ c.num_identificados }}</td><td class="calc">{{ c.num_disenados }}</td><td class="avance-ayuda">De TFS</td>
+							</tr>
+							}
+						</tbody>
+					</table>
+				</div>
+				<button type="button" class="btn btn-outline-secondary btn-sm" (click)="agregar('casos')">Agregar módulo</button>
+			</div>
+		</div>
+
+		<!-- Resumen -->
+		<div class="card">
+			<div class="card-body">
+				<div class="avance-bloque">
+					<h2>Resumen de actividades</h2>
+					<div class="form-check form-switch">
+						<input class="form-check-input" type="checkbox" id="av-r-mostrar" [checked]="f.resumenMostrar"
+						       (change)="cambiar('resumenMostrar', $any($event.target).checked)">
+						<label class="form-check-label" for="av-r-mostrar">Incluir en el correo</label>
+					</div>
+				</div>
+				<label class="form-label" for="av-r-titulo">Título del resumen</label>
+				<input id="av-r-titulo" class="form-control" maxlength="200" [value]="f.resumenTitulo" (input)="cambiar('resumenTitulo', $any($event.target).value)">
+				<div class="table-responsive">
+					<table class="table table-sm avance-tabla">
+						<caption class="visually-hidden">Actividades con su avance y su peso</caption>
+						<thead>
+							<tr><th scope="col">Actividad</th><th scope="col">De dónde sale el avance</th><th scope="col">Avance (%)</th><th scope="col">Peso</th>
+								<th scope="col"><span class="visually-hidden">Quitar</span></th></tr>
+						</thead>
+						<tbody>
+							@for (a of f.actividades; track $index; let i = $index) {
+							<tr>
+								<td><input class="form-control form-control-sm" maxlength="300" [value]="a.nombre" [attr.aria-label]="'Actividad ' + (i + 1) + ': nombre'"
+								           (input)="cambiarActividad(i, 'nombre', $any($event.target).value)"></td>
+								<td>
+									<select class="form-select form-select-sm" [attr.aria-label]="'Actividad ' + (i + 1) + ': de dónde sale el avance'"
+									        (change)="cambiarActividad(i, 'fuente', $any($event.target).value)">
+										@for (o of fuentes; track o.valor) { <option [value]="o.valor" [selected]="o.valor === a.fuente">{{ o.texto }}</option> }
+									</select>
+								</td>
+								<td>
+									@if (a.fuente === 'manual') {
+									<input class="form-control form-control-sm num" inputmode="decimal" [value]="a.avance" [attr.aria-label]="'Actividad ' + (i + 1) + ': avance'"
+									       (input)="cambiarActividad(i, 'avance', $any($event.target).value)">
+									} @else {
+									<span class="calc">@if (avanceActividad(i) !== null) { {{ avanceActividad(i) | number: '1.0-2' }} } @else { — }</span>
+									}
+								</td>
+								<td><input class="form-control form-control-sm num" inputmode="decimal" [value]="a.peso" [attr.aria-label]="'Actividad ' + (i + 1) + ': peso'"
+								           (input)="cambiarActividad(i, 'peso', $any($event.target).value)"></td>
+								<td><button type="button" class="btn btn-link btn-sm" (click)="quitar('actividades', i)" [attr.aria-label]="'Quitar la actividad ' + (i + 1)">Quitar</button></td>
+							</tr>
+							}
+						</tbody>
+					</table>
+				</div>
+				<p class="avance-ayuda">
+					Pesos: {{ sumaPesos() | number: '1.0-2' }}. El total a reportar es el promedio ponderado por peso.
+					@if (calculo(); as c) { @if (!isSucio()) { <strong>% Total a reportar: {{ c.por_total_reportar | number: '1.2-2' }}</strong> } }
+				</p>
+				<button type="button" class="btn btn-outline-secondary btn-sm" (click)="agregar('actividades')">Agregar actividad</button>
+			</div>
+		</div>
+
+		<!-- Enlaces -->
+		<div class="card">
+			<div class="card-body">
+				<div class="avance-bloque">
+					<h2>Enlaces</h2>
+					<div class="form-check form-switch">
+						<input class="form-check-input" type="checkbox" id="av-l-mostrar" [checked]="f.enlacesMostrar"
+						       (change)="cambiar('enlacesMostrar', $any($event.target).checked)">
+						<label class="form-check-label" for="av-l-mostrar">Incluir en el correo</label>
+					</div>
+				</div>
+				<p class="avance-ayuda">Escribe <code>{{ '{' }}enlace{{ '}' }}</code> en el texto donde va la dirección; sin él, va al final. La fila de SharePoint sin dirección no se envía.</p>
+				@for (e of f.enlaces; track $index; let i = $index) {
+				<div class="avance-enlace">
+					<input class="form-control form-control-sm" maxlength="500" [value]="e.texto" [attr.aria-label]="'Enlace ' + (i + 1) + ': texto'"
+					       (input)="cambiarEnlace(i, 'texto', $any($event.target).value)">
+					<input class="form-control form-control-sm" type="url" maxlength="1000" placeholder="https://" [value]="e.url" [attr.aria-label]="'Enlace ' + (i + 1) + ': dirección'"
+					       (input)="cambiarEnlace(i, 'url', $any($event.target).value)">
+					<button type="button" class="btn btn-link btn-sm" (click)="quitar('enlaces', i)" [attr.aria-label]="'Quitar el enlace ' + (i + 1)">Quitar</button>
+				</div>
+				}
+				<button type="button" class="btn btn-outline-secondary btn-sm" (click)="agregar('enlaces')">Agregar enlace</button>
+				<label class="form-label d-block mt-3" for="av-recordatorio">Recordatorio (debajo de los enlaces)</label>
+				<textarea id="av-recordatorio" class="form-control" rows="4" maxlength="2000" [value]="f.recordatorio"
+				          (input)="cambiar('recordatorio', $any($event.target).value)"></textarea>
+			</div>
+		</div>
+
+		<!-- Nota -->
+		<div class="card">
+			<div class="card-body">
+				<h2 class="mb-2"><label for="av-nota">Nota</label></h2>
+				<textarea id="av-nota" class="form-control" rows="3" maxlength="4000" [value]="f.nota" (input)="cambiar('nota', $any($event.target).value)"
+				          aria-describedby="av-nota-ayuda"></textarea>
+				<p id="av-nota-ayuda" class="avance-ayuda">Sale como «Nota:» antes de los enlaces. Acepta los marcadores del correo, como {{ '{' }}proyecto{{ '}' }}.</p>
+				@if (frasesNota().length) {
+				<div class="avance-frases" role="group" aria-label="Frases para la nota">
+					@for (fr of frasesNota(); track $index) {
+					<button type="button" class="btn btn-light btn-sm avance-frase" [title]="fr" (click)="insertarNota(fr)">{{ verFrase(fr) }}</button>
+					}
+				</div>
+				}
+			</div>
+		</div>
+	</fieldset>
+
+	@if (isEditable()) {
+	<div class="acciones avance-pie">
+		<button type="button" class="btn btn-primary" (click)="guardar()" [disabled]="ocupado()">Guardar</button>
+		<button type="button" class="btn btn-outline-primary" (click)="guardar('correo')" [disabled]="ocupado()">Guardar y ver el correo</button>
+	</div>
+	}
+	}
+</section>

@@ -1,0 +1,48 @@
+.frases {
+	padding: 24px;
+	max-width: 960px;
+}
+
+.frases-cabecera h1 {
+	font-size: 1.75rem;
+	font-weight: 700;
+	color: var(--color-guinda, #611232);
+	margin: 0;
+}
+
+.frases-sub,
+.frases-cuenta {
+	color: #545454;
+}
+
+.frases-sub {
+	margin: 4px 0 16px;
+}
+
+.frases-nota {
+	background: #f5f0e6;
+	border-left: 4px solid #a57f2c;
+	padding: 8px 12px;
+	margin-bottom: 16px;
+}
+
+.frases-campo + .frases-campo {
+	margin-top: 16px;
+}
+
+.frases-campo textarea {
+	font-family: inherit;
+}
+
+.frases-error {
+	color: #9d2449;
+	font-weight: 600;
+	margin: 12px 0 0;
+}
+
+.frases-botones {
+	display: flex;
+	justify-content: flex-end;
+	gap: 8px;
+	margin-top: 16px;
+}

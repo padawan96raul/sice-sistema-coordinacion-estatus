@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block titulo %}Primera cuenta{% endblock %}
+{% block contenido %}
+<div class="acceso">
+  <div class="tarjeta acceso-caja" style="max-width:520px">
+    <h1>Crea la primera cuenta</h1>
+    <p class="sub">Este sistema todavía no tiene cuentas. La primera normalmente es la del <b>jefe de área</b>, que después da de alta a los operativos.
+      Si este equipo es de un operativo, elige «Operativo».</p>
+    <form method="post">
+      <div class="campo"><label>Tipo de cuenta</label>
+        <div class="opciones-rol">
+          <label><input type="radio" name="rol" value="jefe" checked> <b>Jefe de área</b><br><span class="ayuda">Ve el avance, los correos y las incidencias de todo el equipo.</span></label>
+          <label><input type="radio" name="rol" value="operativo"> <b>Operativo</b><br><span class="ayuda">Registra sus proyectos y envía su estatus.</span></label>
+        </div></div>
+      <div class="fila">
+        <div class="campo" style="flex:1"><label>Nombre completo</label><input aria-label="Nombre completo" name="nombre" type="text" required></div>
+        <div class="campo" style="flex:1"><label>Correo institucional</label><input aria-label="Correo institucional" name="correo" type="email" placeholder="nombre@ejemplo.mx"></div>
+      </div>
+      <div class="campo"><label>Usuario</label><input aria-label="Usuario" name="usuario" type="text" autocomplete="username" required placeholder="p. ej. usuario.ejemplo">
+        <div class="ayuda">Letras, números, punto o guion; sin espacios.</div></div>
+      <div class="fila">
+        <div class="campo" style="flex:1"><label>Contraseña</label><input aria-label="Contraseña" name="clave" type="password" autocomplete="new-password" required minlength="8"></div>
+        <div class="campo" style="flex:1"><label>Repite la contraseña</label><input aria-label="Repite la contraseña" name="clave2" type="password" autocomplete="new-password" required minlength="8"></div>
+      </div>
+      <p class="ayuda">Mínimo 8 caracteres, con letras y números.</p>
+      <button class="btn" type="submit">Crear cuenta y entrar</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

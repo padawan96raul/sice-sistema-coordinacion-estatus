@@ -1,0 +1,15 @@
+<dialog id="visor-correo" class="visor-correo">
+  <div class="visor-cab"><b>Correo de estatus</b>
+    <span class="acciones"><a id="visor-abrir" class="btn sec peq" target="_blank" rel="noopener">Abrir en otra pestaña</a>
+    <button type="button" class="btn peq" onclick="this.closest('dialog').close()">Cerrar</button></span></div>
+  <iframe id="visor-marco" sandbox title="Correo de estatus"></iframe>
+</dialog>
+<script>
+document.addEventListener('click', e => {
+  const a = e.target.closest('.ver-correo'); if (!a) return;
+  e.preventDefault();
+  document.getElementById('visor-marco').src = a.dataset.src;
+  document.getElementById('visor-abrir').href = a.dataset.src;
+  document.getElementById('visor-correo').showModal();
+});
+</script>

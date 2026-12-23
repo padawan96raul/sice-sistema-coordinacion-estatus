@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block titulo %}Sin permiso{% endblock %}
+{% block contenido %}
+<div class="tarjeta" style="max-width:560px">
+  <h1>Sin permiso</h1>
+  <p>Esta sección es solo para el <b>jefe de área</b>.</p>
+  <a class="btn" href="{{ url_for('dashboard') }}">Ir a mi dashboard</a>
+</div>
+{% endblock %}

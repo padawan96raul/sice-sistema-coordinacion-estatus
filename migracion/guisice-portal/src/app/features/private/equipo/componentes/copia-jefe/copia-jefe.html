@@ -1,0 +1,46 @@
+<section class="card copia-jefe" aria-labelledby="titulo-copia-jefe">
+	<div class="card-body">
+		<div class="copia-jefe-cabecera">
+			<div>
+				<h2 id="titulo-copia-jefe">Copia al jefe de área</h2>
+				@if (vista(); as v) {
+				<p class="copia-jefe-sub">
+					@if (v.ind_activa) {
+						Cada correo de estatus lleva en CC a
+						@if (v.destinatarios.length) { <strong>{{ v.destinatarios.join(', ') }}</strong> } @else { <strong>nadie todavía</strong> }
+						@if (!v.ref_para) { (los jefes con correo en su cuenta)}.
+					} @else {
+						<strong>Apagada:</strong> los correos de estatus salen sin el jefe en CC.
+					}
+				</p>
+				@if (v.avisos.length) {
+				<ul class="copia-jefe-alerta" role="note">
+					@for (a of v.avisos; track a) { <li>{{ a }}</li> }
+				</ul>
+				}
+				}
+			</div>
+			<button type="button" class="btn btn-outline-secondary" (click)="editar()" [disabled]="!vista() || editando()">Cambiar</button>
+		</div>
+		@if (editando()) {
+		<form class="copia-jefe-form" aria-labelledby="titulo-form-copia-jefe" (submit)="$event.preventDefault(); guardar()">
+			<h3 id="titulo-form-copia-jefe">Copia en cada correo de estatus</h3>
+			<label class="form-check copia-jefe-check">
+				<input id="copia-jefe-activa" class="form-check-input" type="checkbox" [checked]="activa()" (change)="activa.set($any($event.target).checked)" />
+				<span class="form-check-label">Mandar copia al jefe de área</span>
+			</label>
+			<label class="copia-jefe-campo" for="copia-jefe-para">A quién (correos separados por coma)
+				<input id="copia-jefe-para" class="form-control" type="text" maxlength="1000" [value]="para()" (input)="para.set($any($event.target).value)"
+					aria-describedby="copia-jefe-ayuda" [attr.aria-invalid]="!!problema()" placeholder="jefe.area@ejemplo.mx" />
+			</label>
+			<p id="copia-jefe-ayuda" class="copia-jefe-ayuda">Vacío: van los jefes que tienen correo en su cuenta (Cuentas).</p>
+			@if (problema(); as p) { <p class="copia-jefe-error" role="alert">{{ p }}</p> }
+			<div class="copia-jefe-botones">
+				<button type="button" class="btn btn-outline-secondary" (click)="editando.set(false)">Cancelar</button>
+				<button type="submit" class="btn btn-primary" [disabled]="!!problema() || guardando()">Guardar</button>
+			</div>
+		</form>
+		}
+		@if (aviso(); as m) { <div class="alert alert-success" role="status">{{ m }}</div> }
+	</div>
+</section>

@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block titulo %}Cuentas{% endblock %}
+{% block contenido %}
+<h1>Cuentas de acceso</h1>
+<p class="sub">Quién puede entrar a este sistema y con qué rol. Las contraseñas se guardan cifradas; nadie (ni el jefe) puede verlas, solo restablecerlas.</p>
+
+<div class="tarjeta">
+  <h2>Cuentas</h2>
+  <table class="lista">
+    <thead><tr><th>Nombre</th><th>Usuario</th><th>Rol</th><th>Último acceso</th><th>Estado</th><th></th></tr></thead>
+    <tbody>
+    {% for c in filas %}
+      <tr class="{{ '' if c.activo else 'inactiva' }}">
+        <td><b>{{ c.nombre }}</b><br><span class="muted" style="font-size:12px">{{ c.correo or '' }}</span></td>
+        <td><code>{{ c.usuario }}</code></td>
+        <td>
+          <form method="post" action="{{ url_for('cuentas_accion', cid=c.id) }}" class="en-linea">
+            <input type="hidden" name="accion" value="rol">
+            <select name="rol" onchange="this.form.requestSubmit()" aria-label="Rol de {{ c.usuario }}">
+              {% for k, v in ROLES.items() %}<option value="{{ k }}" {{ 'selected' if c.rol==k }}>{{ v }}</option>{% endfor %}
+            </select>
+          </form>
+        </td>
+        <td style="white-space:nowrap">{{ c.ultimo_acceso|fecha }}</td>
+        <td>
+          {% if c.pendiente %}<span class="chip aviso">Pendiente de aprobación</span>
+          {% elif not c.activo %}<span class="chip">Desactivada</span>
+          {% elif c.bloqueado_hasta and c.bloqueado_hasta > ahora.strftime('%Y-%m-%d %H:%M:%S') %}<span class="chip error">Bloqueada</span>
+          {% elif c.cambiar_clave %}<span class="chip aviso">Contraseña temporal</span>
+          {% else %}<span class="chip ok">Activa</span>{% endif %}
+        </td>
+        <td><div class="celda-acciones">
+          <form method="post" action="{{ url_for('cuentas_accion', cid=c.id) }}" class="en-linea"><input type="hidden" name="accion" value="restablecer"><button class="btn sec peq" title="Genera una contraseña temporal">Restablecer contraseña</button></form>
+          {% if c.bloqueado_hasta %}<form method="post" action="{{ url_for('cuentas_accion', cid=c.id) }}" class="en-linea"><input type="hidden" name="accion" value="desbloquear"><button class="btn sec peq">Desbloquear</button></form>{% endif %}
+          {% if c.id != cuenta.id %}
+          <form method="post" action="{{ url_for('cuentas_accion', cid=c.id) }}" class="en-linea"><input type="hidden" name="accion" value="{{ 'desactivar' if c.activo else 'activar' }}"><button class="btn {{ 'sec ' if not c.pendiente }}peq">{{ 'Aprobar' if c.pendiente else ('Desactivar' if c.activo else 'Activar') }}</button></form>
+          {% endif %}
+        </div></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div class="tarjeta" style="max-width:760px">
+  <h2>Agregar cuenta</h2>
+  <form method="post">
+    <div class="fila">
+      <div class="campo" style="flex:1"><label>Nombre completo</label><input aria-label="Nombre completo" name="nombre" type="text" required></div>
+      <div class="campo" style="flex:1"><label>Correo institucional</label><input aria-label="Correo institucional" name="correo" type="email" placeholder="nombre@ejemplo.mx"></div>
+    </div>
+    <div class="fila">
+      <div class="campo" style="flex:1"><label>Usuario</label><input aria-label="Usuario" name="usuario" type="text" required placeholder="p. ej. ana.lopez"></div>
+      <div class="campo" style="flex:1"><label>Rol</label>
+        <select aria-label="Rol" name="rol"><option value="operativo">Operativo</option><option value="jefe">Jefe de área</option></select></div>
+      <div class="campo" style="flex:1"><label>Contraseña temporal</label><input aria-label="Contraseña temporal" name="clave" type="text" value="{{ sugerida }}" required minlength="8">
+        <div class="ayuda">Se le pedirá cambiarla al entrar.</div></div>
+    </div>
+    <button class="btn" type="submit">Crear cuenta</button>
+  </form>
+</div>
+<p class="ayuda">Cada operativo usa el sistema en su propio equipo de cómputo; ahí crea su cuenta (rol Operativo). Las cuentas de esta lista son las que pueden entrar <b>en este equipo</b>.</p>
+{% endblock %}

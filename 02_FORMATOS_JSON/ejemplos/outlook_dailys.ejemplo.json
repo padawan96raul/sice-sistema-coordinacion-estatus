@@ -1,0 +1,72 @@
+{
+  "demo": true,
+  "ok": true,
+  "reuniones": [
+    {
+      "asunto": "Daily Receta Colectiva - QA",
+      "dias": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "dias_texto": "De lunes a viernes",
+      "fin": "10:30",
+      "horario": "10:00 AM - 10:30 AM",
+      "inicio": "10:00",
+      "lugar": "Reunión de Microsoft Teams",
+      "recurrente": true,
+      "sugerida": true,
+      "teams": true
+    },
+    {
+      "asunto": "Daily MOCE / PHEDS",
+      "dias": [
+        0,
+        2,
+        4
+      ],
+      "dias_texto": "Lunes, miércoles y viernes",
+      "fin": "09:45",
+      "horario": "9:30 AM - 9:45 AM",
+      "inicio": "09:30",
+      "lugar": "Reunión de Microsoft Teams",
+      "recurrente": true,
+      "sugerida": false,
+      "teams": true
+    },
+    {
+      "asunto": "Daily EDI Integración",
+      "dias": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "dias_texto": "De lunes a viernes",
+      "fin": "11:15",
+      "horario": "11:00 AM - 11:15 AM",
+      "inicio": "11:00",
+      "lugar": "Reunión de Microsoft Teams",
+      "recurrente": true,
+      "sugerida": false,
+      "teams": true
+    },
+    {
+      "asunto": "Seguimiento semanal QA (Coordinación)",
+      "dias": [
+        3
+      ],
+      "dias_texto": "Los jueves",
+      "fin": "17:00",
+      "horario": "4:00 PM - 5:00 PM",
+      "inicio": "16:00",
+      "lugar": "Reunión de Microsoft Teams",
+      "recurrente": true,
+      "sugerida": false,
+      "teams": true
+    }
+  ]
+}

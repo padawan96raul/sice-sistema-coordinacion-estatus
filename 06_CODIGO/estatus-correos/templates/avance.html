@@ -1,0 +1,351 @@
+{% from "_enlaces.html" import bloque_enlaces, script_enlaces %}
+{% extends "base.html" %}
+{% block titulo %}Estatus · {{ p.nombre }}{% endblock %}
+
+{% block contenido %}
+{% include "_tabs_proyecto.html" %}
+<form method="post" id="form-avance">
+<input type="hidden" name="t_presente" value="1">
+<datalist id="tareas-sugeridas">{% for s_ in sugeridas %}<option value="{{ s_ }}">{% endfor %}</datalist>
+<datalist id="estados">{% for e_ in ESTADOS %}<option value="{{ e_ }}">{% endfor %}</datalist>
+
+<!-- 1. Avance del estatus -->
+<div class="tarjeta">
+  <div class="grupo-cab">
+    <h2 style="margin:0"><span class="seccion-num">1</span>Avance del estatus</h2>
+    <span class="ayuda">Así se reporta en el correo (resumen al PM).</span>
+  </div>
+  <div class="campo" style="max-width:520px"><label>Sprint / funcionalidad que se reporta</label>
+    <input aria-label="Sprint / funcionalidad que se reporta" type="text" name="titulo" value="{{ d.titulo }}" placeholder="Ej. Agendar cita (Sprint 2)"></div>
+  <div class="pct-estatus">
+    <div class="pct-caja" id="caja-analisis"><label for="in-analisis">Análisis</label>
+      <div class="pct-in"><input type="number" id="in-analisis" min="0" max="100" step="0.01"><span>%</span></div>
+      <div class="ayuda">Prototipo, HU, CU o requerimiento</div></div>
+    <div class="pct-caja" id="caja-diseno"><label for="in-diseno">Diseño</label>
+      <div class="pct-in"><input type="number" id="in-diseno" min="0" max="100" step="0.01"><span>%</span></div>
+      <label class="chk ayuda"><input type="checkbox" id="diseno-auto"> Calcular con la ejecución (sección 3)</label>
+      <div class="ayuda dis-detalle" id="dis-detalle">CP diseñados <b id="dis-d">0</b> de
+        <input type="number" min="0" class="num-mini" name="e_identificados" id="in-identificados" value="{{ d.ejecucion.identificados or '' }}" title="CP identificados (planeados). Si lo dejas vacío se toma el Total CP de la sección 3.">
+        identificados</div></div>
+    <div class="pct-caja"><label>Ejecución</label><div class="pct-val" id="v-ejecucion">0%</div>
+      <div class="ayuda">Sale de la tabla de ejecución (sección 3)</div></div>
+    <div class="pct-caja pct-total"><label>Total a reportar</label><div class="pct-val" id="v-total">0</div>
+      <div class="ayuda" id="v-pesos">Ponderado</div></div>
+  </div>
+</div>
+
+<!-- 2. Tareas -->
+<div class="tarjeta">
+  <h2><span class="seccion-num">2</span>Actividades de la semana</h2>
+  <table class="tabla-ed" id="tabla-tareas">
+    <thead><tr><th style="width:34%">Descripción</th><th style="width:16%">Estado</th><th>Observaciones</th><th></th></tr></thead>
+    <tbody>
+    {% for t in tareas %}{% set es_tfs = (t.origen == 'tfs') %}
+      <tr class="{{ 'tfs' if es_tfs }}">
+        <td><input type="text" name="t_desc" aria-label="Descripción de la actividad" list="tareas-sugeridas" value="{{ t.descripcion or '' }}">
+          <input type="hidden" name="t_origen" value="{{ t.origen or 'manual' }}"><input type="hidden" name="t_tfsid" value="{{ t.tfs_id or '' }}">
+          <input type="hidden" name="t_rec" value="{{ 1 if t.recurrente else 0 }}">
+          {% if es_tfs %}<span class="tag-origen">TFS #{{ t.tfs_id }}</span>
+          {% else %}<label class="rec"><input type="checkbox" {{ 'checked' if t.recurrente }} onchange="this.closest('td').querySelector('[name=t_rec]').value=this.checked?1:0"> Se repite cada semana</label>{% endif %}
+        </td>
+        <td><select name="t_estado" aria-label="Estado de la actividad" class="sel-estado">{% set ea = (t.estado or '')|trim %}
+          {% if not ea %}<option value="" selected>— Elegir —</option>{% endif %}
+          {% for e_ in ESTADOS %}<option value="{{ e_ }}" {{ 'selected' if ea|lower == e_|lower }}>{{ e_ }}</option>{% endfor %}
+          {% if ea and ea|lower not in ESTADOS|map('lower')|list %}<option value="{{ ea }}" selected>{{ ea }}</option>{% endif %}
+        </select></td>
+        <td><textarea name="t_obs" aria-label="Observaciones de la actividad" rows="2">{{ t.observaciones or '' }}</textarea></td>
+        <td><button type="button" class="quitar" title="Quitar fila" aria-label="Quitar fila">×</button></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <button type="button" class="btn sec peq" id="btn-tarea">+ Agregar actividad</button>
+</div>
+
+<!-- 3. Ejecución -->
+<div class="tarjeta" id="ejecucion">
+  <div class="grupo-cab">
+    <h2 style="margin:0"><span class="seccion-num">3</span>Ejecución de casos de prueba</h2>
+    <label class="chk"><input type="checkbox" name="e_mostrar" value="1" {{ 'checked' if d.ejecucion.mostrar }}> Incluir en el correo</label>
+  </div>
+
+  <div class="kpis kpis-avance">
+    <div class="kpi"><div class="et">Total CP</div><div class="val" id="k-total">0</div></div>
+    <div class="kpi"><div class="et">% Ejecución</div><div class="val" id="k-pct" style="color:var(--ok)">0%</div></div>
+    <div class="kpi"><div class="et">Exitosos</div><div class="val" id="k-exi">0</div></div>
+    <div class="kpi"><div class="et">Fallidos</div><div class="val" id="k-fal" style="color:var(--error)">0</div></div>
+    <div class="kpi"><div class="et">Pendientes</div><div class="val" id="k-pen">0</div></div>
+  </div>
+
+  <div class="tabla-scroll">
+  <table class="tabla-ed" id="tabla-ejec">
+    <thead><tr><th>HU / CU / Módulo / Funcionalidad</th><th class="c">Total CP</th><th class="c">% Ejecución</th>
+      <th class="c">Exitosos</th><th class="c">Fallidos</th><th class="c">Pendientes</th><th>Observaciones</th><th></th></tr></thead>
+    <tbody>
+    {% for f in d.ejecucion.filas %}
+      <tr>
+        <td><input type="text" name="e_nombre" aria-label="HU, CU, módulo o funcionalidad" value="{{ f.nombre }}"></td>
+        <td><input type="number" min="0" class="num" name="e_total" aria-label="Total de casos de prueba" value="{{ f.total }}"></td>
+        <td class="pct">0%</td>
+        <td><input type="number" min="0" class="num" name="e_exitosos" aria-label="Casos exitosos" value="{{ f.exitosos }}"></td>
+        <td><input type="number" min="0" class="num" name="e_fallidos" aria-label="Casos fallidos" value="{{ f.fallidos }}"></td>
+        <td><input type="number" min="0" class="num" name="e_pendientes" aria-label="Casos pendientes" value="{{ f.pendientes }}" placeholder="auto"></td>
+        <td><input type="text" name="e_obs" aria-label="Observaciones de la ejecución" list="obs-frecuentes" value="{{ f.obs }}"></td>
+        <td><button type="button" class="quitar" title="Quitar fila" aria-label="Quitar fila">×</button></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+    <tfoot><tr class="total"><td style="text-align:right">Total</td><td id="t-total" class="c">0</td><td id="t-pct" class="c">0%</td>
+      <td id="t-exi" class="c">0</td><td id="t-fal" class="c">0</td><td id="t-pen" class="c">0</td><td></td><td></td></tr></tfoot>
+  </table>
+  </div>
+  <datalist id="obs-frecuentes">{% for o in observaciones %}<option value="{{ o }}">{% endfor %}</datalist>
+
+  <div class="acciones" style="justify-content:flex-start;margin-top:10px">
+    <button type="button" class="btn sec peq" id="btn-fila">+ Agregar fila</button>
+    <button type="button" class="btn sec peq" id="btn-pegar-tabla">📋 Pegar desde Excel</button>
+    {% if hus %}<button type="button" class="btn sec peq" id="btn-hus">+ Agregar las {{ hus|length }} HU cargadas de TFS</button>{% endif %}
+    <button type="button" class="btn sec peq" id="btn-limpiar">Vaciar tabla</button>
+  </div>
+  <div id="caja-pegar" hidden style="margin-top:10px">
+    <textarea id="texto-pegar" rows="6" placeholder="Copia las filas en Excel (HU, Total CP, % Ejecución, Exitosos, Fallidos, Pendientes, Observaciones) y pégalas aquí con Ctrl+V"></textarea>
+    <div class="acciones" style="justify-content:flex-start;margin-top:6px">
+      <button type="button" class="btn peq" id="btn-aplicar-pegado">Agregar filas</button>
+      <span class="ayuda" id="msg-pegar"></span></div>
+  </div>
+  <div class="caja-excel">
+    <div><b>Formato de Excel</b><br><span class="ayuda">Descárgalo con los criterios de aceptación, llénalo (por HU o caso por caso) y cárgalo: si cumple los criterios, reemplaza esta tabla. También acepta el formato institucional <b>SGMP_PC_DA_DisEjePbaQA</b> (Diseño y Ejecución de Pruebas): toma la columna Estatus (Exitoso, Fallido, Pendiente, No aplica) y agrupa por la HU de Observaciones.</span></div>
+    <div class="acciones">
+      <a class="btn sec peq" href="{{ url_for('avance_formato', pid=pid) }}">⬇ Descargar formato Excel</a>
+      <button type="button" class="btn peq" id="btn-cargar-excel">⬆ Cargar Excel lleno</button>
+    </div>
+  </div>
+  <div class="campo" style="margin-top:12px;max-width:560px"><label>% Ejecución total</label>
+    <select name="modo_total" id="modo-total" aria-label="% Ejecución total">
+      <option value="promedio" {{ 'selected' if d.ejecucion.modo_total != 'cp' }}>Promedio del % de cada HU (como tu reporte)</option>
+      <option value="cp" {{ 'selected' if d.ejecucion.modo_total == 'cp' }}>CP ejecutados ÷ total de CP</option>
+    </select>
+    <div class="ayuda">% de cada fila = (Exitosos + Fallidos) ÷ Total CP. Si dejas Pendientes vacío se calcula como Total − Exitosos − Fallidos.</div></div>
+</div>
+
+<!-- 3. Nota y enlaces -->
+<div class="tarjeta">
+  <div class="grupo-cab">
+    <h2 style="margin:0"><span class="seccion-num">4</span>Nota y enlaces</h2>
+  </div>
+  <div class="campo"><label>Nota</label>
+    <textarea aria-label="Nota" name="nota" rows="2" placeholder="Ej. El estatus se muestra al 100% pero se tienen pendientes los casos de prueba de token.">{{ p.nota or '' }}</textarea></div>
+  {{ bloque_enlaces(d.enlaces) }}
+</div>
+
+<!-- Avanzado: actividades y pesos -->
+<details class="tarjeta avanzado">
+  <summary>Avanzado: actividades del resumen y pesos</summary>
+  <div class="grupo-cab" style="margin-top:12px">
+    <span class="ayuda">Análisis, Diseño y Ejecución se llenan arriba. Aquí cambias los pesos o agregas actividades.</span>
+    <label class="chk"><input type="checkbox" name="a_mostrar" value="1" {{ 'checked' if d.resumen.mostrar }}> Incluir en el correo</label>
+  </div>
+  <div class="campo"><label>Título</label>
+    <input aria-label="Título" type="text" name="titulo_resumen" value="{{ d.resumen.titulo }}"></div>
+  <table class="tabla-ed" id="tabla-act">
+    <thead><tr><th style="width:36px">N°</th><th>Actividad</th><th class="c">Avance (%)</th><th class="c">Peso</th><th>Se llena con</th><th></th></tr></thead>
+    <tbody>
+    {% for a in d.resumen.actividades %}
+      <tr>
+        <td class="n c"></td>
+        <td><input type="text" name="a_nombre" aria-label="Actividad" value="{{ a.nombre }}"></td>
+        <td><input type="number" min="0" max="100" step="0.01" class="num" name="a_avance" aria-label="Avance en porcentaje" value="{{ fmt_pct(a.avance or 0) }}"></td>
+        <td><input type="number" min="0" step="1" class="num" name="a_peso" aria-label="Peso de la actividad" value="{{ fmt_pct(a.peso or 0) }}"></td>
+        <td><select name="a_fuente" aria-label="Se llena con">
+          <option value="manual" {{ 'selected' if a.fuente == 'manual' }}>Lo capturo yo</option>
+          <option value="ejecucion" {{ 'selected' if a.fuente == 'ejecucion' }}>% Ejecución (sección 3)</option>
+          <option value="diseno" {{ 'selected' if a.fuente == 'diseno' }}>% Diseño (sección 3)</option>
+        </select></td>
+        <td><button type="button" class="quitar" title="Quitar fila" aria-label="Quitar fila">×</button></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+    <tfoot><tr class="total"><td></td><td style="text-align:right">% Total a reportar</td><td id="t-reporte" class="c">0</td><td id="t-pesos" class="c"></td><td></td><td></td></tr></tfoot>
+  </table>
+  <button type="button" class="btn sec peq" id="btn-act">+ Agregar actividad</button>
+  <div class="ayuda" style="margin-top:8px">% Total = promedio ponderado por el peso (10 · 30 · 60 da tu 98.80). Si todos los pesos son 0 se usa el promedio simple. El peso no aparece en el correo.
+    % Diseño (sección 3) = Total CP ÷ CP identificados.</div>
+</details>
+
+<div class="barra-guardar acciones">
+  <button class="btn">Guardar</button>
+  <button class="btn sec" name="despues" value="vista">Guardar y ver el correo →</button>
+</div>
+</form>
+<div class="zona-limpiar">
+  <div><b>Empezar de nuevo</b><br><span class="ayuda">Borra el avance (análisis, diseño, ejecución), las actividades, los casos de prueba y la nota de este proyecto. Los destinatarios, la programación y los datos de TFS no cambian. Puedes deshacerlo.</span></div>
+  <form method="post" action="{{ url_for('proyecto_limpiar', pid=pid, tipo='estatus') }}" class="en-linea"
+        onsubmit="return confirm('¿Limpiar todo el estatus de «{{ p.nombre|replace("'", "’") }}»?\n\nSe borran: avance, actividades de la semana, ejecución de casos de prueba, casos diseñados y nota.\nPodrás deshacerlo justo después.')">
+    <button class="btn peligro">🗑 Limpiar estatus</button>
+  </form>
+</div>
+<form method="post" action="{{ url_for('avance_cargar_excel', pid=pid) }}" enctype="multipart/form-data" id="form-excel" hidden>
+  <input type="file" name="archivo" id="archivo-excel" accept=".xlsx,.xlsm,.csv">
+</form>
+{% endblock %}
+
+{% block pie %}
+{{ super() }}
+{{ script_enlaces() }}
+<script>
+(function () {
+  const $ = s => document.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const num = v => { const n = parseFloat(String(v || '').replace('%', '').replace(',', '.')); return isNaN(n) ? 0 : n; };
+  const fmt = v => (Math.round(v * 100) / 100).toFixed(Number.isInteger(Math.round(v * 100) / 100) ? 0 : 2);
+  const ejec = $('#tabla-ejec tbody'), act = $('#tabla-act tbody');
+  const obsFila = `<td><input type="text" name="e_obs" aria-label="Observaciones de la ejecución" list="obs-frecuentes"></td>`;
+
+  function filaEjec(v = {}) {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td><input type="text" name="e_nombre" aria-label="HU, CU, módulo o funcionalidad"></td>
+      <td><input type="number" min="0" class="num" name="e_total" aria-label="Total de casos de prueba"></td><td class="pct">0%</td>
+      <td><input type="number" min="0" class="num" name="e_exitosos" aria-label="Casos exitosos"></td>
+      <td><input type="number" min="0" class="num" name="e_fallidos" aria-label="Casos fallidos"></td>
+      <td><input type="number" min="0" class="num" name="e_pendientes" aria-label="Casos pendientes" placeholder="auto"></td>${obsFila}
+      <td><button type="button" class="quitar" title="Quitar fila" aria-label="Quitar fila">×</button></td>`;
+    const set = (n, x) => { if (x !== undefined && x !== null) tr.querySelector(`[name=${n}]`).value = x; };
+    set('e_nombre', v.nombre); set('e_total', v.total); set('e_exitosos', v.exitosos);
+    set('e_fallidos', v.fallidos); set('e_pendientes', v.pendientes); set('e_obs', v.obs);
+    ejec.appendChild(tr); return tr;
+  }
+  // Fila del resumen que corresponde a Análisis / Diseño (por nombre)
+  const filaAct = rx => $$('tr', act).find(tr => rx.test(tr.querySelector('[name=a_nombre]').value));
+  const RX_AN = /an[aá]lisis/i, RX_DI = /dise[nñ]o/i;
+  function sincronizarArriba() {
+    [['#in-analisis', '#caja-analisis', RX_AN], ['#in-diseno', '#caja-diseno', RX_DI]].forEach(([inp, caja, rx]) => {
+      const tr = filaAct(rx); $(caja).hidden = !tr;
+      if (tr && document.activeElement !== $(inp)) $(inp).value = tr.querySelector('[name=a_avance]').value;
+      if (tr) $(inp).readOnly = tr.querySelector('[name=a_avance]').readOnly;
+    });
+    const trd = filaAct(RX_DI); if (trd) $('#diseno-auto').checked = trd.querySelector('[name=a_fuente]').value === 'diseno';
+    $('#dis-detalle').hidden = !$('#diseno-auto').checked || !num($('#dis-d').textContent);
+  }
+  ['#in-analisis', '#in-diseno'].forEach((inp, k) => $(inp).addEventListener('input', () => {
+    const tr = filaAct(k ? RX_DI : RX_AN); if (tr) tr.querySelector('[name=a_avance]').value = $(inp).value;
+  }));
+  // 'input' llega antes que 'change' y dispara el recálculo: la fuente se actualiza en los dos
+  ['input', 'change'].forEach(ev => $('#diseno-auto').addEventListener(ev, () => {
+    const tr = filaAct(RX_DI); if (!tr) return;
+    const av = tr.querySelector('[name=a_avance]');
+    tr.querySelector('[name=a_fuente]').value = $('#diseno-auto').checked ? 'diseno' : 'manual';
+    if (!$('#diseno-auto').checked) av.readOnly = false;
+  }));
+  function calcular() {
+    let T = 0, E = 0, F = 0, P = 0, suma = 0, n = 0;
+    $$('tr', ejec).forEach(tr => {
+      const g = k => num(tr.querySelector(`[name=${k}]`).value);
+      const t = g('e_total'), e = g('e_exitosos'), f = g('e_fallidos');
+      const pIn = tr.querySelector('[name=e_pendientes]');
+      const p = pIn.value.trim() === '' ? Math.max(0, t - e - f) : num(pIn.value);
+      pIn.placeholder = 'auto: ' + Math.max(0, t - e - f);
+      const pct = t ? Math.min(100, Math.round((e + f) * 100 / t)) : 0;
+      const celda = tr.querySelector('.pct');
+      celda.textContent = pct + '%'; celda.classList.toggle('bajo', !!t && pct < 100);
+      tr.classList.toggle('error-fila', t > 0 && e + f > t);
+      T += t; E += e; F += f; P += p; if (t) { suma += pct; n++; }
+    });
+    const pctTot = $('#modo-total').value === 'cp' ? (T ? Math.min(100, Math.round((E + F) * 100 / T)) : 0) : (n ? Math.round(suma / n) : 0);
+    $('#t-total').textContent = $('#k-total').textContent = T;
+    $('#t-pct').textContent = $('#k-pct').textContent = pctTot + '%';
+    $('#t-exi').textContent = $('#k-exi').textContent = E;
+    $('#t-fal').textContent = $('#k-fal').textContent = F;
+    $('#t-pen').textContent = $('#k-pen').textContent = P;
+    // Diseño = Total CP ÷ CP identificados (vacío = Total CP)
+    const idIn = $('#in-identificados'), ident = Math.max(num(idIn.value), T);
+    idIn.placeholder = T; $('#dis-d').textContent = T;
+    const cs = {ti: T ? ident : 0, p: ident ? Math.round(Math.min(100, T * 100 / ident) * 100) / 100 : 0};
+    idIn.classList.toggle('error-campo', idIn.value.trim() !== '' && num(idIn.value) < T);
+    // actividades
+    let sp = 0, sw = 0, ss = 0, k = 0;
+    $$('tr', act).forEach((tr, i) => {
+      tr.querySelector('.n').textContent = i + 1;
+      const fuente = tr.querySelector('[name=a_fuente]').value, av = tr.querySelector('[name=a_avance]');
+      if (fuente === 'ejecucion' && $$('tr', ejec).length) av.value = pctTot;
+      if (fuente === 'diseno' && cs.ti) av.value = cs.p;
+      av.readOnly = fuente !== 'manual' && !(fuente === 'ejecucion' && !$$('tr', ejec).length) && !(fuente === 'diseno' && !cs.ti);
+      const a = num(av.value), w = num(tr.querySelector('[name=a_peso]').value);
+      sp += a * w; sw += w; ss += a; k++;
+    });
+    const rep = sw ? sp / sw : (k ? ss / k : 0);
+    $('#t-reporte').textContent = rep.toFixed(2);
+    $('#t-pesos').textContent = sw ? 'Σ ' + fmt(sw) : '';
+    const trE = $$('tr', act).find(tr => tr.querySelector('[name=a_fuente]').value === 'ejecucion');
+    $('#v-ejecucion').textContent = ($$('tr', ejec).length ? pctTot : (trE ? num(trE.querySelector('[name=a_avance]').value) : 0)) + '%';
+    $('#v-total').textContent = parseFloat(rep.toFixed(2)) + '%';
+    $('#v-pesos').textContent = sw ? 'Ponderado por peso' : 'Promedio simple';
+    sincronizarArriba();
+  }
+  document.addEventListener('input', calcular);
+  document.addEventListener('change', calcular);
+  document.addEventListener('click', e => {
+    if (e.target.classList.contains('quitar')) { e.target.closest('tr').remove(); calcular(); }
+  });
+  $('#btn-cargar-excel').addEventListener('click', () => {
+    if (!confirm('El Excel reemplazará la tabla de ejecución actual. Si hiciste cambios sin guardar en esta pantalla, guárdalos antes. ¿Continuar?')) return;
+    $('#archivo-excel').click();
+  });
+  $('#archivo-excel').addEventListener('change', () => { if ($('#archivo-excel').files.length) $('#form-excel').submit(); });
+  $('#btn-tarea').addEventListener('click', () => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td><input type="text" name="t_desc" aria-label="Descripción de la actividad" list="tareas-sugeridas">
+        <input type="hidden" name="t_origen" value="manual"><input type="hidden" name="t_tfsid" value=""><input type="hidden" name="t_rec" value="0">
+        <label class="rec"><input type="checkbox" onchange="this.closest('td').querySelector('[name=t_rec]').value=this.checked?1:0"> Se repite cada semana</label></td>
+      <td><select name="t_estado" aria-label="Estado de la actividad" class="sel-estado">{% for e_ in ESTADOS %}<option value="{{ e_ }}" {{ 'selected' if e_ == 'En proceso' }}>{{ e_ }}</option>{% endfor %}</select></td>
+      <td><textarea name="t_obs" aria-label="Observaciones de la actividad" rows="2"></textarea></td>
+      <td><button type="button" class="quitar" title="Quitar fila" aria-label="Quitar fila">×</button></td>`;
+    $('#tabla-tareas tbody').appendChild(tr); tr.querySelector('input').focus();
+  });
+  $('#btn-fila').addEventListener('click', () => { filaEjec().querySelector('input').focus(); calcular(); });
+  $('#btn-limpiar').addEventListener('click', () => { if (confirm('¿Vaciar todas las filas de la tabla de ejecución?')) { ejec.innerHTML = ''; calcular(); } });
+  $('#btn-pegar-tabla').addEventListener('click', () => { $('#caja-pegar').hidden = !$('#caja-pegar').hidden; $('#texto-pegar').focus(); });
+  $('#btn-aplicar-pegado').addEventListener('click', () => {
+    let n = 0;
+    $('#texto-pegar').value.split(/\r?\n/).forEach(l => {
+      const c = l.split('\t').map(x => x.trim());
+      if (!c[0] || !/\d/.test(c[1] || '')) return;            // salta encabezados y la fila de totales
+      let i = 1; const total = num(c[i++]);
+      if (/%/.test(c[i] || '')) i++;                           // la columna % se recalcula
+      filaEjec({nombre: c[0], total, exitosos: num(c[i]), fallidos: num(c[i + 1]),
+                pendientes: (c[i + 2] || '') === '' ? '' : num(c[i + 2]), obs: c.slice(i + 3).join(' ').trim()});
+      n++;
+    });
+    $('#msg-pegar').textContent = n ? `Se agregaron ${n} filas.` : 'No encontré filas con números. Copia desde la columna de la HU.';
+    if (n) { $('#texto-pegar').value = ''; $('#caja-pegar').hidden = true; }
+    calcular();
+  });
+  {% if hus %}
+  const hus = {{ hus|tojson }};
+  $('#btn-hus').addEventListener('click', () => {
+    const ya = new Set($$('[name=e_nombre]', ejec).map(i => i.value.trim().toLowerCase()));
+    let n = 0; hus.forEach(h => { if (!ya.has(h.trim().toLowerCase())) { filaEjec({nombre: h}); n++; } });
+    calcular(); if (!n) alert('Todas las HU cargadas ya están en la tabla.');
+  });
+  {% endif %}
+  $('#btn-act').addEventListener('click', () => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td class="n c"></td><td><input type="text" name="a_nombre" aria-label="Actividad"></td>
+      <td><input type="number" min="0" max="100" step="0.01" class="num" name="a_avance" aria-label="Avance en porcentaje" value="0"></td>
+      <td><input type="number" min="0" step="1" class="num" name="a_peso" aria-label="Peso de la actividad" value="0"></td>
+      <td><select name="a_fuente" aria-label="Se llena con"><option value="manual">Lo capturo yo</option><option value="ejecucion">% Ejecución (sección 3)</option><option value="diseno">% Diseño (sección 3)</option></select></td>
+      <td><button type="button" class="quitar" title="Quitar fila" aria-label="Quitar fila">×</button></td>`;
+    act.appendChild(tr); tr.querySelector('input').focus(); calcular();
+  });
+
+  // Enter en una celda numérica baja a la misma columna de la siguiente fila (llenado rápido)
+  ejec.addEventListener('keydown', e => {
+    if (e.key !== 'Enter' || e.target.tagName !== 'INPUT') return;
+    e.preventDefault();
+    const td = e.target.closest('td'), col = [...td.parentNode.children].indexOf(td);
+    const sig = td.parentNode.nextElementSibling || filaEjec();
+    const inp = sig.children[col].querySelector('input'); if (inp) { inp.focus(); inp.select && inp.select(); }
+    calcular();
+  });
+  calcular();
+})();
+</script>
+{% endblock %}

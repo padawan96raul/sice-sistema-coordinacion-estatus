@@ -1,0 +1,9 @@
+@if (conexion.estado(); as e) {
+@if (e.ind_pedir && !isEnMiConexion()) {
+<div class="aviso-conexion" role="alert" id="aviso-conexion">
+	<span>{{ e.des_motivo }}</span>
+	<a class="btn btn-sm btn-primary" [routerLink]="rutaConexion">{{ e.ind_capturada ? 'Actualizar mi contraseña' : 'Capturar mi contraseña' }}</a>
+</div>
+}
+}
+<router-outlet />

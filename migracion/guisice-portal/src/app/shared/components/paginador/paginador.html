@@ -1,0 +1,30 @@
+@if (barra()) {
+<div class="barra">
+	<span class="barra-texto" role="status" aria-live="polite">{{ rango() }}</span>
+
+	<nav class="barra-paginas" aria-label="Paginación">
+		<button type="button" class="barra-boton" [disabled]="pagina() === 0" (click)="irA(pagina())">
+			<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6" /></svg>
+			Anterior
+		</button>
+
+		@for (numero of numeros(); track $index) {
+		@if (numero === null) {
+		<span class="barra-puntos" aria-hidden="true">…</span>
+		} @else {
+		<button type="button" class="barra-boton barra-numero" [class.activa]="numero === pagina() + 1" [attr.aria-current]="numero === pagina() + 1 ? 'page' : null"
+			[attr.aria-label]="'Página ' + numero" (click)="irA(numero)">{{ numero }}</button>
+		}
+		}
+
+		<button type="button" class="barra-boton" [disabled]="pagina() + 1 >= totalPaginas()" (click)="irA(pagina() + 2)">
+			Siguiente
+			<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6" /></svg>
+		</button>
+	</nav>
+</div>
+} @else {
+<div class="paginador">
+	<p-paginator [rows]="filas()" [first]="primero()" [totalRecords]="totalElementos()" [showFirstLastIcon]="false" (onPageChange)="cambiarPagina($event)" />
+</div>
+}

@@ -1,0 +1,95 @@
+{
+  "opiniones": [
+    [
+      "util",
+      "Útil"
+    ],
+    [
+      "mejorar",
+      "Mejorar"
+    ],
+    [
+      "descartar",
+      "Descartar"
+    ]
+  ],
+  "pasos": [
+    {
+      "pantalla": "equipo",
+      "ruta": "/equipo",
+      "sel": ".col-op",
+      "texto": "Todos los operativos a tu cargo con su avance, incidencias abiertas y si su información está al día. Haz clic en uno para ver solo sus proyectos.",
+      "titulo": "Tus operativos"
+    },
+    {
+      "pantalla": "equipo",
+      "ruta": "/equipo",
+      "sel": ".col-proy",
+      "texto": "Los proyectos con Análisis, Diseño, Ejecución y Total reportado. El nombre del operativo filtra la lista; el nombre del proyecto abre su resumen.",
+      "titulo": "Sus proyectos"
+    },
+    {
+      "pantalla": "resumen_proyecto",
+      "ruta": "/equipo/operativo/usuario.ejemplo.demo/proyecto/2",
+      "sel": ".kpis",
+      "texto": "El estatus del proyecto: porcentajes, actividades de la semana, incidencias, ejecución y sus correos (con «Responder» para contestarle al operativo).",
+      "titulo": "Resumen del proyecto"
+    },
+    {
+      "pantalla": "dashboard_proyecto",
+      "ruta": "/equipo/dashboard?p=usuario.ejemplo.demo:2",
+      "sel": ".rejilla-2",
+      "texto": "Gráficas de TFS del proyecto: hallazgos por estado, responsable, criticidad y módulo, historias de usuario, tendencia y dashboards capturados.",
+      "titulo": "Dashboard del proyecto (TFS)"
+    },
+    {
+      "pantalla": "dashboard_general",
+      "ruta": "/equipo/dashboard",
+      "sel": ".kpis",
+      "texto": "Todo el equipo: avance por operativo y por sprint o ciclo, incidencias por estado y criticidad.",
+      "titulo": "Dashboard general"
+    },
+    {
+      "pantalla": "dashboard_general",
+      "ruta": "/equipo/dashboard",
+      "sel": "#incidencias",
+      "texto": "Todas las incidencias abiertas con filtros por operativo, proyecto, sprint, estado, criticidad o responsable.",
+      "titulo": "Incidencias del equipo"
+    },
+    {
+      "pantalla": "correos",
+      "ruta": "/equipo/correos",
+      "sel": ".tarjeta-demo",
+      "texto": "Un correo con el avance de todo el equipo que te llega solo (día y hora en Configuración) para que lo revises y respondas.",
+      "titulo": "Resumen automático"
+    },
+    {
+      "pantalla": "correos",
+      "ruta": "/equipo/correos",
+      "sel": "table.lista",
+      "texto": "Cada estatus enviado, tal como salió. «Ver» lo abre aquí y «Responder» te abre Outlook para contestar.",
+      "titulo": "Correos de tus operativos"
+    },
+    {
+      "pantalla": "cuentas",
+      "ruta": "/cuentas",
+      "sel": "main .tarjeta",
+      "texto": "Alta de operativos, cambio de rol, contraseñas temporales y desbloqueo.",
+      "titulo": "Cuentas"
+    },
+    {
+      "pantalla": "configuracion",
+      "ruta": "/configuracion",
+      "sel": "#resumen",
+      "texto": "Programa tu resumen automático y la carpeta del equipo desde la que ves a tus operativos.",
+      "titulo": "Configuración"
+    },
+    {
+      "pantalla": "fin",
+      "ruta": "/guia",
+      "sel": "#resultado-evaluacion",
+      "texto": "Aquí ves el resumen de lo que marcaste como útil, por mejorar o por descartar. Puedes descargarlo y repetir la guía cuando quieras.",
+      "titulo": "¡Listo!"
+    }
+  ]
+}

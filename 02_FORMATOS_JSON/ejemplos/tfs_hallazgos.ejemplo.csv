@@ -1,0 +1,4 @@
+﻿ID,Work Item Type,Title,State,Assigned To,Severity,Tags,Area Path,Iteration Path,Created Date
+5001,Issue,Ejemplo: no guarda la solicitud sin folio,Active,Equipo Desarrollo A <dev.a@ejemplo.mx>,2 - Alta,Captura,Proyecto Ejemplo\Captura,Proyecto Ejemplo\Release 1\Sprint 2,03/12/2026 10:15
+5002,Issue,Ejemplo: el reporte omite el último día,Resolved,Equipo Desarrollo B,3 - Media,Reportes,Proyecto Ejemplo\Reportes,Proyecto Ejemplo\Release 1\Sprint 2,04/12/2026 09:00
+5003,Bug,Ejemplo: mensaje con ortografía incorrecta,New,,4 - Baja,UX,Proyecto Ejemplo\Captura,Proyecto Ejemplo\Release 1\Sprint 2,05/12/2026 17:40

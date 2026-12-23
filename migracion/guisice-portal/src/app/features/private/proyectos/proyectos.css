@@ -1,0 +1,117 @@
+.proyectos {
+	padding: 24px;
+}
+
+.proyectos-cabecera {
+	display: flex;
+	justify-content: space-between;
+	align-items: flex-start;
+	gap: 16px;
+	margin-bottom: 16px;
+}
+
+.proyectos-cabecera h1 {
+	font-size: 1.75rem;
+	font-weight: 700;
+	color: var(--color-guinda, #611232);
+	margin: 0;
+}
+
+.proyectos-sub,
+.proyectos-resumen,
+.proyectos-mensaje {
+	color: #545454;
+	margin: 4px 0 12px;
+}
+
+.proyectos-busqueda {
+	max-width: 420px;
+	margin: 8px 0 16px;
+}
+
+.proyecto-formulario {
+	margin-bottom: 24px;
+}
+
+.proyecto-formulario h2 {
+	font-size: 1.25rem;
+	margin-bottom: 16px;
+}
+
+.destinatarios {
+	margin-top: 20px;
+	border-top: 1px solid #dee2e6;
+	padding-top: 12px;
+}
+
+.destinatarios legend {
+	font-size: 1rem;
+	font-weight: 600;
+}
+
+.destinatario {
+	margin-bottom: 8px;
+}
+
+.acciones {
+	display: flex;
+	gap: 12px;
+	margin-top: 20px;
+}
+
+.acciones-fila .btn {
+	padding: 0 6px;
+}
+
+.estado {
+	display: inline-block;
+	padding: 2px 10px;
+	border-radius: 12px;
+	font-size: 0.85rem;
+	font-weight: 600;
+}
+
+/* Contraste AA sobre fondo claro. */
+.estado-activo {
+	background: #dcf5e9;
+	color: #1e5b3f;
+}
+
+.estado-pausado {
+	background: #fff3cd;
+	color: #664e00;
+}
+
+.dias-envio {
+	border: 0;
+	padding: 0 calc(var(--bs-gutter-x, 1.5rem) * .5);
+	margin: 0;
+}
+
+.dias-opciones {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px 0;
+	min-height: 38px;
+	align-items: center;
+}
+
+.equipo-lista {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+	gap: 4px 16px;
+}
+
+.equipo-acciones .btn-link {
+	padding-left: 0;
+	margin-right: 12px;
+}
+
+.variables-correo ul {
+	columns: 2;
+	margin: 8px 0 0;
+}
+
+.plantilla-aplicar .form-select {
+	max-width: 420px;
+}

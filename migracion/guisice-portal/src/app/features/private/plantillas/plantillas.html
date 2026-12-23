@@ -1,0 +1,82 @@
+<section class="plantillas" aria-labelledby="titulo-plantillas">
+	<header class="plantillas-cabecera">
+		<div>
+			<h1 id="titulo-plantillas">Plantillas del correo</h1>
+			<p class="plantillas-sub">Textos que el equipo aplica a sus proyectos de un clic, en <b>Proyectos › Editar › Llenar con plantilla</b>.
+				Las variables entre llaves se llenan solas al armar cada correo.</p>
+		</div>
+		@if (editando() === null) { <button type="button" class="btn btn-primary" (click)="nueva()">Nueva plantilla</button> }
+	</header>
+
+	@if (aviso(); as t) { <div class="alert alert-success" role="status">{{ t }}</div> }
+	@if (error(); as m) { <div class="alert alert-danger" role="alert">{{ m }}</div> }
+
+	@if (editando() !== null) {
+	<form class="card plantillas-formulario" [formGroup]="formulario" (ngSubmit)="guardar()" novalidate aria-labelledby="titulo-form-plantilla">
+		<div class="card-body">
+			<h2 id="titulo-form-plantilla">{{ editando() === 0 ? 'Nueva plantilla' : 'Editar plantilla' }}</h2>
+			<div class="row g-3">
+				<div class="col-md-7">
+					<label class="form-label" for="nombrePlantilla">Nombre *</label>
+					<input id="nombrePlantilla" class="form-control" formControlName="nombre" maxlength="100" [class.is-invalid]="invalido('nombre')" aria-describedby="nombre-plantilla-error">
+					@if (invalido('nombre')) { <div id="nombre-plantilla-error" class="invalid-feedback">Escribe el nombre de la plantilla.</div> }
+				</div>
+				<div class="col-md-5">
+					<label class="form-label" for="saludoPlantilla">Saludo</label>
+					<select id="saludoPlantilla" class="form-select" formControlName="saludo">
+						<option value="">Dejar el del proyecto</option>
+						@for (s of saludos; track s.cve) { <option [value]="s.cve">{{ s.nombre }}</option> }
+					</select>
+				</div>
+				<div class="col-12">
+					<label class="form-label" for="asuntoPlantilla">Asunto</label>
+					<input id="asuntoPlantilla" class="form-control" formControlName="asunto" maxlength="300">
+				</div>
+				<div class="col-12">
+					<label class="form-label" for="introPlantilla">Introducción</label>
+					<textarea id="introPlantilla" class="form-control" rows="3" formControlName="intro" maxlength="4000"></textarea>
+				</div>
+				<div class="col-12">
+					<label class="form-label" for="cierrePlantilla">Cierre</label>
+					<textarea id="cierrePlantilla" class="form-control" rows="3" formControlName="cierre" maxlength="2000"></textarea>
+				</div>
+			</div>
+			@if (intento() && sinTextos()) { <p class="text-danger mt-2" role="alert">Escribe al menos el asunto, la introducción o el cierre.</p> }
+			<details class="plantillas-variables">
+				<summary>Variables que se llenan solas</summary>
+				<ul>
+					@for (v of variables; track v.cve) { <li><code>{{ '{' + v.cve + '}' }}</code> {{ v.ayuda }}</li> }
+				</ul>
+			</details>
+			<div class="plantillas-acciones">
+				<button type="submit" class="btn btn-primary" [disabled]="guardando()">{{ guardando() ? 'Guardando…' : 'Guardar' }}</button>
+				<button type="button" class="btn btn-outline-secondary" (click)="cancelar()" [disabled]="guardando()">Cancelar</button>
+			</div>
+		</div>
+	</form>
+	}
+
+	@if (cargando()) {
+	<p class="plantillas-sub" role="status">Cargando…</p>
+	} @else if (plantillas().length === 0) {
+	<p class="plantillas-sub">No hay plantillas. Crea la primera con «Nueva plantilla».</p>
+	} @else {
+	<div class="plantillas-lista">
+		@for (p of plantillas(); track p.id_plantilla_correo) {
+		<article class="card" [attr.aria-label]="'Plantilla ' + p.nom_plantilla">
+			<div class="card-body">
+				<h2 class="plantilla-nombre">{{ p.nom_plantilla }}</h2>
+				<dl>
+					<dt>Asunto</dt><dd>{{ p.des_asunto || '—' }}</dd>
+					<dt>Saludo</dt><dd>{{ nombreSaludo(p.cve_saludo) }}</dd>
+					<dt>Introducción</dt><dd class="plantilla-texto">{{ p.des_intro || '—' }}</dd>
+					<dt>Cierre</dt><dd class="plantilla-texto">{{ p.des_cierre || '—' }}</dd>
+				</dl>
+				<button type="button" class="btn btn-link" (click)="editar(p)">Editar</button>
+				<button type="button" class="btn btn-link text-danger" (click)="confirmarBaja(p)">Quitar</button>
+			</div>
+		</article>
+		}
+	</div>
+	}
+</section>

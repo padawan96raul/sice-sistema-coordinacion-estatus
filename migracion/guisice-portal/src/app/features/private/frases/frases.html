@@ -1,0 +1,37 @@
+<section class="frases" aria-labelledby="titulo-frases">
+	<header class="frases-cabecera">
+		<h1 id="titulo-frases">Frases sugeridas</h1>
+		<p class="frases-sub">
+			Textos que el equipo usa seguido al capturar el avance del correo. Son las mismas para todos los operativos.
+			Una frase por renglón; escribe <code>\n</code> para un salto de línea dentro de la frase. Aceptan los marcadores del
+			correo, como <code>{{ '{' }}proyecto{{ '}' }}</code> o <code>{{ '{' }}avance_cp{{ '}' }}</code>.
+		</p>
+	</header>
+
+	@if (error(); as mensaje) { <div class="alert alert-danger" role="alert">{{ mensaje }}</div> }
+	@if (cargando()) { <p class="frases-sub" role="status">Cargando…</p> }
+
+	@if (guardadas(); as g) {
+	@if (g.ind_predeterminadas) {
+	<p class="frases-nota" role="note">Nadie ha guardado frases todavía: estas son las de siempre de la versión 4.13. Al guardar, quedan las de esta pantalla.</p>
+	}
+	<form class="card" (submit)="$event.preventDefault(); guardar()" aria-labelledby="titulo-frases">
+		<div class="card-body">
+			@for (t of tipos; track t.tipo) {
+			<div class="frases-campo">
+				<label class="form-label" [for]="'frases-' + t.tipo">{{ t.titulo }} <span class="frases-cuenta">({{ cuantas(t.tipo) }})</span></label>
+				<textarea class="form-control" [id]="'frases-' + t.tipo" [rows]="t.tipo === 'nota' ? 5 : 8" [value]="textos()[t.tipo]"
+				          [attr.aria-describedby]="'frases-ayuda-' + t.tipo" (input)="cambiar(t.tipo, $any($event.target).value)"></textarea>
+				<p class="form-text" [id]="'frases-ayuda-' + t.tipo">{{ t.ayuda }}</p>
+			</div>
+			}
+			@for (p of problemas(); track p) { <p class="frases-error" role="alert">{{ p }}</p> }
+			<div class="frases-botones">
+				<button type="button" class="btn btn-outline-secondary" (click)="descartar()" [disabled]="!isSucio() || guardando()">Descartar cambios</button>
+				<button type="submit" class="btn btn-primary" [disabled]="!isSucio() || problemas().length > 0 || guardando()">Guardar frases</button>
+			</div>
+			@if (aviso(); as m) { <div class="alert alert-success mt-3" role="status">{{ m }}</div> }
+		</div>
+	</form>
+	}
+</section>

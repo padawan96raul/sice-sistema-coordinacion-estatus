@@ -1,0 +1,45 @@
+.conexion {
+	padding: 24px;
+	max-width: 720px;
+}
+
+.conexion h1 {
+	font-size: 1.75rem;
+	font-weight: 700;
+	color: var(--color-guinda, #611232);
+	margin: 0;
+}
+
+.conexion-sub {
+	color: #545454;
+	margin: 4px 0 16px;
+}
+
+.conexion-estado {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+	gap: 8px 24px;
+	margin-bottom: 16px;
+}
+
+.conexion-estado dt {
+	font-weight: 600;
+	color: #545454;
+	font-size: 0.875rem;
+}
+
+.conexion-estado dd {
+	margin: 0;
+}
+
+.conexion-motivo {
+	background: #f5f0e6;
+	border-left: 4px solid #a57f2c;
+	padding: 8px 12px;
+}
+
+.conexion-botones {
+	margin-top: 16px;
+	display: flex;
+	justify-content: flex-end;
+}

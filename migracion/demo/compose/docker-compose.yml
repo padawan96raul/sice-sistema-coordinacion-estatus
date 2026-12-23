@@ -1,0 +1,190 @@
+# SICE · demostración con Docker Compose. Todo con datos «(demo)»; no envía correos reales ni consulta TFS (RN-22).
+# Antes de la primera vez: bash preparar-env.sh (o .\preparar-env.ps1), que crea .env en esta máquina.
+# Después: docker compose up --build   →   http://127.0.0.1:8480/
+name: sice-demo
+
+x-imagenes: &imagenes
+  BUILDER_IMAGE: ${SICE_BUILDER_IMAGE:?Falta SICE_BUILDER_IMAGE en .env (ver LEEME.md)}
+  RUNTIME_IMAGE: ${SICE_RUNTIME_IMAGE:?Falta SICE_RUNTIME_IMAGE en .env (ver LEEME.md)}
+
+x-variables: &variables
+  PORT: "8080"
+  TZ: ${TZ:?Falta TZ en .env}
+  SICE_BD_URL: jdbc:postgresql://bd:5432/sicesdds?currentSchema=estatus
+  SICE_BD_USER: sicedsapp
+  # La base de la demo no pide clave dentro de la red de Compose (bd/01-sice.sh); el micro exige la variable, así que va un
+  # valor que no es credencial.
+  SICE_BD_PASSWORD: FAKE-sin-clave-en-la-demo
+  POOL_MIN_IDLE: "1"
+  POOL_MAX_SIZE: "5"
+  POOL_IDLE_TIMEOUT: "600000"
+  POOL_LIFETIME: "1800000"
+  POOL_CONNECTION_TIMEOUT: "30000"
+  JWT_SECRET: ${JWT_SECRET:?Falta JWT_SECRET en .env}
+  JWT_ISSUER: mssice-cuentas
+  JPA_SHOW_SQL: "false"
+  DOCS_ENABLED: "true"
+  SWAGGER_ENABLED: "true"
+  SWAGGER_ROUTE: /swagger-ui.html
+  HEALTH_DETAILS: never
+  FLYWAY_MODO: validar
+  FLYWAY_BASELINE: "false"
+  FLYWAY_USER: sicedsapp
+  FLYWAY_PASSWORD: FAKE-sin-clave-en-la-demo
+  JAVA_OPTS: -Xmx384m -XX:+UseSerialGC -XX:TieredStopAtLevel=1
+
+x-smtp: &smtp
+  ENVIO_SMTP_HABILITADO: "true"
+  ENVIO_SMTP_HOST: apoyo
+  ENVIO_SMTP_PUERTO: "2525"
+  ENVIO_SMTP_USUARIO: ""
+  ENVIO_SMTP_PASSWORD: ""
+  ENVIO_SMTP_STARTTLS: "false"
+  ENVIO_TIMEOUT_MS: "5000"
+  ENVIO_REMITENTE: sice.demo@ejemplo.mx
+  ENVIO_DOMINIOS_PERMITIDOS: ejemplo.mx
+  PROGRAMADOR_HABILITADO: "false"
+
+x-despues-de-proyectos: &despues-de-proyectos
+  restart: on-failure
+  depends_on:
+    proyectos:
+      condition: service_healthy
+
+# El volumen nuevo nace de root y los micros corren como 1001:0 (como en OpenShift): nfs-permisos le da el grupo 0 una vez.
+x-con-nfs: &con-nfs
+  restart: on-failure
+  depends_on:
+    proyectos:
+      condition: service_healthy
+    nfs-permisos:
+      condition: service_completed_successfully
+
+services:
+  bd:
+    image: ${SICE_POSTGRES_IMAGE:?Falta SICE_POSTGRES_IMAGE en .env}
+    environment:
+      # Sin clave y sin puerto publicado: solo la ven los contenedores de esta demo.
+      POSTGRES_HOST_AUTH_METHOD: trust
+    volumes:
+      - ./bd:/docker-entrypoint-initdb.d:ro
+      - base:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d sicesdds"]
+      interval: 3s
+      retries: 40
+
+  proyectos:
+    build: { context: ../../mssice-proyectos, args: *imagenes }
+    restart: on-failure
+    environment:
+      <<: *variables
+      # Este aplica las migraciones (como DS); los demás solo las validan, así que arrancan cuando él está sano.
+      FLYWAY_MODO: migrar
+      FLYWAY_USER: sicedsowner
+    depends_on:
+      bd:
+        condition: service_healthy
+    healthcheck:
+      # bash y no sh: en la imagen de Temurin sh es dash, que no tiene /dev/tcp (y la imagen no trae curl).
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /mssice-proyectos/actuator/health HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q UP <&3"]
+      interval: 5s
+      retries: 60
+
+  cuentas:
+    <<: *despues-de-proyectos
+    build: { context: ../../mssice-cuentas, args: *imagenes }
+    environment:
+      <<: *variables
+      JWT_MINUTOS_ACCESO: "30"
+      JWT_MINUTOS_REFRESH: "120"
+      SICE_AUTENTICACION: directorio
+      AD_URL: ldap://apoyo:3890
+      AD_PRINCIPAL: uid={usuario},ou=personas,dc=ejemplo,dc=mx
+      AD_EXIGIR_TLS: "false"
+      AD_TIMEOUT_MS: "3000"
+
+  nfs-permisos:
+    image: ${SICE_RUNTIME_IMAGE}
+    user: "0:0"
+    command: ["sh", "-c", "chgrp 0 /nfs && chmod 2775 /nfs"]
+    volumes:
+      - nfs:/nfs
+
+  tfs:
+    <<: *con-nfs
+    build: { context: ../../mssice-tfs, args: *imagenes }
+    environment:
+      <<: *variables
+      IMPORTACION_MAX_ARCHIVO: 10MB
+      # RN-22: la demo no consulta TFS; con la conexión apagada el token no se usa (no es una credencial).
+      TFS_HABILITADO: "false"
+      TFS_TOKEN: FAKE-sin-tfs-en-la-demo
+      TFS_API_VERSION: "7.0"
+      TFS_HOSTS_PERMITIDOS: tfs.ejemplo.mx
+      TFS_TIMEOUT_MS: "5000"
+      PROGRAMADOR_HABILITADO: "false"
+      NFS_RUTA: /nfs
+      NFS_AMBIENTE: DEMO
+    volumes:
+      - nfs:/nfs
+
+  envios:
+    <<: *con-nfs
+    build: { context: ../../mssice-envios, args: *imagenes }
+    environment:
+      <<: [*variables, *smtp]
+      IMPORTACION_MAX_ARCHIVO: 10MB
+      NFS_RUTA: /nfs
+    volumes:
+      - nfs:/nfs
+
+  equipo:
+    <<: *despues-de-proyectos
+    build: { context: ../../mssice-equipo, args: *imagenes }
+    environment:
+      <<: [*variables, *smtp]
+
+  apoyo:
+    build: { context: ../sice-demo, dockerfile: ../compose/apoyo/Dockerfile, args: *imagenes }
+    restart: on-failure
+    # Como root solo para escribir en la carpeta buzon del anfitrión, que en Linux es de quien la crea. No publica puertos.
+    user: "0:0"
+    environment:
+      TZ: ${TZ}
+      SICE_DEMO_CLAVE: ${SICE_DEMO_CLAVE:?Falta SICE_DEMO_CLAVE en .env}
+      JWT_SECRET: ${JWT_SECRET}
+      SICE_BD_URL: jdbc:postgresql://bd:5432/sicesdds
+      SICE_BD_OWNER_USER: sicedsowner
+      SICE_BD_OWNER_PASSWORD: FAKE-sin-clave-en-la-demo
+      BUZON_RUTA: /buzon
+      URL_PROYECTOS: http://proyectos:8080
+      URL_CUENTAS: http://cuentas:8080
+      URL_TFS: http://tfs:8080
+      URL_ENVIOS: http://envios:8080
+      URL_EQUIPO: http://equipo:8080
+    volumes:
+      # Los correos «enviados» quedan aquí como .eml (carpeta buzon junto a este archivo).
+      - ./buzon:/buzon
+    depends_on:
+      bd:
+        condition: service_healthy
+
+  portal:
+    build:
+      context: ../../guisice-portal
+      dockerfile: ../demo/compose/portal/Dockerfile
+      additional_contexts:
+        compose: ./portal
+      args:
+        NODE_IMAGE: ${SICE_NODE_IMAGE:?Falta SICE_NODE_IMAGE en .env}
+        NGINX_IMAGE: ${SICE_NGINX_IMAGE:?Falta SICE_NGINX_IMAGE en .env}
+    restart: on-failure
+    ports:
+      # Solo en esta máquina, como la demo de Windows.
+      - "127.0.0.1:8480:8080"
+    depends_on: [proyectos, cuentas, tfs, envios, equipo]
+
+volumes:
+  base:
+  nfs:

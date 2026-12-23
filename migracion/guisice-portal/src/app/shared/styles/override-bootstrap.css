@@ -1,0 +1,90 @@
+/*ESTILOS PARA SOBREESCRIBIR BOOTSTRAP*/
+.portal .container{
+  min-width: 95%;
+}
+
+.btn-primary{
+    transition: all;
+    transition-duration: 300ms;
+    color: var(--color-guinda-claro);
+    border: solid 2px var(--color-guinda-claro);
+    border-radius: 3px;
+    padding: 10px 25px;
+    background-color: white;
+    font-size: 18px;
+
+
+    &:hover{
+        color: white;
+        background-color: var(--color-guinda-claro);
+    }
+
+    &:disabled{
+        background-color: var(--color-guinda-claro);
+        color: white;
+        opacity: 65%;
+        cursor: not-allowed;
+    }
+}
+
+.btn-default{
+    transition: all;
+    transition-duration: 300ms;
+    color: var(--color-gris-claro);
+    border: solid 2px var(--color-gris-claro);
+    background-color: white;
+    box-shadow: 0 0 0 0 var(--color-gris-claro);
+    border-radius: 3px;
+    padding: 10px 25px;
+    background-color: white;
+    font-size: 18px;
+
+
+    &:hover{
+        color: white;
+        background-color: var(--color-gris-claro);
+    }
+
+    &:disabled{
+        background-color: var(--color-gris-claro);
+        color: white;
+        opacity: 65%;
+        cursor: not-allowed;
+    }
+}
+
+.form-label{
+    font-weight: 600;
+}
+
+.form-group {
+    margin-bottom: 15px;
+}
+
+.form-control, output {
+    font-size: 16px;
+    line-height: 1.428571429;
+    color: #555;
+    display: block;
+    font-weight: 400;
+}
+
+.form-control {
+    width: 100%;
+    height: 39px;
+    padding: 6px 12px;
+    background-color: #fff;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    box-shadow: inset 0 1px 1px #00000014;
+    transition: border-color .15s ease-in-out, box-shadow .15s ease-in-out;
+}
+
+/* El alto fijo es para inputs; un textarea crece con su atributo rows (si no, las listas de frases y las observaciones quedaban de un renglón). */
+textarea.form-control {
+    height: auto;
+}
+
+.dropdown-item:hover{
+    background-color: black;
+}

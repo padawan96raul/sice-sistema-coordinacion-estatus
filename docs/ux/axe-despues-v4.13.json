@@ -1,0 +1,86 @@
+[
+ {
+  "usuario": "demo.operativo",
+  "ruta": "/mis-proyectos",
+  "status": 200,
+  "final": "/mis-proyectos",
+  "violaciones": []
+ },
+ {
+  "usuario": "demo.operativo",
+  "ruta": "/configuracion",
+  "status": 200,
+  "final": "/configuracion",
+  "violaciones": []
+ },
+ {
+  "usuario": "demo.operativo",
+  "ruta": "/proyectos/1/importar",
+  "status": 200,
+  "final": "/proyectos/1/importar",
+  "violaciones": []
+ },
+ {
+  "usuario": "demo.operativo",
+  "ruta": "/proyectos/1/avance",
+  "status": 200,
+  "final": "/proyectos/1/avance",
+  "violaciones": []
+ },
+ {
+  "usuario": "demo.operativo",
+  "ruta": "/proyectos/1/vista-previa",
+  "status": 200,
+  "final": "/proyectos/1/vista-previa",
+  "violaciones": []
+ },
+ {
+  "usuario": "demo.operativo",
+  "ruta": "/agenda",
+  "status": 200,
+  "final": "/agenda",
+  "violaciones": []
+ },
+ {
+  "usuario": "demo.operativo",
+  "ruta": "/historial",
+  "status": 200,
+  "final": "/historial",
+  "violaciones": []
+ },
+ {
+  "usuario": "demo.operativo",
+  "ruta": "/mi-cuenta",
+  "status": 200,
+  "final": "/mi-cuenta",
+  "violaciones": []
+ },
+ {
+  "usuario": "demo.jefe",
+  "ruta": "/equipo",
+  "status": 200,
+  "final": "/equipo",
+  "violaciones": []
+ },
+ {
+  "usuario": "demo.jefe",
+  "ruta": "/equipo/dashboard",
+  "status": 200,
+  "final": "/equipo/dashboard",
+  "violaciones": []
+ },
+ {
+  "usuario": "demo.jefe",
+  "ruta": "/equipo/correos",
+  "status": 200,
+  "final": "/equipo/correos",
+  "violaciones": []
+ },
+ {
+  "usuario": "demo.jefe",
+  "ruta": "/cuentas",
+  "status": 200,
+  "final": "/cuentas",
+  "violaciones": []
+ }
+]

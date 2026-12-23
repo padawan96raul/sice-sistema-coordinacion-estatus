@@ -1,0 +1,153 @@
+/*** Calendario  PRIME NG****/
+/* boton del calendario */
+.p-datepicker-dropdown {
+	position: relative !important;
+	padding: 6px 12px;
+	color: #9d2449 !important;
+	background: #e9ecef !important;
+	border: 1px solid #ccc !important;
+	border-top-right-radius: 6px !important;
+	border-bottom-right-radius: 6px !important;
+}
+.p-datepicker-dropdown:focus {
+	color: #e4e2e2 !important;
+	background: #9d2449 !important;
+	border: 1px solid #9d2449 !important;
+}
+
+/* text del calendario */
+.p-datepicker-input {
+	color: #555 !important;
+	background: #e9ecef !important;
+	padding: 0.75rem 0.75rem !important;
+	border: 1px solid #ccc !important;
+	border-top-left-radius: 6px !important;
+	border-bottom-left-radius: 6px !important;
+}
+
+/* fondo del calendario */
+.p-datepicker-panel {
+	background: #ffffff !important;
+	color: #495057 !important;
+	box-shadow: 0 0 0 0 #6f7271 !important;
+	border: 1px solid #ccc !important;
+	padding: 0.5rem !important;
+}
+
+/* dia seleccionado del calendario */
+.p-datepicker-panel table td > span.p-datepicker-day-selected,
+.p-datepicker-panel table td > span.p-datepicker-day-selected-range {
+	color: #9d2449 !important;
+	background: #9d2449 !important;
+	color: white !important;
+	font-family: 'Montserrat' !important;
+	font-style: normal !important;
+	font-weight: 600 !important;
+}
+
+.p-datepicker-panel table td > span {
+	width: 2.3rem !important;
+	height: 2.3rem !important;
+	border-radius: 50% !important;
+	transition: box-shadow 0.2s !important;
+	border: 1px solid transparent !important;
+}
+
+/*Centrar encabezado columna día*/
+.p-datepicker-weekday-cell {
+	text-align: center;
+}
+
+/* dia actual del calendario */
+.p-datepicker-panel table td.p-datepicker-today > span {
+	background: #e4e2e2 !important;
+	color: #495057 !important;
+	border-color: transparent !important;
+}
+
+/* etiqueta mes del calendario */
+.p-datepicker-select-month {
+	color: black !important;
+	align-content: flex-start !important;
+	font-weight: bold !important;
+	border: 1px solid #ccc !important;
+	padding: 2px 10px !important;
+	border-radius: 5px !important;
+
+	&:hover {
+		border-color: #495057 !important;
+	}
+}
+
+.p-datepicker-month, .p-datepicker-year {
+	margin-top: 3px;
+	margin-bottom: 3px;
+	&:hover {
+		font-weight: bold !important;
+	}
+}
+
+/* etiqueta año del calendario */
+.p-datepicker-select-year {
+	color: rgb(196, 49, 49) !important;
+	align-content: flex-start !important;
+	font-weight: bold !important;
+	border: 1px solid #ccc !important;
+	padding: 2px 10px !important;
+	border-radius: 5px !important;
+
+	&:hover {
+		border-color: #495057 !important;
+	}
+}
+
+/* boton anterior del calendario */
+.p-datepicker-prev-button,
+.p-datepicker-next-button {
+	color: #9d2449 !important;
+    padding: 0 5px !important;
+}
+
+.p-datepicker-input:focus + .p-datepicker-dropdown {
+	position: relative !important;
+	padding: 6px 12px !important;
+	color: #e4e2e2 !important;
+	background: #9d2449 !important;
+	border: 1px solid #9d2449 !important;
+}
+
+.p-datepicker-today-button,
+.p-datepicker-clear-button {
+	position: relative !important;
+	padding: 6px 12px !important;
+	color: #9d2449 !important;
+	background: #e9ecef !important;
+	border: 1px solid #ccc !important;
+	border-radius: 6px !important;
+}
+.p-datepicker-today-button:focus,
+.p-datepicker-clear-button:focus {
+	color: #e4e2e2 !important;
+	background: #9d2449 !important;
+	border: 1px solid #9d2449 !important;
+}
+
+.p-datepicker-title {
+	gap: 1rem !important;
+}
+
+.p-datepicker-other-month{
+    opacity: 0.3;
+}
+
+.p-datepicker-calendar-container{
+    margin-bottom: 5px;
+}
+
+.p-datepicker-panel table td > span.p-datepicker-day:hover{
+    border-color: var(--color-guinda-claro) !important;
+}
+
+.p-datepicker-day-cell{
+    padding: 1px !important;
+}

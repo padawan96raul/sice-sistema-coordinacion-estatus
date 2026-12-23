@@ -1,0 +1,2 @@
+# Dependencias del Sistema de Coordinación de Estatus (Python 3.10+)
+flask>=3.0,<4

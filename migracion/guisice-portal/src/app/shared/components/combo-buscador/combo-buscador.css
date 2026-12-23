@@ -1,0 +1,46 @@
+:host {
+  display: block;
+}
+
+.combo {
+  position: relative;
+}
+
+.combo-lista {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 30;
+  max-height: 240px;
+  margin: 0;
+  padding: 4px;
+  overflow-y: auto;
+  list-style: none;
+  border: 1px solid #d7e1e6;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 6px 16px #243a4a26;
+}
+
+.combo-lista li {
+  padding: 8px 10px;
+  border-radius: 6px;
+  font-size: 14px;
+  color: #344b5e;
+  cursor: pointer;
+}
+
+.combo-lista li:hover,
+.combo-lista li.activa {
+  background: #ecf8f3;
+}
+
+.combo-lista .combo-vacio {
+  color: #81909e;
+  cursor: default;
+}
+
+.combo-lista .combo-vacio:hover {
+  background: transparent;
+}

@@ -1,0 +1,45 @@
+@if(modalDialogModel()){
+    <div id="modal" class="modal fade d-block text-center z-n1" role="dialog" aria-modal="true" aria-labelledby="modal-titulo" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content" [class.modal-tooltip]="modalDialogModel()?.tipoModal == TIPO_MODAL.TOOLTIP">
+
+                @if(modalDialogModel()?.tipoModal == TIPO_MODAL.TOOLTIP){
+                    <button type="button" class="modal-cerrar" aria-label="Cerrar" (click)="modalDialogModel()?.funcionDescartar!()">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                }
+                @else {
+                    <div class="modal-header">
+                        <h3 id="modal-titulo" class="modal-title">{{ modalDialogModel()?.titulo }}</h3>
+                    </div>
+                }
+
+                <div class="modal-body">
+                    @if(modalDialogModel()?.isAlerta){
+                        <!-- <div class="alert alert-danger"> {{modalDialogModel()?.mensaje}} </div> -->
+                    }
+                    @else{
+                        @if(modalDialogModel()?.tipoModal == TIPO_MODAL.TOOLTIP){
+                            <img src="{{modalDialogModel()?.imgSrc}}" class="d-block mr-a" style="display: block; margin-left: auto; margin-right: auto;" />
+                        }
+                        @else {
+                            @if(modalDialogModel()?.mensajeModel?.subtitulo){
+                                <p class="modal-subtitulo">{{modalDialogModel()?.mensajeModel?.subtitulo}}</p>
+                            }
+                            <p class="modal-mensaje" [class.modal-mensaje-lista]="modalDialogModel()?.mensajeModel?.mensaje?.includes('\n')">{{modalDialogModel()?.mensajeModel?.mensaje}}</p>
+                        }
+                    }
+                </div>
+
+                @if(modalDialogModel()?.tipoModal != TIPO_MODAL.TOOLTIP){
+                    <div class="modal-footer modal-pie">
+                        @if(modalDialogModel()?.tipoModal == TIPO_MODAL.CONFIRMACION){
+                            <button type="button" class="boton-modal boton-cancelar" (click)="modalDialogModel()?.funcionRechazar!()">Cancelar</button>
+                        }
+                        <button type="button" class="boton-modal boton-aceptar" (click)="modalDialogModel()?.funcionConfirmar!()">{{modalDialogModel()?.textoAceptar}}</button>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+}

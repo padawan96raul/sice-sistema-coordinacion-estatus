@@ -1,0 +1,92 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Reuniones de la daily leídas del calendario (GET /outlook/dailys)",
+  "type": "object",
+  "properties": {
+    "demo": {
+      "type": "boolean"
+    },
+    "ok": {
+      "type": "boolean"
+    },
+    "reuniones": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "asunto": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "dias": {
+            "type": "array",
+            "items": {
+              "type": [
+                "integer",
+                "null"
+              ]
+            }
+          },
+          "dias_texto": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "fin": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "horario": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "inicio": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "lugar": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "recurrente": {
+            "type": "boolean"
+          },
+          "sugerida": {
+            "type": "boolean"
+          },
+          "teams": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "asunto",
+          "dias",
+          "dias_texto",
+          "fin",
+          "horario",
+          "inicio",
+          "lugar",
+          "recurrente",
+          "sugerida",
+          "teams"
+        ]
+      }
+    }
+  },
+  "required": [
+    "demo",
+    "ok",
+    "reuniones"
+  ]
+}

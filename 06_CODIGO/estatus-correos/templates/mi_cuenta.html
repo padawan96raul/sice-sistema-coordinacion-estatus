@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block titulo %}Mi cuenta{% endblock %}
+{% block contenido %}
+<h1>Mi cuenta</h1>
+<p class="sub">{{ cuenta.nombre }} · <b>{{ ROLES[cuenta.rol] }}</b> · usuario <code>{{ cuenta.usuario }}</code></p>
+<div class="tarjeta" style="max-width:520px">
+  <h2>Cambiar contraseña</h2>
+  {% if cuenta.cambiar_clave %}<div class="aviso">Estás usando una contraseña temporal. Elige una nueva para continuar.</div>{% endif %}
+  <form method="post">
+    <div class="campo"><label>Contraseña actual</label><input aria-label="Contraseña actual" name="actual" type="password" autocomplete="current-password" required></div>
+    <div class="campo"><label>Contraseña nueva</label><input aria-label="Contraseña nueva" name="nueva" type="password" autocomplete="new-password" required minlength="8"></div>
+    <div class="campo"><label>Repite la contraseña nueva</label><input aria-label="Repite la contraseña nueva" name="nueva2" type="password" autocomplete="new-password" required minlength="8"></div>
+    <p class="ayuda">Mínimo 8 caracteres, con letras y números. Al cambiarla se cierran tus otras sesiones abiertas.</p>
+    <button class="btn" type="submit">Guardar contraseña</button>
+  </form>
+</div>
+{% endblock %}

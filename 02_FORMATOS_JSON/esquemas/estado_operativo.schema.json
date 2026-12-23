@@ -1,0 +1,781 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Estado publicado por un operativo (carpeta del equipo / estado.json)",
+  "type": "object",
+  "properties": {
+    "formato": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "version": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "generado": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "operativo": {
+      "type": "object",
+      "properties": {
+        "nombre": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "correo": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "correo",
+        "nombre"
+      ]
+    },
+    "proyectos": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "nombre": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "activo": {
+            "type": "boolean"
+          },
+          "destinatario": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "para": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "dias_envio": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "hora_envio": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "proximo_envio": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "ultimo_envio": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "sprint": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "tfs_enlace": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "avance": {
+            "type": "object",
+            "properties": {
+              "pct": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "fuente": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "hechas": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "total": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "cp_pct": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "cp_disenados": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "cp_identificados": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "ejecucion_pct": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "total_reportar": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "cp_disenados",
+              "cp_identificados",
+              "cp_pct",
+              "ejecucion_pct",
+              "fuente",
+              "hechas",
+              "pct",
+              "total",
+              "total_reportar"
+            ]
+          },
+          "tareas": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "descripcion": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "estado": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "obs": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "descripcion",
+                "estado",
+                "obs"
+              ]
+            }
+          },
+          "incidencias": {
+            "type": "object",
+            "properties": {
+              "total": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "abiertas": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "cerradas": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "por_estado": {
+                "type": "object",
+                "properties": {
+                  "Active": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
+                  "New": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "Active",
+                  "New"
+                ]
+              },
+              "por_responsable": {
+                "type": "object",
+                "properties": {
+                  "Equipo Desarrollo 3": {
+                    "type": "object",
+                    "properties": {
+                      "abiertos": {
+                        "type": [
+                          "integer",
+                          "null"
+                        ]
+                      },
+                      "cerrados": {
+                        "type": [
+                          "integer",
+                          "null"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "abiertos",
+                      "cerrados"
+                    ]
+                  },
+                  "Sin asignar": {
+                    "type": "object",
+                    "properties": {
+                      "abiertos": {
+                        "type": [
+                          "integer",
+                          "null"
+                        ]
+                      },
+                      "cerrados": {
+                        "type": [
+                          "integer",
+                          "null"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "abiertos",
+                      "cerrados"
+                    ]
+                  }
+                },
+                "required": [
+                  "Equipo Desarrollo 3",
+                  "Sin asignar"
+                ]
+              },
+              "abiertas_lista": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "titulo": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "estado": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "asignado": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "severidad": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "creado": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "url": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "asignado",
+                    "creado",
+                    "estado",
+                    "id",
+                    "severidad",
+                    "titulo",
+                    "url"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "abiertas",
+              "abiertas_lista",
+              "cerradas",
+              "por_estado",
+              "por_responsable",
+              "total"
+            ]
+          },
+          "semanas": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "semana": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "avance_cp": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "abiertos": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "total": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "abiertos",
+                "avance_cp",
+                "semana",
+                "total"
+              ]
+            }
+          },
+          "estatus": {
+            "type": "object",
+            "properties": {
+              "capturado": {
+                "type": "boolean"
+              },
+              "analisis": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "diseno": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "ejecucion": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "total": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "titulo": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "analisis",
+              "capturado",
+              "diseno",
+              "ejecucion",
+              "titulo",
+              "total"
+            ]
+          },
+          "casos": {
+            "type": "array"
+          },
+          "hus": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "titulo": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "estado": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "estado",
+                "titulo"
+              ]
+            }
+          },
+          "ejecucion_filas": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "nombre": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "total": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "exitosos": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "fallidos": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "pendientes": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "pct": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "obs": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "exitosos",
+                "fallidos",
+                "nombre",
+                "obs",
+                "pct",
+                "pendientes",
+                "total"
+              ]
+            }
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "titulo": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "estado": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "asignado": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "severidad": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "area": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "creado": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "url": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "area",
+                "asignado",
+                "creado",
+                "estado",
+                "id",
+                "severidad",
+                "titulo",
+                "url"
+              ]
+            }
+          },
+          "dashboards": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "titulo": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "url": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "imagen": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "ruta": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "imagen",
+                "ruta",
+                "titulo",
+                "url"
+              ]
+            }
+          },
+          "tfs_actualizado": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "sin_actualizar": {
+            "type": "boolean"
+          },
+          "equipo": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "nombre": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "correo": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "lider": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "correo",
+                "lider",
+                "nombre"
+              ]
+            }
+          }
+        },
+        "required": [
+          "activo",
+          "avance",
+          "casos",
+          "dashboards",
+          "destinatario",
+          "dias_envio",
+          "ejecucion_filas",
+          "equipo",
+          "estatus",
+          "hora_envio",
+          "hus",
+          "id",
+          "incidencias",
+          "items",
+          "nombre",
+          "para",
+          "proximo_envio",
+          "semanas",
+          "sin_actualizar",
+          "sprint",
+          "tareas",
+          "tfs_actualizado",
+          "tfs_enlace",
+          "ultimo_envio"
+        ]
+      }
+    },
+    "envios": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "fecha": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "proyecto": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "origen": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "estado": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "asunto": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "destinatarios": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "sin_cambios": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "asunto",
+          "destinatarios",
+          "estado",
+          "fecha",
+          "origen",
+          "proyecto",
+          "sin_cambios"
+        ]
+      }
+    }
+  },
+  "required": [
+    "envios",
+    "formato",
+    "generado",
+    "operativo",
+    "proyectos",
+    "version"
+  ]
+}

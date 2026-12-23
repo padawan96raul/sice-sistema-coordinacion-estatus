@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>{{ asunto }}</title></head>
+<body style="margin:0;padding:0;background:#ffffff">
+{% macro p_(v) %}{% if v is none %}—{% else %}{{ ('%.2f'|format(v)).rstrip('0').rstrip('.') }}%{% endif %}{% endmacro %}
+<div style="font-family:Calibri,Arial,sans-serif;font-size:14px;color:#1b1b1b;max-width:900px">
+  <p style="margin:0 0 4px;font-size:18px;font-weight:bold;color:#006657">Resumen de avance del equipo</p>
+  <p style="margin:0 0 14px;color:#5f6866">{{ fecha }}</p>
+  <table cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin-bottom:16px">
+    <tr>
+      <td style="padding:8px 16px;border:1px solid #e3e7e6"><div style="font-size:11px;color:#5f6866">OPERATIVOS</div><div style="font-size:22px;font-weight:bold">{{ r.kpi.operativos }}</div></td>
+      <td style="padding:8px 16px;border:1px solid #e3e7e6"><div style="font-size:11px;color:#5f6866">PROYECTOS ACTIVOS</div><div style="font-size:22px;font-weight:bold">{{ r.kpi.proyectos }}</div></td>
+      <td style="padding:8px 16px;border:1px solid #e3e7e6"><div style="font-size:11px;color:#5f6866">INCIDENCIAS ABIERTAS</div><div style="font-size:22px;font-weight:bold;color:#b3261e">{{ r.kpi.abiertas }}</div></td>
+      <td style="padding:8px 16px;border:1px solid #e3e7e6"><div style="font-size:11px;color:#5f6866">CORREOS ESTA SEMANA</div><div style="font-size:22px;font-weight:bold">{{ r.kpi.envios_semana }}</div></td>
+    </tr>
+  </table>
+  <table cellpadding="0" cellspacing="0" style="border-collapse:collapse;width:100%;font-size:13px">
+    <tr style="background:#006657;color:#ffffff">
+      <th style="padding:6px 8px;text-align:left;border:1px solid #006657">Operativo</th>
+      <th style="padding:6px 8px;text-align:left;border:1px solid #006657">Proyecto</th>
+      <th style="padding:6px 8px;text-align:left;border:1px solid #006657">Sprint / ciclo</th>
+      <th style="padding:6px 8px;border:1px solid #006657">Análisis</th>
+      <th style="padding:6px 8px;border:1px solid #006657">Diseño</th>
+      <th style="padding:6px 8px;border:1px solid #006657">Ejecución</th>
+      <th style="padding:6px 8px;border:1px solid #006657">Total</th>
+      <th style="padding:6px 8px;border:1px solid #006657">Inc. abiertas</th>
+      <th style="padding:6px 8px;border:1px solid #006657">Último estatus</th>
+    </tr>
+    {% for p in proyectos if p.activo %}
+    <tr style="background:{{ '#f3f5f4' if loop.index is even else '#ffffff' }}">
+      <td style="padding:6px 8px;border:1px solid #e3e7e6">{{ p.operativo }}</td>
+      <td style="padding:6px 8px;border:1px solid #e3e7e6"><b>{{ p.nombre }}</b></td>
+      <td style="padding:6px 8px;border:1px solid #e3e7e6">{{ p.sprint }}</td>
+      <td style="padding:6px 8px;border:1px solid #e3e7e6;text-align:center">{{ p_(p.estatus.analisis) }}</td>
+      <td style="padding:6px 8px;border:1px solid #e3e7e6;text-align:center">{{ p_(p.estatus.diseno) }}</td>
+      <td style="padding:6px 8px;border:1px solid #e3e7e6;text-align:center">{{ p_(p.estatus.ejecucion) }}</td>
+      <td style="padding:6px 8px;border:1px solid #e3e7e6;text-align:center;font-weight:bold">{{ p_(p.estatus.total) }}</td>
+      <td style="padding:6px 8px;border:1px solid #e3e7e6;text-align:center;{{ 'color:#b3261e;font-weight:bold' if p.abiertas }}">{{ p.abiertas }}</td>
+      <td style="padding:6px 8px;border:1px solid #e3e7e6">{{ p.ultimo_envio|fecha if p.ultimo_envio else 'Sin enviar' }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% set atrasados = operativos|selectattr('desactualizado')|list %}
+  {% if alertas and alertas.enviados %}<p style="margin:14px 0 0;color:#a4262c"><b>Correos enviados sin actualizar el avance:</b>
+    {% for x in alertas.enviados %}{{ x.proyecto }} ({{ x.operativo }}, {{ x.fecha|fecha }}){{ '; ' if not loop.last }}{% endfor %}.</p>{% endif %}
+  {% if alertas and alertas.por_enviar %}<p style="margin:6px 0 0;color:#8a5a00"><b>Se enviarán sin cambios si no se actualizan:</b>
+    {% for x in alertas.por_enviar %}{{ x.proyecto }} ({{ x.operativo }}, {{ x.proximo|fecha_hora }}){{ '; ' if not loop.last }}{% endfor %}.</p>{% endif %}
+  {% if atrasados %}<p style="margin:14px 0 0;color:#8a5a00">Sin publicar su estatus en más de un día: {{ atrasados|map(attribute='nombre')|join(', ') }}.</p>{% endif %}
+  <p style="margin:16px 0 0;color:#5f6866;font-size:12px">Generado automáticamente por el Sistema de Coordinación de Estatus.</p>
+</div>
+</body></html>

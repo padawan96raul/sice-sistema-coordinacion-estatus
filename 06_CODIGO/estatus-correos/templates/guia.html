@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block titulo %}Guía del sistema{% endblock %}
+{% block contenido %}
+<div class="grupo-cab">
+  <div><h1>Guía del sistema</h1>
+    <p class="sub" style="margin:0">Un recorrido paso a paso por cada pantalla. En cada paso puedes marcar si la función es <b>útil</b>, si hay que <b>mejorarla</b> o si se puede <b>descartar</b>, y dejar un comentario.</p></div>
+  <div class="acciones">
+    <a class="btn{{ ' sec' if DEMO }}" href="{{ url_for('guia', iniciar=1) }}" id="btn-iniciar-guia">▶ Guía de mi perfil</a>
+  </div>
+</div>
+<br>
+
+{% if DEMO %}
+<div class="tarjeta tarjeta-demo">
+  <div>
+    <h2>Cómo interactúan el operativo y el jefe de área</h2>
+    <p>Un recorrido de 10 pasos que cambia de perfil solo: el operativo actualiza su estatus y envía el correo, y enseguida la jefa ve el avance, revisa el proyecto, lee el correo, lo responde y recibe su resumen automático.</p>
+  </div>
+  <a class="btn" href="{{ url_for('guia', iniciar=1, r='interaccion') }}">▶ Iniciar recorrido de los dos perfiles</a>
+</div>
+{% endif %}
+{% if not DEMO %}
+<div class="tarjeta tarjeta-demo">
+  <div>
+    <h2>Demostración con datos ficticios</h2>
+    <p>Abre una copia del sistema ya llena (3 operativos, proyectos, avance, incidencias, correos y vista del jefe) para recorrer toda la funcionalidad sin tocar tus datos. Funciona aparte, en <code>127.0.0.1:{{ 5001 }}</code>, y <b>no envía correos ni consulta TFS</b>.</p>
+  </div>
+  <form method="post" action="{{ url_for('demostracion_abrir') }}"><button class="btn">{{ 'Ir a la demostración' if demo_activa else 'Abrir demostración' }}</button></form>
+</div>
+{% endif %}
+
+<div class="tarjeta">
+  <h2>Recorrido ({{ pasos|length }} pasos)</h2>
+  <ol class="lista-pasos">
+    {% for p in pasos %}
+    <li><a href="{{ p.ruta }}{{ '&' if '?' in p.ruta else '?' }}guia={{ loop.index0 }}"><b>{{ p.titulo }}</b></a> — <span class="muted">{{ p.texto }}</span></li>
+    {% endfor %}
+  </ol>
+</div>
+
+<div class="tarjeta" id="resultado-evaluacion">
+  <div class="grupo-cab" style="margin-bottom:6px">
+    <h2 style="margin:0">Evaluación de funciones</h2>
+    {% if resumen %}<div class="acciones">
+      <a class="btn sec peq" href="{{ url_for('guia_csv') }}">Descargar (CSV)</a>
+      <form method="post" action="{{ url_for('guia_borrar') }}" class="en-linea"><button class="btn peligro peq" onclick="return confirm('¿Borrar toda la evaluación?')">Borrar</button></form>
+    </div>{% endif %}
+  </div>
+  {% if resumen %}
+  <table class="lista">
+    <thead><tr><th>Pantalla</th><th>Útil</th><th>Mejorar</th><th>Descartar</th><th>Comentarios</th></tr></thead>
+    <tbody>
+    {% for pantalla, r in resumen.items() %}
+      <tr><td><b>{{ titulos.get(pantalla, pantalla) }}</b></td>
+        <td>{% if r.util %}<span class="chip ok">{{ r.util }}</span>{% else %}0{% endif %}</td>
+        <td>{% if r.mejorar %}<span class="chip aviso">{{ r.mejorar }}</span>{% else %}0{% endif %}</td>
+        <td>{% if r.descartar %}<span class="chip error">{{ r.descartar }}</span>{% else %}0{% endif %}</td>
+        <td style="font-size:13px">{% for c in r.comentarios[:5] %}<div>• {{ c }}</div>{% endfor %}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="muted" style="margin:0">Aún no hay evaluaciones. Inicia la guía y marca cada función como útil, por mejorar o por descartar.</p>
+  {% endif %}
+</div>
+{% endblock %}

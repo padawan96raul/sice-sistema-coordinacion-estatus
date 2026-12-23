@@ -1,0 +1,44 @@
+<div class="auto" [class.abierto]="abierto()" [class.deshabilitado]="deshabilitado()">
+	<input type="text" class="auto-input" role="combobox" aria-autocomplete="list" aria-haspopup="listbox" autocomplete="off"
+		[attr.aria-expanded]="abierto()" [attr.title]="ayuda() || null" [disabled]="deshabilitado()" [readOnly]="!abierto()"
+		[placeholder]="placeholder()" [value]="abierto() ? texto() : resumen()" [class.con-seleccion]="!abierto() && !!resumen()"
+		(focus)="abrir()" (click)="abrir()" (input)="escribir($any($event.target).value)" (keydown.escape)="cerrar()" />
+
+	<button type="button" class="auto-flecha" tabindex="-1" aria-label="Mostrar opciones" [disabled]="deshabilitado()" (click)="alternarPanel()">
+		<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+			<path d="m6 9 6 6 6-6" />
+		</svg>
+	</button>
+
+	@if (abierto()) {
+	<div class="auto-panel panel-unidades">
+		<div class="unidades-encabezado">Seleccionar {{ sustantivo() }}</div>
+		<label class="unidades-todas">
+			<input type="checkbox" [checked]="todasSeleccionadas()" (change)="alternarTodas()" />
+			{{ etiquetaTodas() }}
+		</label>
+		<div class="unidades-divisor"></div>
+
+		<ul class="auto-lista" role="listbox" aria-multiselectable="true">
+			@for (opcion of visibles(); track opcion.id) {
+			<li role="option" [attr.aria-selected]="estaMarcada(opcion.id)" (mousedown)="$event.preventDefault()" (click)="alternar(opcion.id)">
+				<div class="unidad-opcion">
+					<input type="checkbox" tabindex="-1" [checked]="estaMarcada(opcion.id)" />
+					<span>{{ opcion.nombre }}</span>
+				</div>
+			</li>
+			} @empty {
+			<li class="auto-vacio">Sin resultados</li>
+			}
+			@if (coincidencias().length > visibles().length) {
+			<li class="auto-vacio">Mostrando {{ visibles().length }} de {{ coincidencias().length }}; escriba para acotar la lista.</li>
+			}
+		</ul>
+
+		<div class="unidades-pie">
+			<span>{{ seleccion().length }} de {{ opciones().length }} {{ sustantivo() }}</span>
+			<button type="button" (click)="cerrar()">Aplicar</button>
+		</div>
+	</div>
+	}
+</div>

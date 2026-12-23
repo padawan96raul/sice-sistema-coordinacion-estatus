@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block titulo %}Frases rápidas{% endblock %}
+{% block contenido %}
+<h1>Frases rápidas</h1>
+<p class="sub">Textos que usas seguido. Aparecen como botones al editar un proyecto y en Actualización rápida. Una frase por línea; escribe <code>\n</code> para un salto de línea dentro de la frase.</p>
+<form method="post" class="tarjeta">
+  <div class="campo"><label>Tareas (también aparecen como sugerencias al escribir la descripción)</label>
+    <textarea aria-label="Tareas (también aparecen como sugerencias al escribir la descripción)" name="tarea" rows="8">{{ frases.tarea|join('\n') }}</textarea></div>
+  <div class="campo"><label>Observaciones</label>
+    <textarea aria-label="Observaciones" name="observacion" rows="8">{{ frases.observacion|join('\n') }}</textarea></div>
+  <div class="campo"><label>Nota</label>
+    <textarea aria-label="Nota" name="nota" rows="6">{{ frases.nota|join('\n') }}</textarea></div>
+  <button class="btn">Guardar frases</button>
+</form>
+{% endblock %}

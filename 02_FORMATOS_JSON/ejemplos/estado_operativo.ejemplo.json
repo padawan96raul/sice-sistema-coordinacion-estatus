@@ -1,0 +1,279 @@
+{
+  "formato": 1,
+  "version": "4.12",
+  "generado": "2026-12-09 16:06",
+  "operativo": {
+    "nombre": "Ana López (demo)",
+    "correo": "ana.lopez.demo@ejemplo.mx"
+  },
+  "proyectos": [
+    {
+      "id": 3,
+      "nombre": "MOCE",
+      "activo": true,
+      "destinatario": "Mtra. Elena Ríos",
+      "para": "elena.rios.demo@ejemplo.mx",
+      "dias_envio": "2",
+      "hora_envio": "18:00",
+      "proximo_envio": "2026-12-16 18:00",
+      "ultimo_envio": "2026-12-09",
+      "sprint": "Sprint 7",
+      "tfs_enlace": "http://tfs.ejemplo.local:8080/tfs/PM/MOCE",
+      "avance": {
+        "pct": 33,
+        "fuente": "Historias de usuario (HU)",
+        "hechas": 1,
+        "total": 3,
+        "cp_pct": 0,
+        "cp_disenados": 0,
+        "cp_identificados": 0,
+        "ejecucion_pct": 31,
+        "total_reportar": 55.17
+      },
+      "tareas": [
+        {
+          "descripcion": "Asistencia a Dailys toda la semana",
+          "estado": "Concluido",
+          "obs": "De lunes a viernes\nHorario de 10:00 AM - 10:30 AM"
+        },
+        {
+          "descripcion": "Diseño de casos de prueba del módulo de validación",
+          "estado": "En proceso",
+          "obs": ""
+        },
+        {
+          "descripcion": "Ejecución de regresión Sprint 7",
+          "estado": "Pendiente",
+          "obs": "Inicia al liberar el Sprint"
+        }
+      ],
+      "incidencias": {
+        "total": 3,
+        "abiertas": 3,
+        "cerradas": 0,
+        "por_estado": {
+          "Active": 2,
+          "New": 1
+        },
+        "por_responsable": {
+          "Equipo Desarrollo 3": {
+            "abiertos": 2,
+            "cerrados": 0
+          },
+          "Sin asignar": {
+            "abiertos": 1,
+            "cerrados": 0
+          }
+        },
+        "abiertas_lista": [
+          {
+            "id": 4116,
+            "titulo": "Sesión expira durante la captura",
+            "estado": "Active",
+            "asignado": "Equipo Desarrollo 3",
+            "severidad": "2 - Alta",
+            "creado": "2026-11-24",
+            "url": "http://tfs.ejemplo.local:8080/tfs/PM/_workitems/edit/4116"
+          },
+          {
+            "id": 4114,
+            "titulo": "Filtro por fecha no incluye el día final",
+            "estado": "Active",
+            "asignado": "Equipo Desarrollo 3",
+            "severidad": "3 - Media",
+            "creado": "2026-12-04",
+            "url": "http://tfs.ejemplo.local:8080/tfs/PM/_workitems/edit/4114"
+          },
+          {
+            "id": 4115,
+            "titulo": "Exportación a Excel sin encabezados",
+            "estado": "New",
+            "asignado": "",
+            "severidad": "3 - Media",
+            "creado": "2026-11-05",
+            "url": "http://tfs.ejemplo.local:8080/tfs/PM/_workitems/edit/4115"
+          }
+        ]
+      },
+      "semanas": [
+        {
+          "semana": "2026-10-26",
+          "avance_cp": 31,
+          "abiertos": 1,
+          "total": 3
+        },
+        {
+          "semana": "2026-11-02",
+          "avance_cp": 40,
+          "abiertos": 1,
+          "total": 3
+        },
+        {
+          "semana": "2026-11-09",
+          "avance_cp": 49,
+          "abiertos": 2,
+          "total": 3
+        },
+        {
+          "semana": "2026-11-16",
+          "avance_cp": 57,
+          "abiertos": 3,
+          "total": 3
+        },
+        {
+          "semana": "2026-11-23",
+          "avance_cp": 0,
+          "abiertos": 3,
+          "total": 3
+        },
+        {
+          "semana": "2026-11-30",
+          "avance_cp": 0,
+          "abiertos": 3,
+          "total": 3
+        },
+        {
+          "semana": "2026-12-07",
+          "avance_cp": 0,
+          "abiertos": 3,
+          "total": 3
+        }
+      ],
+      "estatus": {
+        "capturado": true,
+        "analisis": 100.0,
+        "diseno": 88.57,
+        "ejecucion": 31,
+        "total": 55.17,
+        "titulo": "MOCE (Sprint 7)"
+      },
+      "casos": [],
+      "hus": [
+        {
+          "titulo": "HU010 Captura de solicitudes",
+          "estado": "Closed"
+        },
+        {
+          "titulo": "HU011 Validación",
+          "estado": "Active"
+        },
+        {
+          "titulo": "HU012 Reportes",
+          "estado": "New"
+        }
+      ],
+      "ejecucion_filas": [
+        {
+          "nombre": "Captura de solicitudes",
+          "total": 30,
+          "exitosos": 21,
+          "fallidos": 1,
+          "pendientes": 8,
+          "pct": 73,
+          "obs": ""
+        },
+        {
+          "nombre": "Validación de solicitudes",
+          "total": 20,
+          "exitosos": 4,
+          "fallidos": 0,
+          "pendientes": 16,
+          "pct": 20,
+          "obs": ""
+        },
+        {
+          "nombre": "Reportes",
+          "total": 12,
+          "exitosos": 0,
+          "fallidos": 0,
+          "pendientes": 12,
+          "pct": 0,
+          "obs": "Pendiente de liberación"
+        }
+      ],
+      "items": [
+        {
+          "id": 4114,
+          "titulo": "Filtro por fecha no incluye el día final",
+          "estado": "Active",
+          "asignado": "Equipo Desarrollo 3",
+          "severidad": "3 - Media",
+          "area": "MOCE",
+          "creado": "2026-12-04",
+          "url": "http://tfs.ejemplo.local:8080/tfs/PM/_workitems/edit/4114"
+        },
+        {
+          "id": 4115,
+          "titulo": "Exportación a Excel sin encabezados",
+          "estado": "New",
+          "asignado": "",
+          "severidad": "3 - Media",
+          "area": "MOCE",
+          "creado": "2026-11-05",
+          "url": "http://tfs.ejemplo.local:8080/tfs/PM/_workitems/edit/4115"
+        },
+        {
+          "id": 4116,
+          "titulo": "Sesión expira durante la captura",
+          "estado": "Active",
+          "asignado": "Equipo Desarrollo 3",
+          "severidad": "2 - Alta",
+          "area": "MOCE",
+          "creado": "2026-11-24",
+          "url": "http://tfs.ejemplo.local:8080/tfs/PM/_workitems/edit/4116"
+        }
+      ],
+      "dashboards": [
+        {
+          "titulo": "Sprint actual",
+          "url": "http://tfs.ejemplo.local:8080/tfs/PM/MOCE/_dashboards?activeDashboardId=demo",
+          "imagen": "3_1.png",
+          "ruta": "/tmp/run/demo/adjuntos/proyecto_3_dashboard_1.png"
+        }
+      ],
+      "tfs_actualizado": "2026-12-09 16:06",
+      "sin_actualizar": true,
+      "equipo": [
+        {
+          "nombre": "Ana López (demo)",
+          "correo": "ana.lopez.demo@ejemplo.mx",
+          "lider": true
+        },
+        {
+          "nombre": "Raúl Ávalos (demo)",
+          "correo": "usuario.ejemplo.demo@ejemplo.mx",
+          "lider": false
+        }
+      ]
+    }
+  ],
+  "envios": [
+    {
+      "fecha": "2026-12-09 13:06:14",
+      "proyecto": "MOCE",
+      "origen": "manual",
+      "estado": "enviado",
+      "asunto": "Estatus del proyecto MOCE - Semana del 7 al 11 de diciembre",
+      "destinatarios": "elena.rios.demo@ejemplo.mx | CC: Raúl Ávalos <usuario.ejemplo.demo@ejemplo.mx>, laura.martinez.demo@ejemplo.mx",
+      "sin_cambios": true
+    },
+    {
+      "fecha": "2026-12-02 13:06:14",
+      "proyecto": "MOCE",
+      "origen": "programado",
+      "estado": "enviado",
+      "asunto": "Estatus del proyecto MOCE - Semana del 30 de noviembre al 4 de diciembre",
+      "destinatarios": "elena.rios.demo@ejemplo.mx | CC: Raúl Ávalos <usuario.ejemplo.demo@ejemplo.mx>, laura.martinez.demo@ejemplo.mx",
+      "sin_cambios": false
+    },
+    {
+      "fecha": "2026-11-25 13:06:14",
+      "proyecto": "MOCE",
+      "origen": "programado",
+      "estado": "enviado",
+      "asunto": "Estatus del proyecto MOCE - Semana del 23 al 27 de noviembre",
+      "destinatarios": "elena.rios.demo@ejemplo.mx | CC: Raúl Ávalos <usuario.ejemplo.demo@ejemplo.mx>, laura.martinez.demo@ejemplo.mx",
+      "sin_cambios": false
+    }
+  ]
+}

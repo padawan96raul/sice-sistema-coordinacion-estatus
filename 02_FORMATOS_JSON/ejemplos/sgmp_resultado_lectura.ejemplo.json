@@ -1,0 +1,22 @@
+{
+  "filas": [
+    {
+      "nombre": "HU001",
+      "total": 2,
+      "exitosos": 1,
+      "fallidos": 1,
+      "pendientes": 0,
+      "obs": "Fallidos: CP002"
+    },
+    {
+      "nombre": "HU002",
+      "total": 1,
+      "exitosos": 0,
+      "fallidos": 0,
+      "pendientes": 1,
+      "obs": "Pendientes: CP003; No aplica: 1"
+    }
+  ],
+  "origen": "4 casos de prueba del formato SGMP de Diseño y Ejecución (Ciclo 1); 1 ID sin descripción ni estatus cuentan como identificados por diseñar",
+  "identificados": 4
+}

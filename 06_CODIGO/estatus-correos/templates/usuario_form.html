@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block titulo %}{{ 'Editar' if uid else 'Nuevo' }} usuario{% endblock %}
+{% block contenido %}
+<h1>{{ 'Editar usuario' if uid else 'Nuevo usuario' }}</h1>
+<p class="sub">La persona que firma y envía los correos de estatus desde su cuenta institucional.</p>
+
+<form method="post" class="tarjeta" autocomplete="off">
+  <div class="fila">
+    <div class="campo"><label>Nombre completo</label>
+      <input aria-label="Nombre completo" type="text" name="nombre" required value="{{ u.nombre or '' }}" placeholder="Ej. Ana López"></div>
+    <div class="campo"><label>Correo institucional (remitente)</label>
+      <input aria-label="Correo institucional (remitente)" type="email" name="correo" required value="{{ u.correo or '' }}" placeholder="ana.lopez@institucion.mx">
+      <div class="ayuda">Los correos salen de esta cuenta por Outlook. No se pide contraseña.</div></div>
+  </div>
+  <div class="campo"><label>Firma / despedida</label>
+    <textarea aria-label="Firma / despedida" name="firma" rows="4">{{ u.firma or '' }}</textarea>
+    <div class="ayuda">Aparece al final de cada correo. Puedes usar <code>{remitente}</code> para tu nombre.</div></div>
+  <div class="acciones">
+    <button class="btn">Guardar usuario</button>
+    <a class="btn sec" href="{{ url_for('mis_proyectos') }}">Cancelar</a>
+  </div>
+</form>
+{% endblock %}

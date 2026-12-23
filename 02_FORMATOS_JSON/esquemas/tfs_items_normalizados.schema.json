@@ -1,0 +1,232 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Resultado de importacion.importar(): items de TFS normalizados y resumen de columnas",
+  "type": "object",
+  "properties": {
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "tfs_id": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "ref": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "titulo": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "tipo": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "estado": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "asignado": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "severidad": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "prioridad": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "area": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "area_corta": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "etiquetas": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "iteracion": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "creado": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "modificado": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "url": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "area",
+          "area_corta",
+          "asignado",
+          "creado",
+          "estado",
+          "etiquetas",
+          "iteracion",
+          "modificado",
+          "prioridad",
+          "ref",
+          "severidad",
+          "tfs_id",
+          "tipo",
+          "titulo",
+          "url"
+        ]
+      }
+    },
+    "resumen": {
+      "type": "object",
+      "properties": {
+        "hoja": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "fila_encabezado": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "columnas": {
+          "type": "object",
+          "properties": {
+            "tfs_id": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "titulo": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "estado": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "severidad": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "asignado": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "tipo": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "area": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "etiquetas": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "iteracion": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "creado": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "area",
+            "asignado",
+            "creado",
+            "estado",
+            "etiquetas",
+            "iteracion",
+            "severidad",
+            "tfs_id",
+            "tipo",
+            "titulo"
+          ]
+        },
+        "registros": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "columnas",
+        "fila_encabezado",
+        "hoja",
+        "registros"
+      ]
+    }
+  },
+  "required": [
+    "items",
+    "resumen"
+  ]
+}

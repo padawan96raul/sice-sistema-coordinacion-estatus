@@ -1,0 +1,6 @@
+ID,Título,Estado,Asignado a,Severidad
+5401,La agenda muestra horarios ya ocupados (demo),Active,Rocío Vega (demo),2 - High
+5402,El recordatorio por correo llega duplicado (demo),Active,Rocío Vega (demo),3 - Medium
+5403,No permite cancelar una cita del mismo día (demo),New,,3 - Medium
+5404,El combo de unidad médica no tiene búsqueda (demo),Resolved,Hugo Lara (demo),4 - Low
+5405,Mensaje de confirmación sin folio (demo),Closed,Hugo Lara (demo),3 - Medium

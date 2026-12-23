@@ -1,0 +1,4 @@
+# Solo pom.xml y src entran al build: nada de lo local (credenciales de prueba, IDE, compilados).
+*
+!pom.xml
+!src/

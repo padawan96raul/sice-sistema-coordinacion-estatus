@@ -1,0 +1,76 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Resultado de leer el formato SGMP de Diseño y Ejecución (formato_excel.leer)",
+  "type": "object",
+  "properties": {
+    "filas": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "nombre": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "total": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "exitosos": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "fallidos": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "pendientes": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "obs": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "exitosos",
+          "fallidos",
+          "nombre",
+          "obs",
+          "pendientes",
+          "total"
+        ]
+      }
+    },
+    "origen": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "identificados": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    }
+  },
+  "required": [
+    "filas",
+    "identificados",
+    "origen"
+  ]
+}

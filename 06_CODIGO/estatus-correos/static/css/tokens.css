@@ -1,0 +1,74 @@
+/* 1 · TOKENS — SICE
+   Lenguaje visual del paquete «insumos-estilos-desarrollo» (Receta colectiva):
+   marca verde institucional, neutros, sombra suave, esquinas de 8 y 10 px.
+   Valores de color: Manual de Identidad Gráfica IMSS-Bienestar
+   (verde Pantone 561 C #006657; dorado #BC955C; complementarios #235B4E y #10312B).
+   Para ajustar el aspecto, edita solo este archivo. Se carga primero. */
+
+:root{
+  /* Sistema de diseño · marca */
+  --color-brand:#006657;        /* Verde institucional (Pantone 561 C): encabezado y botón principal */
+  --color-acento:#bc955c;       /* Dorado institucional: franja bajo el encabezado */
+  --color-primary-50:#e6f2ee;   /* Verde muy claro: fondos de selección */
+  --color-primary-100:#cce5dd;  /* Verde claro: frase rápida al pasar el cursor */
+  --color-primary-200:#a6d1c4;  /* Bordes en verde suave */
+  --color-primary-300:#6fb3a1;  /* Contorno de foco */
+  --color-primary-500:#1a7f6d;  /* Borde con foco */
+  --color-primary-700:#004d42;  /* Verde oscuro: botón al pasar el cursor, enlaces */
+  --color-primary-900:#10312b;  /* Verde profundo (complementario) */
+  /* Sistema de diseño · neutros */
+  --color-neutral-50:#f3f5f4;   /* Fondo de chips y código */
+  --color-neutral-100:#e3e7e6;  /* Bordes y separadores */
+  --color-neutral-200:#c9cfcd;  /* Borde de campos */
+  --color-neutral-500:#5f6866;  /* Texto secundario */
+  --color-neutral-700:#2f3634;  /* Texto de apoyo */
+  --color-neutral-800:#1b1b1b;  /* Texto principal */
+  --color-background:#f4f6f5;   /* Fondo de la página */
+  /* Sistema de diseño · forma */
+  --shadow-sm:0 1px 2px rgba(16,49,43,.06),0 1px 3px rgba(16,49,43,.10); /* Sombra de tarjetas */
+  --radius-sm:6px;              /* Campos y botones */
+  --radius-md:8px;              /* Avisos y opciones */
+  --radius-lg:10px;             /* Tarjetas */
+
+  /* Roles del sistema (apuntan al sistema de diseño) */
+  --tinta:var(--color-neutral-800);        /* Texto principal */
+  --suave:var(--color-neutral-500);        /* Texto secundario, ayudas y encabezados de tabla */
+  --linea:var(--color-neutral-100);        /* Bordes y separadores */
+  --fondo:var(--color-background);         /* Fondo de la página */
+  --papel:#fff;                            /* Fondo de tarjetas y campos */
+  --blanco:#fff;                           /* Texto sobre color y fondos blancos */
+  --marino:var(--color-brand);             /* Encabezado, botón principal, acentos */
+  --marino-2:var(--color-primary-700);     /* Botón principal al pasar el cursor */
+  --nav-texto:#d3e8e1;                     /* Enlaces del menú superior */
+  --resalte:var(--color-primary-50);       /* Fondo de botón secundario al pasar, zonas activas */
+  --resalte-2:var(--color-primary-100);    /* Frase rápida al pasar el cursor */
+  --resalte-borde:var(--color-primary-200);/* Borde de frases rápidas */
+  --opcion-sel:var(--color-primary-50);    /* Opción seleccionada (Configuración) */
+  /* Estados */
+  --ok:#1d7a46;                            /* Éxito / concluido (texto) */
+  --ok-bg:#e6f4ec;                         /* Éxito (fondo) */
+  --error:#b3261e;                         /* Error / abierto (texto) */
+  --error-bg:#fbeaea;                      /* Error (fondo) */
+  --aviso:#8a5a00;                         /* Aviso (texto) */
+  --aviso-bg:#fff4dc;                      /* Aviso (fondo) */
+  --peligro-borde:#e3b4b0;                 /* Borde del botón de peligro */
+  --progreso:#1d7a46;                      /* Relleno de barras de progreso */
+  /* Campos y neutros */
+  --borde-campo:var(--color-neutral-200);  /* Borde de campos, días y filtros */
+  --foco:var(--color-primary-300);         /* Contorno de foco */
+  --foco-borde:var(--color-primary-500);   /* Borde de campo con foco / zona de archivo activa */
+  --gris-chip:var(--color-neutral-50);     /* Chip neutro, código y teclas */
+  --pista:#e4e8e6;                         /* Pista de progreso y severidad */
+  --pista-barra:#edf0ef;                   /* Pista de barras horizontales */
+  --zona-bg:#fafbfb;                       /* Zona para soltar archivos */
+  /* Datos de TFS */
+  --tfs:#7a4dc2;                           /* Etiqueta «TFS» (texto) */
+  --tfs-bg:#f1eafc;                        /* Etiqueta «TFS» (fondo) */
+  --fila-tfs:#faf7ff;                      /* Filas que vienen de TFS */
+  /* Forma y medidas */
+  --radio-campo:var(--radius-sm);          /* Campos y botones */
+  --radio-aviso:var(--radius-md);          /* Avisos y opciones */
+  --radio-tarjeta:var(--radius-lg);        /* Tarjetas y KPI */
+  --radio-pildora:20px;                    /* Chips */
+  --ancho-max:1180px;                      /* Ancho máximo del contenido */
+}

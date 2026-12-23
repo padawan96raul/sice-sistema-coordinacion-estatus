@@ -1,0 +1,4 @@
+-r requirements.txt
+# Solo para las pruebas: test_v43 y test_v48 arman libros de Excel de prueba
+openpyxl>=3.1,<4
+pytest>=8,<10

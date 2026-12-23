@@ -1,0 +1,96 @@
+@import url('./app/shared/styles/utilidades.css');
+@import url('./app/shared/styles/override-bootstrap.css');
+@import url('./app/shared/styles/primeng/custom-primeng.css');
+@import url('./app/shared/styles/colores.css');
+@import url('./app/shared/styles/campos-filtro.css');
+@import url('./app/shared/styles/tablero.css');
+
+/* main.css de gob.mx pone html a 10px y PrimeNG mide en rem: se regresan a su tamano. */
+html {
+	font-size: 16px;
+}
+
+body {
+	margin: 0;
+	background-color: #edeff3;
+}
+
+/* La letra va en .portal y no en body: de body la heredarian la barra y el pie de gob.mx.
+   Las listas de PrimeNG cuelgan de body, por eso tambien body > .p-component. */
+.portal,
+body > .p-component {
+	font-family: 'Montserrat', 'Noto Sans', Arial, sans-serif;
+	color: #404041;
+}
+
+/* Scroll */
+::-webkit-scrollbar {
+	-webkit-appearance: none;
+	width: 5px;
+}
+
+::-webkit-scrollbar-thumb {
+	border-radius: 1px;
+	background-color: gray;
+}
+.form-group .form-control.form-control-error {
+	border-color: #d0021b;
+}
+
+td {
+	padding-top: 0 !important;
+	padding-bottom: 0 !important;
+}
+
+/*ESTILOS PARA FONDO CON EFECTOS AZULES EN LOS HEADERS DE LAS CARDS*/
+.rightSectionContainer {
+	flex: 12;
+	display: flex;
+	flex-direction: row;
+	position: relative;
+	height: 80px;
+}
+.rightSectionLeft {
+	width: 70%;
+	height: 100%;
+	transform: skew(60deg);
+	border-radius: 0 60px 20px 0;
+	background: #f6faff;
+	z-index: 2;
+}
+.rightSectionRight {
+	border-top-right-radius: 1rem;
+	background-color: #e4efff;
+	position: absolute;
+	height: 100%;
+	width: 60%;
+	right: 0;
+	z-index: 1;
+}
+.rightSectionTextContainer {
+	position: absolute;
+	display: flex;
+	z-index: 3;
+	height: 100%;
+	width: 100%;
+	align-items: center;
+	justify-content: right;
+}
+.rightSectionLabel {
+	margin-right: 20px;
+	color: #404041;
+	margin-top: 12.5px;
+	margin-bottom: 12.5px;
+}
+
+.rotar-180{
+	transition: transform 0.3s ease-in-out;
+}
+.rotar-180:has([aria-expanded="true"]){
+	transform: rotate(180deg);
+}
+
+.img-container {
+    padding: 0%;
+    max-height: 5rem;
+}

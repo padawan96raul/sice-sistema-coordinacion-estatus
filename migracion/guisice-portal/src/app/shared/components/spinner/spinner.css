@@ -1,0 +1,43 @@
+.spinner {
+    background-color: black;
+    min-height: 100vh !important;
+    width: 100% !important;
+    z-index: 999999;
+    position: fixed;
+    top: 0 !important;
+    opacity: 0.5;
+    justify-content: center;
+    align-items: center;
+    display: grid;
+}
+
+.center {
+    justify-content: center;
+    align-items: center;
+    display: flex;
+    flex-direction: column;
+}
+
+.over {
+    z-index: 9999999;
+}
+
+.logo {
+    height: 100px;
+    width: auto;
+    animation: fadeInOut 3s infinite ease-in-out;
+}
+
+@keyframes fadeInOut {
+    0% {
+        opacity: 0;
+    }
+
+    50% {
+        opacity: 1;
+    }
+
+    100% {
+        opacity: 0;
+    }
+}

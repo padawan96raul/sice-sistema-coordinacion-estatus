@@ -1,0 +1,68 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Pasos de la guía (GET /guia/pasos.json)",
+  "type": "object",
+  "properties": {
+    "opiniones": {
+      "type": "array",
+      "items": {
+        "items": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "type": "array"
+      }
+    },
+    "pasos": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "pantalla": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "ruta": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "sel": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "texto": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "titulo": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "pantalla",
+          "ruta",
+          "sel",
+          "texto",
+          "titulo"
+        ]
+      }
+    }
+  },
+  "required": [
+    "opiniones",
+    "pasos"
+  ]
+}

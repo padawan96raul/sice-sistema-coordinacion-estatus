@@ -1,0 +1,66 @@
+<aside id="menu-lateral" class="menu-lateral" [class.expandido]="expandido()" [style.height.px]="alto()" aria-label="Menú lateral de SICE">
+	<div class="menu-cabecera">
+		<button type="button" class="boton-menu" [attr.aria-label]="expandido() ? 'Cerrar menú lateral' : 'Abrir menú lateral'" aria-controls="menu-lateral" [attr.aria-expanded]="expandido()"
+			(click)="alternar()" (mouseenter)="mostrarTooltip($event, 'Abrir menú lateral')" (focus)="mostrarTooltip($event, 'Abrir menú lateral')" (mouseleave)="ocultarTooltip()" (blur)="ocultarTooltip()">
+			<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+				<path d="M4 7h16M4 12h16M4 17h16" />
+			</svg>
+		</button>
+		@if (expandido()) {
+		<span class="menu-cabecera-texto">Cerrar menú</span>
+		}
+	</div>
+
+	@if (expandido()) {
+	<div class="menu-superior">
+		<h2>SICE</h2>
+		<p>Sistema de Coordinación de Estatus</p>
+		<strong>{{ encabezado().perfil }}</strong>
+		<p>{{ encabezado().cobertura }}</p>
+	</div>
+	}
+
+	<nav class="menu-opciones" aria-label="Secciones de SICE">
+		@for (opcion of opciones; track opcion.id) {
+		<a class="menu-opcion" href="javascript:void(0)" [class.activa]="opcionActiva() === opcion.id" [attr.aria-label]="opcion.titulo"
+			[attr.aria-current]="opcionActiva() === opcion.id ? 'page' : null" (click)="seleccionarOpcion(opcion.id)"
+			(mouseenter)="mostrarTooltip($event, opcion.titulo)" (focus)="mostrarTooltip($event, opcion.titulo)" (mouseleave)="ocultarTooltip()" (blur)="ocultarTooltip()">
+			<svg class="menu-icono" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+				@for (trazo of opcion.trazos; track trazo) {
+				<path [attr.d]="trazo" />
+				}
+			</svg>
+			@if (expandido()) {
+			<span class="menu-opcion-texto">
+				<b>{{ opcion.titulo }}</b>
+				@if (opcion.descripcion) {
+				<small>{{ opcion.descripcion }}</small>
+				}
+			</span>
+			}
+		</a>
+		}
+	</nav>
+
+	@if (expandido()) {
+	<div class="menu-inferior">
+		@if (isLocal()) {
+		<button type="button" class="mb-2" (click)="cambiarContrasena()">Cambiar contraseña</button>
+		}
+		<button type="button" (click)="cerrarSesion()">Cerrar sesión</button>
+	</div>
+	} @else {
+	<div class="menu-inferior colapsado">
+		<button type="button" class="menu-opcion boton-salir" aria-label="Cerrar sesión" (click)="cerrarSesion()"
+			(mouseenter)="mostrarTooltip($event, 'Cerrar sesión')" (focus)="mostrarTooltip($event, 'Cerrar sesión')" (mouseleave)="ocultarTooltip()" (blur)="ocultarTooltip()">
+			<svg class="menu-icono" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+				<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" />
+			</svg>
+		</button>
+	</div>
+	}
+
+	@if (tooltip(); as aviso) {
+	<div class="menu-tooltip" role="tooltip" [style.top.px]="aviso.top">{{ aviso.texto }}</div>
+	}
+</aside>

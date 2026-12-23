@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% from "_equipo_macros.html" import chip_envio %}
+{% block titulo %}Correos{% endblock %}
+{% block contenido %}
+<div class="vista-equipo">
+<h1>Correos</h1>
+<p class="sub">Los correos de estatus de tus operativos para leerlos y responderlos, y tu resumen automático del equipo.</p>
+
+<div class="tarjeta tarjeta-demo">
+  <div>
+    <h2>Resumen automático del equipo</h2>
+    <p>Un correo con el avance de todos los proyectos (análisis, diseño, ejecución, total e incidencias).
+      {% if cfg.resumen_activo == '1' %}Se envía <b>{% for d_ in lista_dias(cfg.resumen_dias) %}{{ DIAS[d_][:3] }}{{ ', ' if not loop.last }}{% endfor %}</b> a las <b>{{ cfg.resumen_hora }}</b>.{% else %}El envío automático está apagado.{% endif %}
+      {% if ultimo_resumen %}Último: {{ ultimo_resumen }}.{% endif %}</p>
+  </div>
+  <div class="acciones">
+    <a class="btn sec" href="{{ url_for('resumen_vista') }}" target="_blank" rel="noopener">Ver resumen</a>
+    <form method="post" action="{{ url_for('resumen_enviar') }}" class="en-linea"><button class="btn">Enviármelo ahora</button></form>
+    <a class="btn sec" href="{{ url_for('configuracion') }}#resumen">Programar</a>
+  </div>
+</div>
+
+<div class="tarjeta">
+  <h2>Correos de estatus del equipo</h2>
+  <table class="lista">
+    <thead><tr><th>Fecha</th><th>Operativo</th><th>Proyecto</th><th>Estado</th><th></th></tr></thead>
+    <tbody>
+    {% for c in lista %}
+      <tr><td style="white-space:nowrap">{{ c.fecha|fecha }}</td><td>{{ c.operativo }}</td><td>{{ c.proyecto }}</td><td>{{ chip_envio(c.estado) }}{% if c.sin_cambios %} <span class="chip error" title="Salió con el mismo estatus que el envío anterior">Sin actualizar</span>{% endif %}</td>
+        <td style="text-align:right;white-space:nowrap"><a href="#" class="ver-correo" data-src="{{ url_for('equipo_correo', clave=c.clave, archivo=c.archivo) }}">Ver</a>
+          · <a href="mailto:{{ c.correo }}?subject={{ ('RE: ' ~ c.asunto)|urlencode }}" title="Responder a {{ c.operativo }} desde Outlook">Responder</a></td></tr>
+    {% else %}<tr><td colspan="5" class="muted">Aún no hay correos publicados en la carpeta del equipo.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+  <p class="ayuda">Si tus operativos ponen tu correo en «Copia a mi jefe de área», cada estatus también te llega a Outlook y lo respondes desde ahí.</p>
+</div>
+{% include "_visor_correo.html" %}
+</div>
+{% endblock %}

@@ -1,0 +1,71 @@
+/* Alertas flotantes: misma geometría y colores que el estado Alerta del diseño (arriba a la derecha). */
+.alerta-pila {
+  position: fixed;
+  top: 112px;
+  right: 22px;
+  z-index: 9998;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: min(470px, calc(100vw - 32px));
+}
+
+.alerta {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 72px;
+  padding: 10px 12px;
+  border: 2px solid #a37d00;
+  border-radius: 4px;
+  background: #fff3cd;
+  color: #806100;
+  box-shadow: 0 10px 30px rgba(25, 41, 55, 0.18);
+  animation: alerta-entrada 0.22s ease-out;
+}
+
+.alerta-icono {
+  display: flex;
+  align-items: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  color: #a37d00;
+}
+
+.alerta p {
+  margin: 0;
+  flex: 1;
+  font-size: 13px;
+  line-height: 1.45;
+  text-align: left;
+}
+
+.alerta-cerrar {
+  align-self: flex-start;
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 23px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 2px 4px;
+}
+
+.alerta.error { background: #fadee1; border-color: #9c1c26; color: #9c1c26; }
+.alerta.error .alerta-icono { color: #9c1c26; }
+.alerta.sugerencia { background: #e7f4fc; border-color: #2a7196; color: #1b5e83; }
+.alerta.sugerencia .alerta-icono { color: #2a7196; }
+.alerta.exito { background: #e4f4e8; border-color: #367c53; color: #276640; }
+.alerta.exito .alerta-icono { color: #367c53; }
+
+@keyframes alerta-entrada {
+  from { opacity: 0; transform: translateY(-8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (max-width: 650px) {
+  .alerta-pila { top: 110px; right: 12px; }
+}

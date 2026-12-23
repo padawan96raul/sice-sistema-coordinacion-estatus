@@ -1,0 +1,27 @@
+{% macro pct(v) -%}
+{% if v is none or v == '' %}<span class="muted">—</span>{% else %}{{ ('%.2f'|format(v)).rstrip('0').rstrip('.') }}%{% endif %}
+{%- endmacro %}
+
+{% macro dona_ley(d) -%}
+<div class="dona-caja">
+  {{ d.svg }}
+  <div class="leyenda-dona">
+    {% for s in d.ley %}
+    <div class="ley"><i style="background:{{ s.color }};width:12px;height:12px;border-radius:3px;display:inline-block"></i><span>{{ s.etiqueta }}</span><b>{{ s.valor }}</b><span class="muted">{{ s.pct }}%</span></div>
+    {% else %}<p class="muted" style="margin:0;font-size:13px">Sin incidencias registradas.</p>{% endfor %}
+  </div>
+</div>
+{%- endmacro %}
+
+{% macro estado_pub(desactualizado, generado, horas) -%}
+{% if desactualizado %}<span class="chip error" title="Última publicación: {{ generado|fecha }}">Sin publicar {{ ((horas or 0) / 24)|round(0, 'ceil')|int }} día(s)</span>
+{% else %}<span class="chip ok" title="Última publicación: {{ generado|fecha }}">Al día</span>{% endif %}
+{%- endmacro %}
+
+{% macro chip_envio(estado) -%}
+<span class="chip {{ 'ok' if estado=='enviado' else ('error' if estado=='error' else 'aviso') }}">{{ estado|replace('_', ' ')|capitalize }}</span>
+{%- endmacro %}
+
+{% macro barra_pct(v) -%}
+<div class="fila-m"><span class="progreso" style="flex:1"><span style="width:{{ [v or 0, 100]|min }}%"></span></span><b style="min-width:52px;text-align:right">{{ pct(v) }}</b></div>
+{%- endmacro %}

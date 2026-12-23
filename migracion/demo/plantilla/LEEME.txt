@@ -1,0 +1,117 @@
+SICE · Sistema de Coordinación de Estatus — paquete para Windows
+================================================================
+
+Qué es
+------
+La versión migrada a Java (cinco microservicios Spring Boot) y Angular (portal), lista para
+una PC con Windows 10 u 11 de 64 bits, sin instalar nada. Trae su propio Java 21 (Eclipse Temurin)
+y su propio PostgreSQL 16. Se abre de dos formas, con datos separados:
+
+  SICE servidor   Para trabajar con el equipo. Corre en la PC del jefe de área y cada persona entra
+                  desde su navegador. Sin datos de prueba; guarda todo en la carpeta datos-servidor.
+  SICE demo       Para mostrar el sistema. Solo en esta PC, con datos ficticios «(demo)» en la
+                  carpeta datos.
+
+Los pasos 0 a 2 son los mismos para las dos.
+
+Cómo se abre
+------------
+0. Antes de descomprimir, en cada ZIP: clic derecho → Propiedades → marca «Desbloquear» → Aceptar.
+   (Windows marca lo que se baja de internet y entonces no deja abrir los .cmd que trae.)
+1. Descomprime el ZIP en una carpeta corta y sin espacios ni acentos, por ejemplo C:\SICE-demo.
+   Si lo bajaste en partes (SICE-demo-parte-1-de-4.zip, …), descomprime TODAS en esa misma carpeta:
+   cada una trae una parte de la carpeta SICE-demo y juntas quedan completas. No hace falta unirlas.
+2. (Una sola vez) doble clic en «Crear acceso directo.cmd»: deja los iconos «SICE servidor» y «SICE demo»
+   en el Escritorio, y «Restablecer contrasena del jefe» en esta carpeta. Los iconos abren SICE en su
+   propia ventana, sin consola: en algunas PC, al abrir un .cmd desde un acceso directo, Windows dice
+   «Memoria insuficiente para ejecutar este programa» aunque sí haya memoria.
+   Si Windows no deja correr «Crear acceso directo.cmd», haz el acceso directo a mano: clic derecho en
+   el Escritorio → Nuevo → Acceso directo, y como ubicación escribe (todo en una línea, con la carpeta
+   donde descomprimiste):
+       C:\SICE-demo\jre\bin\javaw.exe -jar "C:\SICE-demo\app\sice-demo.jar" --ventana --servidor
+   (sin «--servidor» abre la demostración).
+
+SICE servidor (el equipo entra desde su navegador)
+--------------------------------------------------
+3. En la PC del jefe, doble clic en «SICE servidor». Se abre la ventana de SICE. La primera vez pregunta:
+     - el dominio del correo del equipo (lo que va después de la @);
+     - el usuario y el nombre del jefe de área.
+   Muestra UNA vez, en un cuadro aparte, la contraseña temporal del jefe: anótala, no se guarda en
+   ningún archivo.
+4. Se abre el navegador. El jefe entra con su usuario y la contraseña temporal, y SICE le pide
+   cambiarla. Después, en Cuentas → «Nueva cuenta», da de alta a cada persona: SICE muestra su
+   contraseña temporal una sola vez, para entregársela. Cada quien la cambia al entrar.
+5. El equipo abre en su navegador la dirección «Desde otras PC» que muestra la ventana de SICE, por
+   ejemplo http://NOMBRE-DE-LA-PC:8480/ . Quien no tiene cuenta puede pedirla con «Solicita tu
+   cuenta» en el inicio de sesión; el jefe la aprueba en Cuentas.
+
+- Contraseñas: de 8 a 72 caracteres, con al menos una letra y un número. Cinco intentos fallidos
+  bloquean la cuenta 15 minutos. SICE guarda solo su huella (BCrypt), nunca la contraseña.
+- ¿Alguien olvidó su contraseña? El jefe, en Cuentas → «Restablecer contraseña», le genera una
+  temporal. ¿La olvidó el jefe? Cierra SICE servidor y abre «Restablecer contrasena del jefe».
+- La PC del jefe tiene que estar encendida y con la ventana de SICE abierta para que el equipo entre.
+- Si desde otra PC no abre: el Firewall de Windows bloquea el puerto 8480. Hace falta que la Mesa de
+  Servicio / Infraestructura lo permita en la red del Instituto (es una excepción a la regla de
+  escuchar solo en 127.0.0.1, RN-20). Para un administrador de la PC, el comando es:
+       netsh advfirewall firewall add rule name="SICE servidor" dir=in action=allow protocol=TCP localport=8480 profile=domain,private
+- La configuración (puerto, dominios, relay de correo) está en datos-servidor\sice-servidor.properties
+  y se edita con el Bloc de notas. Ahí no van contraseñas.
+- El correo de estatus se descarga como .eml y cada persona lo envía con su Outlook. «Enviar desde
+  SICE» queda apagado hasta que Infraestructura dé el relay de correo.
+- SICE servidor no consulta TFS: los datos se cargan con archivo o pegando la tabla.
+- Respaldo: con SICE servidor cerrado, copia la carpeta datos-servidor completa.
+
+SICE demo (para mostrar el sistema)
+-----------------------------------
+3. Doble clic en «SICE demo» (o en «SICE demo.cmd»).
+   La primera vez tarda de 1 a 3 minutos: prepara la base y carga los datos de demostración.
+   Después tarda menos de un minuto.
+4. Se abre el navegador en http://127.0.0.1:8480/ . La ventana de SICE muestra los usuarios y la
+   clave de esta sesión.
+
+Usuarios de la demostración
+---------------------------
+  ana.demo, luis.demo, sofia.demo   operativos (cada uno ve y captura sus proyectos)
+  jefa.demo                         jefa de área (ve todo el equipo, administra cuentas y frases)
+
+La clave es la misma para todos, cambia en cada arranque y solo aparece en la ventana de SICE:
+no se guarda en ningún archivo.
+
+Qué no hace, a propósito (RN-22)
+--------------------------------
+- No envía correos reales. «Enviar desde SICE» y el resumen al jefe llegan a un buzón simulado:
+  la carpeta datos\buzon. Cada correo es un .eml que se abre con Outlook.
+- No consulta TFS. Los datos de TFS se cargan con un archivo (CSV, TSV o XLSX) o pegando la tabla
+  en la pantalla «Datos de TFS». Hay ejemplos en la carpeta ejemplos\.
+- No usa el Directorio Activo: el inicio de sesión es contra un directorio de prueba.
+- Todo escucha solo en esta PC (127.0.0.1); nadie más en la red puede entrar.
+
+Qué conviene mostrar
+--------------------
+- Como ana.demo: Proyectos → «Cartillas digitales (demo)» → Avance del correo, Datos de TFS (con la
+  imagen de la consulta y un dashboard) y Correo de estatus: vista previa con la gráfica de
+  hallazgos (dona y tabla de asignación), descarga del .eml para Outlook y «Enviar desde SICE».
+- Como jefa.demo: Equipo (tablero, alertas, resumen al jefe, copia al jefe de área,
+  sincronización de TFS), Cuentas y Frases.
+
+Para detenerlo
+--------------
+Cierra la ventana de SICE (o «Detener SICE»). Si quedó algo abierto, la siguiente vez que abras SICE lo detiene.
+No abras SICE servidor y SICE demo al mismo tiempo: usan los mismos puertos.
+
+Para empezar de cero
+--------------------
+Con SICE demo cerrado, mueve la carpeta datos a otro lugar (o bórrala). La siguiente vez se crea
+otra vez con los datos de demostración. La carpeta datos-servidor (la del equipo) no se toca.
+
+Si algo falla
+-------------
+- «El puerto … ya está en uso»: hay otra ventana de SICE (demo o servidor) abierta, o un programa usa los puertos
+  8480, 12525, 13890, 15432 o 18091-18095.
+- El antivirus o el firewall pueden preguntar por java.exe o postgres.exe: basta con permitir el
+  acceso en «redes privadas»; solo escuchan en 127.0.0.1.
+- «Windows protegió su PC» al abrir un .cmd: clic en «Más información» → «Ejecutar de todas formas».
+  Para que no vuelva a salir, desbloquea el ZIP antes de descomprimirlo (paso 0).
+- Los registros de cada servicio están en datos\registros (o datos-servidor\registros).
+
+En SICE demo todos los datos son ficticios: nombres con «(demo)» y correos @ejemplo.mx.

@@ -1,0 +1,223 @@
+<section class="tfs" aria-labelledby="titulo-tfs">
+	<a class="tfs-regresar" [routerLink]="rutaProyectos">← Proyectos</a>
+	<header class="tfs-cabecera">
+		<div>
+			<h1 id="titulo-tfs">Datos de TFS</h1>
+			<p class="tfs-sub">
+				@if (resumen(); as r) { {{ r.nombreProyecto }} · {{ totalCargados() }} elemento(s) cargado(s) } @else { Historias, hallazgos, tareas y casos del proyecto. }
+			</p>
+		</div>
+		@if (isOperativo && resumen()) {
+		<button type="button" class="btn btn-primary" (click)="sincronizar()" [disabled]="!puedeSincronizar()" aria-describedby="nota-sincronizar">
+			{{ sincronizando() ? 'Sincronizando…' : 'Sincronizar hallazgos' }}
+		</button>
+		}
+	</header>
+
+	@if (aviso(); as texto) {
+	<div class="alert alert-success" role="status">{{ texto }}</div>
+	}
+	@if (error(); as mensaje) {
+	<div class="alert alert-danger" role="alert">{{ mensaje }}</div>
+	}
+
+	@if (cargando() && !resumen()) {
+	<p class="tfs-mensaje">Cargando…</p>
+	}
+
+	@if (resumen(); as r) {
+	@if (isOperativo) {
+	<p id="nota-sincronizar" class="tfs-nota">
+		@if (!r.isTfsHabilitado) { La conexión con TFS está apagada en este ambiente: carga los datos con un archivo o pegando la tabla. }
+		@else if (!r.consultaUrl) { Para sincronizar, primero guarda la URL de la consulta de hallazgos. }
+		@else { Sincronizar lee la consulta de hallazgos de TFS con la cuenta del Instituto de quien registró el proyecto («Mi conexión»). }
+	</p>
+	}
+
+	<div class="tfs-conteos" role="list" aria-label="Elementos cargados por tipo">
+		@for (c of r.conteos; track c.cveTipo) {
+		<div class="tfs-conteo card" role="listitem">
+			<div class="card-body">
+				<p class="tfs-conteo-tipo">{{ c.tipo }}</p>
+				<p class="tfs-conteo-num">{{ c.numElementos }}</p>
+				<p class="tfs-conteo-fecha">@if (c.ultimaCarga) { Última carga {{ c.ultimaCarga | date: 'dd/MM/yyyy HH:mm' }} } @else { Sin cargar }</p>
+			</div>
+		</div>
+		}
+	</div>
+
+	<div class="row g-4 tfs-paneles">
+		<div class="col-lg-6">
+			<div class="card h-100">
+				<div class="card-body">
+					<h2>Consulta de TFS</h2>
+					@if (editandoConfiguracion()) {
+					<form [formGroup]="configuracion" (ngSubmit)="guardarConfiguracion()" novalidate>
+						<div class="mb-3">
+							<label class="form-label" for="consultaUrl">URL de la consulta de hallazgos</label>
+							<input id="consultaUrl" class="form-control" type="url" formControlName="consultaUrl" maxlength="1000"
+								[class.is-invalid]="invalido('consultaUrl')" aria-describedby="consulta-ayuda consulta-error">
+							<div id="consulta-ayuda" class="form-text">La que abres en TFS: …/_queries/query/&lt;id&gt;. Déjala vacía para no sincronizar.</div>
+							@if (invalido('consultaUrl')) { <div id="consulta-error" class="invalid-feedback">Escribe una dirección que empiece con http:// o https://.</div> }
+						</div>
+						<div class="mb-3">
+							<label class="form-label" for="enlaceTfs">Enlace al tablero o proyecto en TFS</label>
+							<input id="enlaceTfs" class="form-control" type="url" formControlName="enlaceTfs" maxlength="1000"
+								[class.is-invalid]="invalido('enlaceTfs')" aria-describedby="enlace-error">
+							@if (invalido('enlaceTfs')) { <div id="enlace-error" class="invalid-feedback">Escribe una dirección que empiece con http:// o https://.</div> }
+						</div>
+						<div class="acciones">
+							<button type="submit" class="btn btn-primary" [disabled]="guardandoConfiguracion()">{{ guardandoConfiguracion() ? 'Guardando…' : 'Guardar' }}</button>
+							<button type="button" class="btn btn-outline-secondary" (click)="cancelarConfiguracion()" [disabled]="guardandoConfiguracion()">Cancelar</button>
+						</div>
+					</form>
+					} @else {
+					<dl class="tfs-datos">
+						<dt>Consulta de hallazgos</dt>
+						<dd>@if (r.consultaUrl) { <span class="tfs-url">{{ r.consultaUrl }}</span> } @else { Sin configurar }</dd>
+						<dt>Enlace en TFS</dt>
+						<dd>@if (r.enlaceTfs) { <a [href]="r.enlaceTfs" target="_blank" rel="noopener noreferrer">Abrir en TFS</a> } @else { Sin configurar }</dd>
+						<dt>Última sincronización</dt>
+						<dd>@if (r.ultimaSync) { {{ r.ultimaSync | date: 'dd/MM/yyyy HH:mm' }} } @else { Nunca }</dd>
+					</dl>
+					@if (r.errorSync) {
+					<div class="alert alert-warning" role="status"><strong>La última sincronización falló:</strong> {{ r.errorSync }}</div>
+					}
+					@if (isOperativo) {
+					<button type="button" class="btn btn-outline-primary" (click)="editarConfiguracion()">Editar consulta</button>
+					}
+					}
+				</div>
+			</div>
+		</div>
+
+		@if (isOperativo) {
+		<div class="col-lg-6">
+			<form class="card h-100" [formGroup]="importacion" (ngSubmit)="importar()" novalidate aria-labelledby="titulo-importar">
+				<div class="card-body">
+					<h2 id="titulo-importar">Cargar desde archivo</h2>
+					<p class="tfs-nota">Exporta la consulta de TFS a Excel o CSV, o copia la tabla y pégala. Reemplaza lo cargado de ese tipo.</p>
+					<div class="mb-3">
+						<label class="form-label" for="tipoImportar">Qué contiene</label>
+						<select id="tipoImportar" class="form-select" formControlName="tipo">
+							@for (t of tipos; track t.cve) { <option [value]="t.cve">{{ t.nombre }}</option> }
+						</select>
+					</div>
+					<fieldset class="mb-3">
+						<legend class="form-label">Cómo lo cargas</legend>
+						<div class="form-check form-check-inline">
+							<input class="form-check-input" type="radio" name="modo" id="modo-archivo" [checked]="modoImportacion() === 'archivo'" (change)="cambiarModo('archivo')">
+							<label class="form-check-label" for="modo-archivo">Archivo</label>
+						</div>
+						<div class="form-check form-check-inline">
+							<input class="form-check-input" type="radio" name="modo" id="modo-texto" [checked]="modoImportacion() === 'texto'" (change)="cambiarModo('texto')">
+							<label class="form-check-label" for="modo-texto">Pegar tabla</label>
+						</div>
+					</fieldset>
+					@if (modoImportacion() === 'archivo') {
+					<div class="mb-3">
+						<label class="form-label" for="archivoImportar">Archivo (.xlsx, .csv, .tsv o .txt)</label>
+						<input #entradaArchivo id="archivoImportar" class="form-control" type="file" accept=".xlsx,.csv,.tsv,.txt" (change)="elegirArchivo($event)"
+							[class.is-invalid]="intentoImportar() && faltaFuente()" aria-describedby="archivo-error">
+						@if (intentoImportar() && faltaFuente()) { <div id="archivo-error" class="invalid-feedback">Elige el archivo que exportaste de TFS.</div> }
+					</div>
+					} @else {
+					<div class="mb-3">
+						<label class="form-label" for="textoImportar">Tabla copiada de TFS o de Excel</label>
+						<textarea id="textoImportar" class="form-control" rows="5" formControlName="texto"
+							[class.is-invalid]="intentoImportar() && faltaFuente()" aria-describedby="texto-error"></textarea>
+						@if (intentoImportar() && faltaFuente()) { <div id="texto-error" class="invalid-feedback">Pega la tabla con su fila de encabezados.</div> }
+					</div>
+					}
+					<button type="submit" class="btn btn-primary" [disabled]="importando()">{{ importando() ? 'Cargando…' : 'Cargar' }}</button>
+				</div>
+			</form>
+		</div>
+		}
+	</div>
+
+	@if (resultado(); as res) {
+	<div class="card tfs-resultado" aria-labelledby="titulo-resultado">
+		<div class="card-body">
+			<h2 id="titulo-resultado">Resultado de la carga</h2>
+			<ul class="tfs-cifras">
+				<li><strong>{{ res.numCargados }}</strong> cargado(s)</li>
+				<li><strong>{{ res.numOmitidos }}</strong> omitido(s)</li>
+				@if (res.numTareas !== null) { <li><strong>{{ res.numTareas }}</strong> tarea(s) del seguimiento</li> }
+				@if (res.numGruposCasos !== null) { <li><strong>{{ res.numGruposCasos }}</strong> grupo(s) de casos</li> }
+			</ul>
+			@if (res.origen || res.hoja) {
+			<p class="tfs-nota">@if (res.origen) { Origen: {{ res.origen }}. } @if (res.hoja) { Hoja «{{ res.hoja }}»@if (res.filaEncabezado) {, encabezados en la fila {{ res.filaEncabezado }}}. }</p>
+			}
+			@if (res.omitidos.length) {
+			<p class="tfs-nota">Sin ID numérico o repetidos: {{ res.omitidos.join(', ') }}@if (res.numOmitidos > res.omitidos.length) { y {{ res.numOmitidos - res.omitidos.length }} más}.</p>
+			}
+			@if (res.columnas.length) {
+			<details>
+				<summary>Columnas reconocidas ({{ res.columnas.length }})</summary>
+				<table class="table table-sm tfs-columnas">
+					<thead><tr><th scope="col">Campo de SICE</th><th scope="col">Encabezado del archivo</th></tr></thead>
+					<tbody>
+						@for (c of res.columnas; track c.campo) { <tr><td>{{ nombreCampo(c.campo) }}</td><td>{{ c.encabezado }}</td></tr> }
+					</tbody>
+				</table>
+			</details>
+			}
+		</div>
+	</div>
+	}
+
+	<app-capturas-tfs [idProyecto]="idProyecto" [isEditable]="isOperativo" />
+
+	<div class="tfs-elementos">
+		<div class="tfs-elementos-cabecera">
+			<h2>Elementos cargados</h2>
+			<div class="tfs-filtro">
+				<label class="form-label" for="tipoElementos">Tipo</label>
+				<select #filtro id="tipoElementos" class="form-select" [value]="tipoElementos()" (change)="cambiarTipo(filtro.value)">
+					@for (t of tipos; track t.cve) { <option [value]="t.cve" [selected]="t.cve === tipoElementos()">{{ t.nombre }}</option> }
+				</select>
+			</div>
+		</div>
+
+		@if (cargandoElementos()) {
+		<p class="tfs-mensaje">Cargando…</p>
+		} @else if (elementos().length === 0) {
+		<p class="tfs-mensaje">No hay {{ nombreTipoElementos().toLowerCase() }} cargados.</p>
+		} @else {
+		<p class="tfs-mensaje">{{ totalElementos() }} {{ nombreTipoElementos().toLowerCase() }}</p>
+		<div class="table-responsive">
+			<table class="table table-hover align-middle">
+				<thead>
+					<tr>
+						<th scope="col">ID</th>
+						<th scope="col">Título</th>
+						<th scope="col">Estado</th>
+						<th scope="col">Asignado a</th>
+						@if (tipoElementos() === 'hallazgo') { <th scope="col">Severidad</th> }
+						<th scope="col">Área</th>
+						<th scope="col">Modificado</th>
+					</tr>
+				</thead>
+				<tbody>
+					@for (e of elementos(); track e.idItem) {
+					<tr>
+						<td>
+							@if (e.url) { <a [href]="e.url" target="_blank" rel="noopener noreferrer" [attr.aria-label]="'Abrir ' + e.numItem + ' en TFS'">{{ e.numItem }}</a> } @else { {{ e.numItem }} }
+						</td>
+						<td>{{ e.titulo }}</td>
+						<td>{{ e.estado }}</td>
+						<td>{{ e.asignado }}</td>
+						@if (tipoElementos() === 'hallazgo') { <td>{{ e.severidad }}</td> }
+						<td>{{ e.area }}</td>
+						<td>{{ e.modificado | date: 'dd/MM/yyyy' }}</td>
+					</tr>
+					}
+				</tbody>
+			</table>
+		</div>
+		<app-paginador [totalElementos]="totalElementos()" [pagina]="pagina()" [filas]="tamanoPagina" etiqueta="elementos" (paginaCambiada)="cambiarPagina($event)" />
+		}
+	</div>
+	}
+</section>

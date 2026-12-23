@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block titulo %}Dashboard · {{ p.nombre }}{% endblock %}
+
+{% block contenido %}
+{% set h = a.hallazgos %}{% set av = a.avance %}
+{% include "_tabs_proyecto.html" %}
+<p class="sub">{% if p.tfs_ultima_sync %}Datos de TFS cargados {{ p.tfs_ultima_sync|fecha }}{% else %}Sin datos de TFS cargados todavía.{% endif %}</p><br>
+
+<div class="kpis">
+  <div class="kpi"><div class="et">Avance</div><div class="val" style="color:var(--ok)">{{ av.pct }}%</div><div class="det">{{ av.fuente }}</div></div>
+  <div class="kpi"><div class="et">Hallazgos detectados</div><div class="val">{{ h.total }}</div><div class="det">registrados en TFS</div></div>
+  <div class="kpi"><div class="et">Hallazgos abiertos</div><div class="val" style="color:{{ 'var(--error)' if h.abiertos else 'var(--ok)' }}">{{ h.abiertos }}</div><div class="det">por atender</div></div>
+  <div class="kpi"><div class="et">Cierre de hallazgos</div><div class="val">{{ h.pct_cerrados if h.total else '—' }}{{ '%' if h.total }}</div><div class="det">{{ h.cerrados }} cerrados o resueltos</div></div>
+  <div class="kpi"><div class="et">Próximo envío</div><div class="val" style="font-size:17px;margin-top:10px">{{ proximo|fecha_hora if proximo else '—' }}</div>
+    <div class="det">{% if ultimo %}Último: {{ ultimo.fecha|fecha }} · {{ ultimo.estado }}{% else %}Sin envíos{% endif %}</div></div>
+</div>
+
+<div class="rej2">
+  <div class="tarjeta">
+    <h2 class="graf-titulo">Avance del proyecto</h2>
+    <p class="graf-sub">{{ av.fuente }}: concluidas vs. no concluidas</p>
+    <div class="dona-caja">
+      {{ av.dona }}
+      <div class="leyenda-dona">
+        <div class="ley"><i style="background:#008a17"></i><span>{{ av.et_hechas }}</span><b>{{ av.hechas }}</b><small>{{ av.pct }}%</small></div>
+        <div class="ley"><i style="background:#dfe3ea"></i><span>{{ av.et_pend }}</span><b>{{ av.total - av.hechas }}</b><small>{{ 100 - av.pct if av.total else 0 }}%</small></div>
+      </div>
+    </div>
+  </div>
+  <div class="tarjeta">
+    <h2 class="graf-titulo">Hallazgos por estado</h2>
+    <p class="graf-sub">{{ h.abiertos }} abiertos · {{ h.cerrados }} cerrados o resueltos</p>
+    {% if h.total %}
+    <div class="dona-caja">
+      {{ h.dona }}
+      <div class="leyenda-dona">
+        {% for s in h.por_estado %}<div class="ley"><i style="background:{{ s.color }}"></i><span>{{ s.etiqueta }}</span><b>{{ s.valor }}</b><small>{{ s.pct }}%</small></div>{% endfor %}
+      </div>
+    </div>
+    {% else %}<p class="muted">Aún no hay hallazgos. <a href="{{ url_for('proyecto_importar', pid=p.id) }}">Importar de TFS</a></p>{% endif %}
+  </div>
+</div>
+
+{% if h.total %}
+<div class="rej2">
+  <div class="tarjeta">
+    <h2 class="graf-titulo">Estado del hallazgo por responsable</h2>
+    {% if h.hay_responsables %}<p class="graf-sub">Assigned To · abiertos primero</p>{{ h.responsables_estado }}
+    {% else %}<p class="graf-sub">Tu consulta no trae la columna <b>Assigned To</b>. Agrégala en TFS (Column options) y vuelve a importar para ver quién tiene cada hallazgo.</p>{% endif %}
+  </div>
+  <div class="tarjeta"><h2 class="graf-titulo">Hallazgos por categoría</h2><p class="graf-sub">Etiquetas (Tags) de TFS</p>{{ h.categorias }}</div>
+</div>
+
+<div class="tarjeta">
+  <h2 class="graf-titulo">Hallazgos abiertos ({{ h.abiertos }})</h2>
+  {% if h.abiertos_lista %}
+  <table class="lista">
+    <tr><th style="width:9%">ID</th><th>Título</th><th style="width:13%">Estado</th><th style="width:22%">Asignado a</th></tr>
+    {% for x in h.abiertos_lista[:15] %}
+    <tr><td>{% if x.url %}<a href="{{ x.url }}" target="_blank" rel="noopener">{{ x.tfs_id }}</a>{% else %}{{ x.tfs_id or '—' }}{% endif %}</td>
+      <td>{{ x.titulo }}</td><td><span class="chip error">{{ x.estado or '—' }}</span></td><td>{{ x.asignado or 'Sin asignar' }}</td></tr>{% endfor %}
+  </table>
+  {% if h.abiertos_lista|length > 15 %}<p class="muted" style="font-size:13px">… y {{ h.abiertos_lista|length - 15 }} más en TFS.</p>{% endif %}
+  {% else %}<p class="muted">Todos los hallazgos están cerrados o resueltos.</p>{% endif %}
+</div>
+{% endif %}
+
+{% set capt = dashboards_capturados(p) %}
+{% if capt %}
+<div class="tarjeta">
+  <h2 class="graf-titulo">Dashboards de TFS anexos al correo</h2>
+  <p class="graf-sub">Capturados con tu usuario de Windows{% if p.tfs_dash_fecha %} · {{ p.tfs_dash_fecha|fecha }}{% endif %}</p>
+  <div class="rej2">{% for t, u, r in capt %}
+    <div><p class="muted" style="font-size:12px;margin:0 0 4px"><b>{{ t }}</b> · <a href="{{ u }}" target="_blank" rel="noopener">Abrir en TFS ↗</a></p>
+      <img class="anexo-img" src="{{ url_for('dashboard_tfs', pid=p.id, n=loop.index, v=p.tfs_dash_fecha) }}" alt="{{ t }}"></div>{% endfor %}</div>
+</div>
+{% endif %}
+{% if p.tfs_imagen %}
+<div class="tarjeta">
+  <h2 class="graf-titulo">Imagen anexa al correo</h2>
+  <p class="graf-sub">Se envía como «Anexo: estatus del TFS» · cargada {{ p.tfs_imagen_fecha|fecha }}</p>
+  <a href="{{ url_for('imagen_tfs', pid=p.id) }}" target="_blank"><img class="anexo-img" src="{{ url_for('imagen_tfs', pid=p.id, v=p.tfs_imagen_fecha) }}" alt="Consulta de TFS"></a>
+</div>
+{% endif %}
+{% endblock %}

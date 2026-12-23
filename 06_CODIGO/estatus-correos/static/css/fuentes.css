@@ -1,0 +1,11 @@
+/* 2 · FUENTES
+   Tipografía del paquete: Noto Sans (400, 500, 600 y 700), cuerpo de 14 px con interlineado de 20 px.
+   Se usa Noto Sans si está instalada en el equipo; si no, Segoe UI (Windows) y luego Arial.
+   Para incrustarla como en el prototipo, agrega aquí sus @font-face con los archivos de la fuente. */
+
+:root{
+  --fuente-texto:"Noto Sans","Segoe UI",system-ui,-apple-system,Arial,sans-serif;  /* Texto de toda la interfaz */
+  --fuente-mono:Consolas,monospace;  /* Consultas WIQL y texto pegado */
+  --font-size-body:14px;             /* Tamaño de texto base */
+  --line-height-body:20px;           /* Interlineado base */
+}

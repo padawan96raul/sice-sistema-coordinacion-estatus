@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/tokens.css') }}?v={{ VERSION }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/fuentes.css') }}?v={{ VERSION }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/componentes.css') }}?v={{ VERSION }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/pantallas.css') }}?v={{ VERSION }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/tema-imss.css') }}?v={{ VERSION }}">
+<link rel="icon" type="image/png" sizes="32x32" href="{{ url_for('static', filename='img/sice-32.png') }}">
+<link rel="apple-touch-icon" href="{{ url_for('static', filename='img/sice-180.png') }}">
+<meta name="csrf-token" content="{{ csrf_token() }}">
+<title>{% block titulo %}Estatus semanal{% endblock %} · SICE</title>
+{% block cabeza %}{% endblock %}
+</head>
+<body class="pagina-{{ (request.endpoint or '')|replace('_', '-') }}">
+{% if DEMO %}
+<div class="banda-demo">
+  <span><b>DEMOSTRACIÓN</b> · datos ficticios · no se envía ningún correo ni se consulta TFS</span>
+  <span class="acciones">
+    <a class="destacado" href="{{ url_for('guia', iniciar=1, r='interaccion') if cuenta else url_for('demostracion_perfil', rol='operativo', siguiente=url_for('guia', iniciar=1, r='interaccion')) }}">▶ Ver cómo interactúan operativo y jefe</a>
+    <span class="ver-como">Ver como:
+      <a href="{{ url_for('demostracion_perfil', rol='operativo') }}" class="{{ 'activo' if cuenta and cuenta.rol == 'operativo' }}">Operativo</a>
+      <a href="{{ url_for('demostracion_perfil', rol='jefe') }}" class="{{ 'activo' if cuenta and cuenta.rol == 'jefe' }}">Jefe de área</a></span>
+    {% if cuenta %}
+    <form method="post" action="{{ url_for('demostracion_reiniciar') }}" class="en-linea"><button type="submit" onclick="return confirm('¿Restablecer los datos de la demostración?')">Restablecer datos</button></form>
+    <form method="post" action="{{ url_for('demostracion_cerrar') }}" class="en-linea"><button type="submit">Cerrar demostración</button></form>
+    {% endif %}
+  </span>
+</div>
+{% endif %}
+<header>
+  <div class="barra">
+    <div class="marca"><img class="marca-icono" src="{{ url_for('static', filename='img/sice-32.png') }}" alt="" width="22" height="22"> SICE <span class="marca-nombre">Sistema de Coordinación de Estatus</span> <span class="marca-version">v{{ VERSION }}</span></div>
+    {% if cuenta %}
+    <nav>
+      {% set ep = request.endpoint or '' %}
+      {% if es_jefe %}
+      <a href="{{ url_for('equipo_resumen') }}" class="{{ 'activo' if ep in ('equipo_resumen','equipo_operativo') }}">Equipo</a>
+      <a href="{{ url_for('equipo_dashboard') }}" class="{{ 'activo' if ep in ('equipo_dashboard','equipo_proyecto') }}">Dashboard</a>
+      <a href="{{ url_for('equipo_correos') }}" class="{{ 'activo' if ep=='equipo_correos' }}">Correos</a>
+      <a href="{{ url_for('cuentas_lista') }}" class="{{ 'activo' if ep=='cuentas_lista' }}">Cuentas</a>
+      {% else %}
+      <a href="{{ url_for('mis_proyectos') }}" class="{{ 'activo' if ep in ('mis_proyectos','proyecto_avance','proyecto_importar','proyecto_dashboard','vista_previa','proyecto_form') }}">Mis proyectos</a>
+      <a href="{{ url_for('historial') }}" class="{{ 'activo' if ep=='historial' }}">Historial</a>
+      {% endif %}
+      <a href="{{ url_for('agenda') }}" class="{{ 'activo' if ep=='agenda' }}">Agenda</a>
+      <a href="{{ url_for('configuracion') }}" class="{{ 'activo' if ep=='configuracion' }}">Configuración</a>
+    </nav>
+    <div class="sesion">
+      <a href="{{ url_for('guia') }}" class="btn-guia {{ 'activo' if request.endpoint=='guia' }}" title="Guía del sistema y demostración">? Guía</a>
+      <a href="{{ url_for('mi_cuenta') }}" class="sesion-nombre" title="Mi cuenta">{{ cuenta.nombre }}<span class="rol rol-{{ cuenta.rol }}">{{ ROLES[cuenta.rol] }}</span></a>
+      <form method="post" action="{{ url_for('logout') }}"><button class="btn-salir" type="submit">Salir</button></form>
+    </div>
+    {% endif %}
+  </div>
+</header>
+<main>
+  {% with mensajes = get_flashed_messages(with_categories=true) %}
+    {% for cat, m in mensajes %}
+      {% if cat.startswith('alerta-') %}{% set partes = m.split('\x1f', 1) %}
+      <dialog class="alerta-modal {{ cat }}" role="alertdialog" aria-labelledby="alerta-t-{{ loop.index }}">
+        <div class="alerta-icono" aria-hidden="true">{{ '✔' if cat == 'alerta-ok' else ('!' if cat == 'alerta-aviso' else '✖') }}</div>
+        <h2 id="alerta-t-{{ loop.index }}">{{ partes[0] }}</h2>
+        <p>{{ partes[1] if partes|length > 1 else '' }}</p>
+        <form method="dialog"><button class="btn" autofocus>Entendido</button></form>
+      </dialog>
+      {% else %}<div class="flash {{ cat }}">{{ m }}</div>{% endif %}
+    {% endfor %}
+  {% endwith %}
+  {% block contenido %}{% endblock %}
+</main>
+<footer class="pie-pagina">
+  <div class="pie-contenido">
+    <span class="pie-marca">SICE · Sistema de Coordinación de Estatus</span>
+    <span>Estatus semanal y avance de proyectos de QA</span>
+    <span>v{{ VERSION }}</span>
+  </div>
+</footer>
+{% block pie %}{% endblock %}
+{% if cuenta %}<script src="{{ url_for('static', filename='js/guia.js') }}?v={{ VERSION }}" defer></script>{% endif %}
+<script>
+document.querySelectorAll('dialog.alerta-modal').forEach(d => { try { d.showModal(); } catch (e) { d.setAttribute('open', ''); } });
+/* Protección de formularios: cada envío lleva el token de la sesión */
+(function () {
+  const token = document.querySelector('meta[name=csrf-token]').content;
+  document.addEventListener('submit', e => {
+    const f = e.target;
+    if ((f.method || '').toLowerCase() !== 'post' || f.querySelector('input[name=_csrf]')) return;
+    const i = document.createElement('input'); i.type = 'hidden'; i.name = '_csrf'; i.value = token; f.appendChild(i);
+  }, true);
+  const sembrar = () => document.querySelectorAll('form').forEach(f => {
+    if ((f.getAttribute('method') || '').toLowerCase() === 'post' && !f.querySelector('input[name=_csrf]')) {
+      const i = document.createElement('input'); i.type = 'hidden'; i.name = '_csrf'; i.value = token; f.appendChild(i);
+    }
+  });
+  document.addEventListener('DOMContentLoaded', sembrar);
+  const fetchOriginal = window.fetch;
+  window.fetch = (url, opc = {}) => {
+    if ((opc.method || 'GET').toUpperCase() !== 'GET') {
+      opc.headers = new Headers(opc.headers || {}); opc.headers.set('X-CSRF-Token', token);
+    }
+    return fetchOriginal(url, opc);
+  };
+})();
+/* Frases rápidas: insertan texto en el último campo de texto enfocado */
+let ultimoCampo = null;
+document.addEventListener('focusin', e => {
+  if (e.target.matches('textarea, input[type=text]:not([name=para]):not([name=cc])')) ultimoCampo = e.target;
+});
+document.addEventListener('click', e => {
+  const b = e.target.closest('.frase'); if (!b) return;
+  e.preventDefault();
+  const texto = b.dataset.texto.replace(/\\n/g, '\n');
+  const c = ultimoCampo;
+  if (!c) { alert('Primero haz clic en el campo donde quieres insertar la frase.'); return; }
+  const ini = c.selectionStart ?? c.value.length, fin = c.selectionEnd ?? c.value.length;
+  const antes = c.value.slice(0, ini), sep = (antes && !/\s$/.test(antes)) ? (c.tagName==='TEXTAREA' ? '\n' : ' ') : '';
+  c.value = antes + sep + texto + c.value.slice(fin);
+  c.focus(); const pos = (antes + sep + texto).length; c.setSelectionRange(pos, pos);
+});
+</script>
+</body>
+</html>

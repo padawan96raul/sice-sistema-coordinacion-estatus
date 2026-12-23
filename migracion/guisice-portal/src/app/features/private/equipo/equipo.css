@@ -1,0 +1,353 @@
+.equipo {
+	padding: 24px;
+}
+
+.equipo-cabecera {
+	display: flex;
+	justify-content: space-between;
+	align-items: flex-start;
+	flex-wrap: wrap;
+	gap: 16px;
+	margin-bottom: 16px;
+}
+
+.equipo-cabecera h1 {
+	font-size: 1.75rem;
+	font-weight: 700;
+	color: var(--color-guinda, #611232);
+	margin: 0;
+}
+
+.equipo h2 {
+	font-size: 1.25rem;
+	margin: 28px 0 12px;
+}
+
+.equipo h3 {
+	font-size: 1rem;
+	font-weight: 600;
+	margin: 0 0 8px;
+}
+
+.equipo-sub,
+.equipo-mensaje,
+.tenue {
+	color: #545454;
+}
+
+.equipo-sub {
+	margin: 4px 0 0;
+}
+
+.tenue {
+	font-size: 0.875rem;
+}
+
+/* Indicadores: un número grande con su nombre debajo. El color es del texto, no de una serie. */
+.kpis {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+	gap: 12px;
+	list-style: none;
+	padding: 0;
+	margin: 0;
+}
+
+.kpi {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	padding: 14px 16px;
+	border: 1px solid #dee2e6;
+	border-radius: 8px;
+	background: #fff;
+}
+
+.kpi-valor {
+	font-size: 1.75rem;
+	font-weight: 700;
+	line-height: 1.1;
+	color: #212529;
+	font-variant-numeric: tabular-nums;
+}
+
+.kpi-nombre {
+	font-size: 0.875rem;
+	color: #545454;
+}
+
+.kpi-alerta {
+	border-color: #b38e5d;
+	background: #fbf6ee;
+}
+
+.alertas {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+	gap: 16px;
+}
+
+.alerta-grupo {
+	padding: 14px 16px;
+	border: 1px solid #dee2e6;
+	border-radius: 8px;
+	background: #fff;
+}
+
+.alerta-grupo ul {
+	margin: 0;
+	padding-left: 20px;
+}
+
+.alerta-quien,
+.alerta-cuando {
+	color: #545454;
+}
+
+/* La marca acompaña al texto: la alerta nunca se distingue solo por color. */
+.marca {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 20px;
+	height: 20px;
+	border-radius: 50%;
+	font-size: 0.75rem;
+	font-weight: 700;
+	color: #fff;
+	margin-right: 4px;
+}
+
+.marca-por-enviar {
+	background: #8a5a00;
+}
+
+.marca-sin-cambios {
+	background: #3d4651;
+}
+
+.num {
+	text-align: right;
+	font-variant-numeric: tabular-nums;
+}
+
+/* Medidor de avance: una sola tinta (guinda) sobre un riel gris, con el porcentaje en texto al lado. */
+.barra {
+	display: inline-block;
+	vertical-align: middle;
+	width: 90px;
+	height: 8px;
+	border-radius: 4px;
+	background: #e9ecef;
+	overflow: hidden;
+}
+
+.barra-ancha {
+	width: 160px;
+}
+
+.barra-relleno {
+	display: block;
+	height: 100%;
+	border-radius: 4px;
+	background: var(--color-guinda, #611232);
+}
+
+.barra-valor {
+	margin-left: 8px;
+	font-variant-numeric: tabular-nums;
+}
+
+.pausado td {
+	color: #6c757d;
+}
+
+.estado {
+	display: inline-block;
+	padding: 2px 10px;
+	border-radius: 12px;
+	font-size: 0.875rem;
+	font-weight: 600;
+}
+
+.estado-por-enviar {
+	background: #fbf0dc;
+	color: #6b4600;
+}
+
+.estado-sin-cambios {
+	background: #eef0f3;
+	color: #3d4651;
+}
+
+.acciones-fila {
+	white-space: nowrap;
+}
+
+.acciones-fila > * + * {
+	margin-left: 12px;
+}
+
+.tendencia {
+	margin: 8px 0 16px;
+}
+
+.tendencia-cabecera {
+	display: flex;
+	justify-content: space-between;
+	align-items: baseline;
+	gap: 12px;
+}
+
+.filtros {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-end;
+	gap: 12px;
+	margin-bottom: 12px;
+}
+
+.filtros label {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	font-size: 0.875rem;
+	min-width: 160px;
+}
+
+.opinion {
+	margin-top: 32px;
+	max-width: 640px;
+}
+
+.opinion h2 {
+	margin-top: 0;
+}
+
+.opinion-botones {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin-bottom: 12px;
+}
+
+.opinion-comentario {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	width: 100%;
+	margin-bottom: 12px;
+	font-size: 0.875rem;
+}
+
+.opinion-aviso {
+	margin: 8px 0 0;
+	color: #1e5b3f;
+}
+
+.opinion-lista-titulo {
+	margin-top: 20px !important;
+}
+
+.opinion-lista {
+	padding-left: 20px;
+}
+
+/* Resumen al jefe: el correo de ancho fijo dentro de un marco aislado de los estilos del portal. */
+.resumen-jefe {
+	margin-top: 1.5rem;
+}
+
+.resumen-jefe-cabecera {
+	display: flex;
+	justify-content: space-between;
+	align-items: flex-start;
+	gap: 1rem;
+	flex-wrap: wrap;
+}
+
+.resumen-jefe-para {
+	margin: 0.75rem 0 0.5rem;
+}
+
+.resumen-jefe-avisos {
+	margin: 0 0 0.75rem;
+	padding: 0.5rem 0.75rem 0.5rem 1.75rem;
+	border-left: 4px solid #8a5a00;
+	background: #fff8e6;
+	color: #5c3c00;
+}
+
+.resumen-jefe-marco {
+	display: block;
+	width: 100%;
+	height: 520px;
+	border: 1px solid #d6d6d6;
+	border-radius: 4px;
+	background: #fff;
+}
+
+.resumen-jefe-botones {
+	display: flex;
+	gap: 0.5rem;
+	flex-wrap: wrap;
+}
+
+.resumen-jefe-config {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-end;
+	gap: 0.75rem 1.5rem;
+	margin: 0.75rem 0 1rem;
+	padding: 1rem;
+	border: 1px solid #d6d6d6;
+	border-radius: 4px;
+	background: #f7f8f8;
+}
+
+.resumen-jefe-config h3 {
+	flex-basis: 100%;
+	margin: 0;
+	font-size: 1.05rem;
+}
+
+.resumen-jefe-config .form-check {
+	flex-basis: 100%;
+}
+
+.resumen-jefe-dias {
+	flex-basis: 100%;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.25rem 1rem;
+	margin: 0;
+}
+
+.resumen-jefe-dias legend {
+	flex-basis: 100%;
+	margin: 0;
+	font-size: 1rem;
+}
+
+.resumen-jefe-dias .dia {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.35rem;
+}
+
+.resumen-jefe-error {
+	flex-basis: 100%;
+	margin: 0;
+	color: #a4262c;
+}
+
+.resumen-jefe-campo {
+	display: flex;
+	flex-direction: column;
+	gap: 0.25rem;
+}
+
+.resumen-jefe-campo-ancho {
+	flex: 1 1 320px;
+}
+

@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block titulo %}Mis proyectos{% endblock %}
+{% macro pct(v) %}{% if v is none %}<span class="muted">—</span>{% else %}{{ ('%.2f'|format(v)).rstrip('0').rstrip('.') }}%{% endif %}{% endmacro %}
+{% block contenido %}
+<div class="grupo-cab">
+  <div><h1>Mis proyectos</h1>
+    <p class="sub" style="margin:0">Elige un proyecto para actualizar su estatus y enviar el correo.</p></div>
+  <div class="acciones"><a class="btn" href="{{ url_for('proyecto_form') }}">+ Nuevo proyecto</a></div>
+</div>
+<br>
+{% if not tarjetas %}
+<div class="tarjeta vacio">
+  <h2>Aún no tienes proyectos</h2>
+  <p>Crea tu primer proyecto: nombre, destinatarios y día de envío. Después capturas el estatus (análisis, diseño, ejecución) y el correo se arma solo con los datos de TFS.</p>
+  <a class="btn" href="{{ url_for('proyecto_form') }}">+ Crear mi primer proyecto</a>
+</div>
+{% endif %}
+{% if pronto %}
+<div class="barra-aviso-act" role="alert">
+  <span>⚠ <b>No se ha realizado el cambio de avance</b> desde el último envío en
+  {% for t in pronto %}<a href="{{ url_for('proyecto_avance', pid=t.p.id) }}">{{ t.p.nombre }}</a> (envío {{ t.aviso.proximo|fecha_hora }}){{ ', ' if not loop.last }}{% endfor %}.
+  Si no lo actualizas, el correo se enviará el día de envío automático con la misma información.</span>
+</div>
+{% endif %}
+<div class="rejilla-mis">
+{% for t in tarjetas %}{% set p = t.p %}{% set e = t.e %}
+  <article class="mi-proy {{ '' if p.activo else 'pausado' }}">
+    <div class="mi-cab">
+      <div>
+        <h2><a href="{{ url_for('proyecto_avance', pid=p.id) }}">{{ p.nombre }}</a></h2>
+        <div class="meta">{{ t.sprint }} · Para {{ p.destinatario_nombre or p.para }}</div>
+        {% if t.equipo %}<div class="equipo-linea" title="{{ t.equipo|map(attribute='correo')|join(', ') }}">
+          <b>{{ 'Líder' if t.soy_lider else 'Integrante' }}</b> · Equipo: {% for i in t.equipo %}{{ i.nombre.split(' (')[0] }}{{ ' (líder)' if i.lider }}{{ ', ' if not loop.last }}{% endfor %}</div>{% endif %}
+      </div>
+      {% if not p.activo %}<span class="chip">Pausado</span>
+      {% elif t.aviso and t.aviso.pronto %}<span class="chip aviso" title="No has cambiado el estatus desde el último envío; el próximo correo saldría igual">Sin actualizar</span>
+      {% elif t.ultimo %}<span class="chip {{ 'ok' if t.ultimo.estado in ('enviado','borrador') else ('error' if t.ultimo.estado=='error' else 'aviso') }}" title="Último envío {{ t.ultimo.fecha|fecha }}">{{ t.ultimo.estado|capitalize }} · {{ (t.ultimo.fecha|fecha)[:5] }}</span>
+      {% else %}<span class="chip aviso">Sin enviar</span>{% endif %}
+    </div>
+    <div class="mini-pct">
+      <div><span>Análisis</span><b>{{ pct(e.analisis) }}</b></div>
+      <div><span>Diseño</span><b>{{ pct(e.diseno) }}</b></div>
+      <div><span>Ejecución</span><b>{{ pct(e.ejecucion) }}</b></div>
+      <div class="tot"><span>Total</span><b>{{ pct(e.total) }}</b></div>
+    </div>
+    {% if e.total is not none %}<div class="progreso"><span style="width:{{ [e.total, 100]|min }}%"></span></div>
+    {% else %}<p class="aviso-chico">Estatus sin capturar</p>{% endif %}
+    <div class="pie-proy">
+      <span>{% if t.m.hallazgos_abiertos %}<b style="color:var(--error)">{{ t.m.hallazgos_abiertos }}</b> hallazgos abiertos{% else %}Sin hallazgos abiertos{% endif %}</span>
+      <span>Próximo envío: <b>{{ t.proximo|fecha_hora if t.proximo else 'sin programar' }}</b></span>
+    </div>
+    <div class="acciones">
+      <a class="btn" href="{{ url_for('proyecto_avance', pid=p.id) }}">Actualizar estatus</a>
+      <a class="btn sec" href="{{ url_for('vista_previa', pid=p.id) }}">Ver correo</a>
+    </div>
+  </article>
+{% endfor %}
+</div>
+{% endblock %}

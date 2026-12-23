@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+{% from "_equipo_macros.html" import pct, estado_pub, barra_pct %}
+{% block titulo %}Equipo{% endblock %}
+{% block contenido %}
+<div class="vista-equipo">
+<div class="grupo-cab">
+  <div><h1>Mi equipo</h1>
+    <p class="sub" style="margin:0">Elige un operativo para ver sus proyectos, o un proyecto para ver su resumen.</p></div>
+  <div class="acciones"><a class="btn sec" href="{{ url_for('equipo_dashboard') }}">Dashboard general</a></div>
+</div>
+<br>
+{% if not carpeta %}
+<div class="tarjeta aviso-equipo">
+  <h2>Conecta la carpeta del equipo</h2>
+  <p>Tus operativos publican su estatus en una carpeta compartida (OneDrive / SharePoint). Indica esa carpeta para verlos aquí.</p>
+  <a class="btn" href="{{ url_for('configuracion') }}#equipo">Configurar carpeta del equipo</a>
+</div>
+{% elif not existe %}
+<div class="flash error">No encuentro la carpeta del equipo <code>{{ carpeta }}</code>. Revisa que OneDrive la tenga sincronizada o corrige la ruta en <a href="{{ url_for('configuracion') }}#equipo">Configuración</a>.</div>
+{% elif not datos %}
+<div class="tarjeta"><p style="margin:0">La carpeta del equipo todavía no tiene publicaciones. Cuando cada operativo configure la misma carpeta en su sistema, aparecerá aquí.</p></div>
+{% endif %}
+
+{% if datos %}
+<div class="kpis kpis-chicos">
+  <div class="kpi"><div class="et">Operativos</div><div class="val">{{ r.kpi.operativos }}</div><div class="det">{% if r.kpi.desactualizados %}<span style="color:var(--error)">{{ r.kpi.desactualizados }} sin publicar</span>{% else %}todos al día{% endif %}</div></div>
+  <div class="kpi"><div class="et">Proyectos activos</div><div class="val">{{ r.kpi.proyectos }}</div><div class="det">{{ proyectos|length }} en total</div></div>
+  <div class="kpi"><div class="et">Incidencias abiertas</div><div class="val" style="color:{{ 'var(--error)' if r.kpi.abiertas else 'inherit' }}">{{ r.kpi.abiertas }}</div><div class="det">{{ r.kpi.pct_cerradas }}% cerradas</div></div>
+  <div class="kpi"><div class="et">Correos esta semana</div><div class="val">{{ r.kpi.envios_semana }}</div><div class="det">{% if r.kpi.errores %}<span style="color:var(--error)">{{ r.kpi.errores }} con error</span>{% else %}sin errores{% endif %}</div></div>
+</div>
+
+{% if alertas.total %}
+<section class="tarjeta alerta-actualizacion" role="alert" aria-labelledby="t-alerta-act">
+  <h2 id="t-alerta-act">⚠ Estatus sin actualizar <span class="chip error">{{ alertas.total }}</span></h2>
+  {% if alertas.enviados %}
+  <h3>Correos enviados sin actualizar el avance</h3>
+  <ul class="lista-alertas">
+    {% for a in alertas.enviados %}
+    <li><div><b>{{ a.proyecto }}</b> · {{ a.operativo }}<br>
+        <span class="muted">El correo del {{ a.fecha|fecha }} salió con el mismo estatus que el envío anterior.</span></div>
+      <div class="acciones-alerta">
+        {% if a.archivo %}<a class="btn sec peq" href="{{ url_for('equipo_correo', clave=a.clave, archivo=a.archivo) }}" target="_blank" rel="noopener">Ver correo</a>{% endif %}
+        <a class="btn sec peq" href="{{ url_for('equipo_proyecto', clave=a.clave, pid=a.pid) }}">Ver proyecto</a></div></li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+  {% if alertas.por_enviar %}
+  <h3>Se enviarán sin cambios si no se actualizan</h3>
+  <ul class="lista-alertas">
+    {% for a in alertas.por_enviar %}
+    <li><div><b>{{ a.proyecto }}</b> · {{ a.operativo }}<br>
+        <span class="muted">Sin cambios desde el envío del {{ a.ultimo|fecha }}. Envío automático: <b>{{ a.proximo|fecha_hora }}</b>.</span></div>
+      <div class="acciones-alerta"><a class="btn sec peq" href="{{ url_for('equipo_proyecto', clave=a.clave, pid=a.pid) }}">Ver proyecto</a></div></li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+</section>
+{% endif %}
+
+<div class="explorador" id="explorador" data-sel="{{ sel }}">
+  <section class="tarjeta col-op">
+    <div class="col-cab"><h2>Operativos</h2><button type="button" class="btn sec peq" id="ver-todos" hidden>Ver todos</button></div>
+    <ul class="lista-op">
+    {% for o in operativos %}
+      <li><button type="button" class="op" data-clave="{{ o.clave }}" aria-pressed="false">
+        <span class="op-nombre">{{ o.nombre }}</span>
+        <span class="op-meta">{{ o.activos }} proyecto(s) · {% if o.abiertas %}<b style="color:var(--error)">{{ o.abiertas }}</b> inc. abiertas{% else %}sin incidencias abiertas{% endif %}</span>
+        <span class="op-av">{{ barra_pct(o.avance) }}</span>
+        <span class="op-estado">{{ estado_pub(o.desactualizado, o.generado, o.horas) }}{% if o.errores %} <span class="chip error">{{ o.errores }} error de envío</span>{% endif %}</span>
+      </button></li>
+    {% endfor %}
+    </ul>
+  </section>
+  <section class="tarjeta col-proy">
+    <div class="col-cab"><h2 id="titulo-proy">Todos los proyectos</h2>
+      <input type="search" id="buscar-proy" placeholder="Buscar proyecto o sprint…" aria-label="Buscar proyecto"></div>
+    <table class="lista" id="tabla-proy">
+      <thead><tr><th>Proyecto</th><th>Operativo</th><th class="c">Análisis</th><th class="c">Diseño</th><th class="c">Ejecución</th><th style="min-width:130px">Total</th><th class="c">Inc.</th><th>Último correo</th></tr></thead>
+      <tbody>
+      {% for p in proyectos %}
+        <tr data-clave="{{ p.clave }}" data-texto="{{ (p.nombre ~ ' ' ~ (p.sprint or ''))|lower }}" class="{{ '' if p.activo else 'inactiva' }}">
+          <td><a href="{{ url_for('equipo_proyecto', clave=p.clave, pid=p.pid) }}"><b>{{ p.nombre }}</b></a><br><span class="muted" style="font-size:12px">{{ p.sprint }}{% if not p.activo %} · pausado{% endif %}</span></td>
+          <td><button type="button" class="chip-op" data-clave="{{ p.clave }}" title="Ver los proyectos de {{ p.operativo }}">{{ p.operativo }}</button></td>
+          <td class="c">{{ pct(p.estatus.analisis) }}</td>
+          <td class="c">{{ pct(p.estatus.diseno) }}</td>
+          <td class="c">{{ pct(p.estatus.ejecucion) }}</td>
+          <td>{{ barra_pct(p.estatus.total) }}</td>
+          <td class="c">{% if p.abiertas %}<b style="color:var(--error)">{{ p.abiertas }}</b>{% else %}0{% endif %}</td>
+          <td style="font-size:13px">{{ p.ultimo_envio|fecha }}{% if p.alerta == 'enviado' %}<br><span class="chip error" title="El último correo salió con el mismo estatus que el anterior">Sin actualizar</span>{% elif p.alerta == 'por_enviar' %}<br><span class="chip aviso" title="Si no se actualiza, el próximo correo saldrá igual">Por actualizar</span>{% endif %}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    <p class="muted" id="sin-proy" hidden style="margin:10px 0 0">No hay proyectos con ese filtro.</p>
+  </section>
+</div>
+{% endif %}
+</div>
+{% endblock %}
+{% block pie %}
+{{ super() }}
+<script>
+(function () {
+  const ex = document.getElementById('explorador'); if (!ex) return;
+  const filas = [...document.querySelectorAll('#tabla-proy tbody tr')];
+  const ops = [...document.querySelectorAll('.lista-op .op')];
+  let sel = ex.dataset.sel || '';
+  function pintar() {
+    const q = document.getElementById('buscar-proy').value.trim().toLowerCase();
+    let n = 0;
+    filas.forEach(tr => { const ok = (!sel || tr.dataset.clave === sel) && (!q || tr.dataset.texto.includes(q));
+      tr.hidden = !ok; if (ok) n++; });
+    ops.forEach(b => { const on = b.dataset.clave === sel; b.setAttribute('aria-pressed', on); b.classList.toggle('sel', on); });
+    const op = ops.find(b => b.dataset.clave === sel);
+    document.getElementById('titulo-proy').textContent = op ? 'Proyectos de ' + op.querySelector('.op-nombre').textContent : 'Todos los proyectos';
+    document.getElementById('ver-todos').hidden = !sel;
+    document.getElementById('sin-proy').hidden = n > 0;
+    const u = new URL(location); if (sel) u.searchParams.set('op', sel); else u.searchParams.delete('op');
+    history.replaceState(null, '', u);
+  }
+  ops.forEach(b => b.addEventListener('click', () => { sel = sel === b.dataset.clave ? '' : b.dataset.clave; pintar(); }));
+  document.querySelectorAll('.chip-op').forEach(b => b.addEventListener('click', () => { sel = b.dataset.clave; pintar();
+    document.querySelector('.lista-op .op.sel')?.scrollIntoView({block: 'nearest'}); }));
+  document.getElementById('ver-todos').addEventListener('click', () => { sel = ''; pintar(); });
+  document.getElementById('buscar-proy').addEventListener('input', pintar);
+  pintar();
+})();
+</script>
+{% endblock %}
