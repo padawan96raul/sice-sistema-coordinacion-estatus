@@ -243,10 +243,10 @@ al stack institucional, decidida el 18/12/2026. Plan: `docs/migracion/plan-migra
 
 | Micro | Estado |
 |---|---|
-| `mssice-proyectos` | Vertical de proyectos y destinatarios: consultar, alta, edición, pausa y baja lógica. 21 pruebas en verde y probada contra PostgreSQL 16 |
-| `mssice-cuentas` | Login con Directorio Activo, emisión del JWT y administración de cuentas |
-| `mssice-tfs` | Datos de TFS: sincronizar la consulta de hallazgos con la cuenta de servicio, importar CSV/TSV/XLSX o texto pegado, consultar, sincronización automática (periódica y antes del envío, con su periodo editable por el jefe) y capturas para el correo (imagen de la consulta y dashboards, al NFS). 73 pruebas; probado con PostgreSQL 16 y un TFS simulado |
-| `mssice-envios` | Correo de estatus: captura del avance (actividades de la semana, ejecución, casos, resumen, enlaces y nota), vista previa, descarga del `.eml` para Outlook, envío por relay SMTP (apagado por variable), formato de Excel del avance (descargar y cargar), envío semanal programado, copia al jefe de área, frases sugeridas, anexo de TFS (gráfico de asignación, dona de hallazgos, imagen de la consulta y dashboards) e historial. 126 pruebas |
+| `mssice-proyectos` | Proyectos y destinatarios: consultar, alta, edición, pausa y baja lógica; días de la semana del envío semanal, integrantes del equipo en copia y plantillas de correo del equipo (V4). 27 pruebas; probado con PostgreSQL 16 |
+| `mssice-cuentas` | Login con Directorio Activo o con contraseñas propias (servidor del equipo), emisión del JWT, administración de cuentas y «Mi conexión»: la contraseña del Instituto de cada persona, cifrada, para TFS y el correo (V4). 52 pruebas; probado con PostgreSQL 16, un LDAP de prueba y el servidor del equipo |
+| `mssice-tfs` | Datos de TFS: sincronizar la consulta de hallazgos con la cuenta del Instituto de quien registró el proyecto («Mi conexión») o con la cuenta de servicio, importar CSV/TSV/XLSX o texto pegado, consultar, sincronización automática (periódica y antes del envío, con su periodo editable por el jefe) y capturas para el correo (imagen de la consulta y dashboards, al NFS). 81 pruebas; probado con PostgreSQL 16 y un TFS simulado que pide la cuenta |
+| `mssice-envios` | Correo de estatus: captura del avance (actividades de la semana, ejecución, casos, resumen, enlaces y nota), vista previa, descarga del `.eml` para Outlook, envío por SMTP desde el buzón de la persona («Mi conexión») o por el relay (apagado por variable), «Enviarme una prueba», formato de Excel del avance (descargar y cargar), envío semanal programado, copia al jefe de área y al equipo, frases sugeridas, anexo de TFS (gráfico de asignación, dona de hallazgos, imagen de la consulta y dashboards) e historial. 130 pruebas |
 | `mssice-equipo` | Tablero del equipo: KPI, avance por operativo, proyecto y sprint, alertas de estatus sin actualizar, hallazgos abiertos, tendencia semanal, evaluaciones de pantalla y resumen por correo al jefe (manual, programado y su configuración). 52 pruebas |
 | `guisice-portal` | Portal Angular 21: login, Proyectos, Equipo, Cuentas, Datos de TFS, Avance del correo (con su formato de Excel) y Correo de estatus |
 
@@ -276,19 +276,33 @@ liga y archivo) van en `sicet_proyecto.ref_dashboards`, y la lectura acepta tamb
 (`bloquearProyecto`) y, si algo falla, se deshace la transacción.
 
 **Variables propias** (además de las del arquetipo): `NFS_RUTA` (carpeta montada del NFS), `NFS_AMBIENTE` (`DS`, `QA`, `PR`; 2 a 10 mayúsculas o dígitos), `IMPORTACION_MAX_ARCHIVO`, `TFS_HABILITADO`, `TFS_TOKEN`,
-`TFS_API_VERSION`, `TFS_HOSTS_PERMITIDOS`, `TFS_TIMEOUT_MS`, `PROGRAMADOR_HABILITADO`. `TFS_TOKEN` es credencial: Secret de OpenShift.
+`TFS_API_VERSION`, `TFS_HOSTS_PERMITIDOS`, `TFS_TIMEOUT_MS`, `PROGRAMADOR_HABILITADO`, `SICE_LLAVE_CREDENCIALES`. `TFS_TOKEN` y
+`SICE_LLAVE_CREDENCIALES` son credenciales: Secret de OpenShift. `TFS_TOKEN` puede ir vacío: entonces solo se sincroniza con la cuenta
+de cada persona.
+
+**TFS con la cuenta del Instituto de cada persona** («Mi conexión», decisión del 22/12/2026): `SincronizadorTfs` busca la conexión de
+la cuenta **dueña del proyecto** (`ConexionTfsRepository.deCuenta`), la descifra con `CifradorConexion` y llama a
+`ClienteTfs.consultar(url, CredencialTfs)`. Va con `HttpURLConnection` y un `AutenticadorTfs` propio por llamada (Basic, NTLM o
+Negotiate, lo que pida el servidor), que solo contesta retos del host de la URL (`RequestorType.SERVER`) y a lo más 3 veces. Sin
+redirecciones ni caché, igual que con el token.
+- Sin conexión guardada y sin `TFS_TOKEN`: 409 `CONEXION_INSTITUCIONAL_REQUERIDA`. Con token y sin conexión: la cuenta de servicio.
+- TFS responde 401 con la contraseña de la persona: 409 `CONTRASENA_INSTITUCIONAL_RECHAZADA`, se marca `stp_rechazo_tfs` (en su propia
+  transacción) y el portal pide la nueva. Un descifrado que falla se trata igual. Si sale bien, se marca `stp_ultimo_uso`.
+- El origen de la carga dice con qué cuenta se leyó: «TFS (cuenta de X)» o «TFS (cuenta de servicio)».
+- El programador usa la misma regla: cada proyecto con la cuenta de su dueño. Un rechazo queda en `des_error_sync`.
 `tfs_sync_minutos` sale de `sicep_parametro`.
 
 **Decisiones tomadas**
-- Una base y un esquema compartidos por los micros de SICE. Las migraciones V1 y V2 son copia de las de
+- Una base y un esquema compartidos por los micros de SICE. Las migraciones V1 a V4 son copia de las de
   `mssice-proyectos` (mismo checksum): aquí corre con `FLYWAY_MODO=validar` — quién migra es `[POR DEFINIR]`.
 - HS256 con el secreto de `mssice-cuentas`; solo tokens `type=access`. Sin lista de revocados (deuda, como GPIA).
 - Un proyecto de otro operativo responde 404, no 403, para no revelar que existe.
-- **TFS con cuenta de servicio y token personal (PAT) en Basic**, no con el usuario de Windows de cada persona como la
-  4.13: en un pod no hay sesión de Windows (`plan-migracion.md`, sección 4). Solo lectura (GET) de work items.
-  Si el TFS institucional solo acepta NTLM/Kerberos, hay que cambiar el conector — `[POR DEFINIR]` con DU-07.
+- **TFS con la cuenta del Instituto de cada persona** («Mi conexión») y, de respaldo, con cuenta de servicio y token personal (PAT)
+  en Basic. En un pod no hay sesión de Windows como en la 4.13 (`plan-migracion.md`, sección 4): la persona captura su contraseña
+  en SICE (22/12/2026). Solo lectura (GET) de work items. NTLM lo resuelve el `Authenticator` del JDK; Kerberos puro sin NTLM no está
+  probado — `[POR DEFINIR]` con DU-07.
 - **Lista de hosts permitidos** (`TFS_HOSTS_PERMITIDOS`): la URL de la consulta la escribe la persona; sin la lista, el
-  micro mandaría el token de la cuenta de servicio a cualquier servidor. Por lo mismo el cliente **no sigue
+  micro mandaría el token de la cuenta de servicio, o la contraseña de la persona, a cualquier servidor. Por lo mismo el cliente **no sigue
   redirecciones** y una URL con usuario o contraseña se rechaza.
 - `TFS_HABILITADO=false` en ambientes sin acceso a TFS: sincronizar responde 503 y la importación de archivos sigue.
 - La llamada a TFS va fuera de la transacción; lo que se guarda va junto en `AplicadorItems` (elementos, tareas o casos,

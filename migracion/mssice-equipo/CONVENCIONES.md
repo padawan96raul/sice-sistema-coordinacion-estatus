@@ -243,10 +243,10 @@ al stack institucional, decidida el 18/12/2026. Plan: `docs/migracion/plan-migra
 
 | Micro | Estado |
 |---|---|
-| `mssice-proyectos` | Vertical de proyectos y destinatarios: consultar, alta, edición, pausa y baja lógica. 21 pruebas en verde y probada contra PostgreSQL 16 |
-| `mssice-cuentas` | Login con Directorio Activo, emisión del JWT y administración de cuentas |
-| `mssice-tfs` | Datos de TFS: sincronizar la consulta de hallazgos con la cuenta de servicio, importar CSV/TSV/XLSX o texto pegado, consultar, sincronización automática (periódica y antes del envío, con su periodo editable por el jefe) y capturas para el correo (imagen de la consulta y dashboards, al NFS). 73 pruebas; probado con PostgreSQL 16 y un TFS simulado |
-| `mssice-envios` | Correo de estatus: captura del avance (actividades de la semana, ejecución, casos, resumen, enlaces y nota), vista previa, descarga del `.eml` para Outlook, envío por relay SMTP (apagado por variable), formato de Excel del avance (descargar y cargar), envío semanal programado, copia al jefe de área, frases sugeridas, anexo de TFS (gráfico de asignación, dona de hallazgos, imagen de la consulta y dashboards) e historial. 126 pruebas |
+| `mssice-proyectos` | Proyectos y destinatarios: consultar, alta, edición, pausa y baja lógica; días de la semana del envío semanal, integrantes del equipo en copia y plantillas de correo del equipo (V4). 27 pruebas; probado con PostgreSQL 16 |
+| `mssice-cuentas` | Login con Directorio Activo o con contraseñas propias (servidor del equipo), emisión del JWT, administración de cuentas y «Mi conexión»: la contraseña del Instituto de cada persona, cifrada, para TFS y el correo (V4). 52 pruebas; probado con PostgreSQL 16, un LDAP de prueba y el servidor del equipo |
+| `mssice-tfs` | Datos de TFS: sincronizar la consulta de hallazgos con la cuenta del Instituto de quien registró el proyecto («Mi conexión») o con la cuenta de servicio, importar CSV/TSV/XLSX o texto pegado, consultar, sincronización automática (periódica y antes del envío, con su periodo editable por el jefe) y capturas para el correo (imagen de la consulta y dashboards, al NFS). 81 pruebas; probado con PostgreSQL 16 y un TFS simulado que pide la cuenta |
+| `mssice-envios` | Correo de estatus: captura del avance (actividades de la semana, ejecución, casos, resumen, enlaces y nota), vista previa, descarga del `.eml` para Outlook, envío por SMTP desde el buzón de la persona («Mi conexión») o por el relay (apagado por variable), «Enviarme una prueba», formato de Excel del avance (descargar y cargar), envío semanal programado, copia al jefe de área y al equipo, frases sugeridas, anexo de TFS (gráfico de asignación, dona de hallazgos, imagen de la consulta y dashboards) e historial. 130 pruebas |
 | `mssice-equipo` | Tablero del equipo: KPI, avance por operativo, proyecto y sprint, alertas de estatus sin actualizar, hallazgos abiertos, tendencia semanal, evaluaciones de pantalla y resumen por correo al jefe (manual, programado y su configuración). 52 pruebas |
 | `guisice-portal` | Portal Angular 21: login, Proyectos, Equipo, Cuentas, Datos de TFS, Avance del correo (con su formato de Excel) y Correo de estatus |
 
@@ -276,7 +276,7 @@ Leer las opiniones: solo el jefe. `GET /equipo/resumen-jefe` (vista previa del r
 de `sicep_parametro`.
 
 **Decisiones tomadas**
-- Una base y un esquema compartidos por los micros de SICE. Las migraciones V1 y V2 son copia de las de
+- Una base y un esquema compartidos por los micros de SICE. Las migraciones V1 a V4 son copia de las de
   `mssice-proyectos` (mismo checksum): aquí corre con `FLYWAY_MODO=validar` — quién migra es `[POR DEFINIR]`.
 - HS256 con el secreto de `mssice-cuentas`; solo tokens `type=access`. Un proyecto de otro operativo responde 404.
 - **Una sola pantalla para los dos roles**: el jefe ve a todo el equipo y el operativo ve lo suyo con los mismos cálculos.

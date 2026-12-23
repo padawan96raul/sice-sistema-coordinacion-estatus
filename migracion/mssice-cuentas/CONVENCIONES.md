@@ -113,7 +113,7 @@ El `application.yaml` no trae valores: todos llegan del ambiente. `PORT`, `TZ`, 
 `SICE_BD_USER`, `SICE_BD_PASSWORD`, `POOL_MIN_IDLE`, `POOL_MAX_SIZE`,
 `POOL_IDLE_TIMEOUT`, `POOL_LIFETIME`, `POOL_CONNECTION_TIMEOUT`, `JWT_SECRET`, `JWT_ISSUER`,
 `JPA_SHOW_SQL`, `SICE_AUTENTICACION`, `DOCS_ENABLED`, `SWAGGER_ENABLED`, `SWAGGER_ROUTE`, `HEALTH_DETAILS`, `FLYWAY_MODO`,
-`FLYWAY_BASELINE`, `FLYWAY_USER`, `FLYWAY_PASSWORD`.
+`FLYWAY_BASELINE`, `FLYWAY_USER`, `FLYWAY_PASSWORD`, `SICE_LLAVE_CREDENCIALES`.
 
 **Ningún placeholder lleva valor por omisión**: nada de `${PORT:8080}` ni `${DOCS_ENABLED:true}`. Un
 default es un valor de configuración versionado en el repo, y además silencia el arranque cuando falta
@@ -241,10 +241,10 @@ al stack institucional, decidida el 18/12/2026. Plan: `docs/migracion/plan-migra
 
 | Micro | Estado |
 |---|---|
-| `mssice-cuentas` | Login con Directorio Activo o con contraseñas propias (servidor del equipo), emisión del JWT y administración de cuentas. 44 pruebas; probado con PostgreSQL 16, un LDAP de prueba y el servidor del equipo |
-| `mssice-proyectos` | Proyectos y destinatarios |
-| `mssice-tfs` | Datos de TFS: sincronizar con la cuenta de servicio, importar archivos o texto pegado y consultar |
-| `mssice-envios` | Correo de estatus: captura del avance (actividades de la semana, ejecución, casos, resumen, enlaces y nota), vista previa, descarga del `.eml` para Outlook, envío por relay SMTP (apagado por variable), formato de Excel del avance (descargar y cargar), envío semanal programado, copia al jefe de área, frases sugeridas, anexo de TFS (gráfico de asignación, dona de hallazgos, imagen de la consulta y dashboards) e historial. 126 pruebas |
+| `mssice-cuentas` | Login con Directorio Activo o con contraseñas propias (servidor del equipo), emisión del JWT, administración de cuentas y «Mi conexión»: la contraseña del Instituto de cada persona, cifrada, para TFS y el correo (V4). 52 pruebas; probado con PostgreSQL 16, un LDAP de prueba y el servidor del equipo |
+| `mssice-proyectos` | Proyectos y destinatarios: consultar, alta, edición, pausa y baja lógica; días de la semana del envío semanal, integrantes del equipo en copia y plantillas de correo del equipo (V4). 27 pruebas; probado con PostgreSQL 16 |
+| `mssice-tfs` | Datos de TFS: sincronizar la consulta de hallazgos con la cuenta del Instituto de quien registró el proyecto («Mi conexión») o con la cuenta de servicio, importar CSV/TSV/XLSX o texto pegado, consultar, sincronización automática (periódica y antes del envío, con su periodo editable por el jefe) y capturas para el correo (imagen de la consulta y dashboards, al NFS). 81 pruebas; probado con PostgreSQL 16 y un TFS simulado que pide la cuenta |
+| `mssice-envios` | Correo de estatus: captura del avance (actividades de la semana, ejecución, casos, resumen, enlaces y nota), vista previa, descarga del `.eml` para Outlook, envío por SMTP desde el buzón de la persona («Mi conexión») o por el relay (apagado por variable), «Enviarme una prueba», formato de Excel del avance (descargar y cargar), envío semanal programado, copia al jefe de área y al equipo, frases sugeridas, anexo de TFS (gráfico de asignación, dona de hallazgos, imagen de la consulta y dashboards) e historial. 130 pruebas |
 | `mssice-equipo` | Tablero del equipo: KPI, avance por operativo, proyecto y sprint, alertas de estatus sin actualizar, hallazgos abiertos, tendencia semanal, evaluaciones de pantalla y resumen por correo al jefe (manual, programado y su configuración). 52 pruebas |
 
 **API**
@@ -254,6 +254,20 @@ al stack institucional, decidida el 18/12/2026. Plan: `docs/migracion/plan-migra
   (público; crea la cuenta pendiente de aprobación) y `POST contrasena {passwordActual, passwordNueva}` (con token; devuelve un par nuevo).
 - `/v1/cuentas` (sobre `ResponseServiceDto`, snake_case, solo `ROLE_JEFE`): `GET`, `GET/{id}`, `POST`, `PUT/{id}`, `DELETE/{id}` y, en modo local,
   `POST/{id}/contrasena` (restablecer: genera una temporal). En modo local el alta y el restablecimiento devuelven `contrasena_temporal` una sola vez.
+- `/v1/mi-conexion` (sobre `ResponseServiceDto`, snake_case, cualquier rol con sesión; siempre la cuenta del token): `GET` el estado
+  (`ref_usuario`, `ind_capturada`, `stp_actualizada`, `num_dias`, `ind_vencida`, `stp_rechazo_tfs`, `stp_rechazo_correo`, `ind_pedir`,
+  `des_motivo`) y `PUT {ref_usuario, password}`. La contraseña nunca vuelve en ninguna respuesta.
+
+**Mi conexión** (decisión del 22/12/2026, AGENTS.md): cada persona guarda su contraseña del Instituto para que `mssice-tfs` lea TFS y
+`mssice-envios` envíe desde su buzón. Va cifrada con AES-256-GCM en `sicet_conexion_institucional.ref_cifrado` (V4), con el formato
+`v1:` + Base64 de IV (12 bytes) + cifrado + etiqueta (128 bits). La llave es `SICE_LLAVE_CREDENCIALES`: 32 bytes en Base64, la misma en
+`mssice-cuentas` (cifra), `mssice-tfs` y `mssice-envios` (descifran). Sin ella, o si no mide 32 bytes, el micro no arranca y el mensaje
+nombra la variable. En el servidor del equipo la genera el lanzador en `datos-servidor/llave-credenciales.key` (la demo, en `datos/`), con permisos solo del dueño; en
+OpenShift va en un Secret. `CifradorConexion` es copia idéntica en los tres micros, cambiando solo el paquete.
+- Usuario: `DOMINIO\usuario` o `usuario@dominio`, hasta 150 caracteres; contraseña de 1 a 256. Guardar limpia los rechazos.
+- `ind_pedir` se enciende si no está capturada, si TFS o el correo la rechazaron después de guardarla (`stp_rechazo_*`, que marcan
+  `mssice-tfs` y `mssice-envios`) o si tiene más de 30 días (la contraseña del Instituto cambia cada mes). El portal muestra el aviso.
+- Cambiar la llave invalida todas las contraseñas guardadas: SICE las pide de nuevo (el descifrado falla y se trata como rechazo).
 
 **Token**: HS256, `iss=mssice-cuentas`, `sub` = usuario de red (`sicet_cuenta.cve_cuenta`), `jti`, `type` (`access`
 o `refresh`), `primer_acceso=false`, `roles` = `ROLE_` + `sicec_rol.cve_rol` en mayúsculas y `datos`
@@ -287,7 +301,7 @@ contraseña. Host y dominio `[POR DEFINIR]` con infraestructura.
 - Login sin `@Transactional`: el bind puede tardar y no debe tener tomada una conexión.
 - Un alta de un usuario que estaba de baja reactiva la misma fila (`cve_cuenta` es único en toda la tabla).
 - Un jefe no cambia su propio rol ni se da de baja.
-- Las migraciones V1, V2 y V3 son copia idéntica de las de `mssice-proyectos`; aquí se corre con `FLYWAY_MODO=validar`
+- Las migraciones V1, V2, V3 y V4 son copia idéntica de las de `mssice-proyectos`; aquí se corre con `FLYWAY_MODO=validar`
   mientras se decide qué micro migra `[POR DEFINIR]`.
 
 **Imagen**: `Dockerfile` multietapa, el mismo en los cinco micros. Las imágenes base van en `--build-arg BUILDER_IMAGE` y

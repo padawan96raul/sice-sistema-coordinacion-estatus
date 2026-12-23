@@ -21,6 +21,8 @@ x-variables: &variables
   POOL_LIFETIME: "1800000"
   POOL_CONNECTION_TIMEOUT: "30000"
   JWT_SECRET: ${JWT_SECRET:?Falta JWT_SECRET en .env}
+  # Llave de «Mi conexión»: la usan cuentas, tfs y envios; a los otros dos no les estorba.
+  SICE_LLAVE_CREDENCIALES: ${SICE_LLAVE_CREDENCIALES:?Falta SICE_LLAVE_CREDENCIALES en .env (vuelve a correr preparar-env)}
   JWT_ISSUER: mssice-cuentas
   JPA_SHOW_SQL: "false"
   DOCS_ENABLED: "true"

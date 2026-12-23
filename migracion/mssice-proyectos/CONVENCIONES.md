@@ -243,10 +243,10 @@ al stack institucional, decidida el 18/12/2026. Plan: `docs/migracion/plan-migra
 
 | Micro | Estado |
 |---|---|
-| `mssice-proyectos` | Vertical de proyectos y destinatarios: consultar, alta, edición, pausa y baja lógica. 21 pruebas en verde y probada contra PostgreSQL 16 |
-| `mssice-cuentas` | Login con Directorio Activo, emisión del JWT y administración de cuentas |
-| `mssice-tfs` | Datos de TFS: sincronizar con la cuenta de servicio, importar archivos o texto pegado y consultar |
-| `mssice-envios` | Correo de estatus: captura del avance (actividades de la semana, ejecución, casos, resumen, enlaces y nota), vista previa, descarga del `.eml` para Outlook, envío por relay SMTP (apagado por variable), formato de Excel del avance (descargar y cargar), envío semanal programado, copia al jefe de área, frases sugeridas, anexo de TFS (gráfico de asignación, dona de hallazgos, imagen de la consulta y dashboards) e historial. 126 pruebas |
+| `mssice-proyectos` | Proyectos y destinatarios: consultar, alta, edición, pausa y baja lógica; días de la semana del envío semanal, integrantes del equipo en copia y plantillas de correo del equipo (V4). 27 pruebas; probado con PostgreSQL 16 |
+| `mssice-cuentas` | Login con Directorio Activo o con contraseñas propias (servidor del equipo), emisión del JWT, administración de cuentas y «Mi conexión»: la contraseña del Instituto de cada persona, cifrada, para TFS y el correo (V4). 52 pruebas; probado con PostgreSQL 16, un LDAP de prueba y el servidor del equipo |
+| `mssice-tfs` | Datos de TFS: sincronizar la consulta de hallazgos con la cuenta del Instituto de quien registró el proyecto («Mi conexión») o con la cuenta de servicio, importar CSV/TSV/XLSX o texto pegado, consultar, sincronización automática (periódica y antes del envío, con su periodo editable por el jefe) y capturas para el correo (imagen de la consulta y dashboards, al NFS). 81 pruebas; probado con PostgreSQL 16 y un TFS simulado que pide la cuenta |
+| `mssice-envios` | Correo de estatus: captura del avance (actividades de la semana, ejecución, casos, resumen, enlaces y nota), vista previa, descarga del `.eml` para Outlook, envío por SMTP desde el buzón de la persona («Mi conexión») o por el relay (apagado por variable), «Enviarme una prueba», formato de Excel del avance (descargar y cargar), envío semanal programado, copia al jefe de área y al equipo, frases sugeridas, anexo de TFS (gráfico de asignación, dona de hallazgos, imagen de la consulta y dashboards) e historial. 130 pruebas |
 | `mssice-equipo` | Tablero del equipo: KPI, avance por operativo, proyecto y sprint, alertas de estatus sin actualizar, hallazgos abiertos, tendencia semanal, evaluaciones de pantalla y resumen por correo al jefe (manual, programado y su configuración). 52 pruebas |
 | `guisice-portal` | Portal Angular 21: login, Proyectos, Equipo, Cuentas, Datos de TFS, Avance del correo (con su formato de Excel) y Correo de estatus |
 
@@ -271,6 +271,15 @@ el código Flask como oráculo.
 - Un proyecto de otro operativo responde 404, no 403, para no revelar que existe.
 - `PUT` reemplaza el proyecto completo y sus destinatarios: lo que no se manda toma su valor por omisión
   (hora 18:00, saludo `auto`, agrupación `area`), como el formulario de la 4.13.
+- **Días del envío semanal** (`dias_envio`, claves de `sicec_dia_semana`, 0 = lunes): se guardan en `sicet_dia_envio`. Sin el campo,
+  jueves, como el `DEFAULT '3'` de la 4.13; una lista vacía responde 400, porque sin día el programador nunca lo enviaría (para que no
+  salga solo, se pausa). La respuesta y la lista traen `dias_envio` para mostrar «Lun, Jue · 17:00».
+- **Integrantes en copia** (`integrantes`: `nom_integrante`, `ref_correo`): se guardan en `sicet_integrante` y `mssice-envios` los pone
+  en CC (`cc_con_integrantes` de la 4.13). Sin el campo no se tocan los que ya tiene; con lista, se reemplazan, sin correos repetidos.
+  `GET /v1/proyectos/equipo` (lectura) da las cuentas vigentes con correo, para elegirlos en el formulario.
+- **Plantillas de correo del equipo** (`/v1/plantillas`, `sicet_plantilla_correo`, V4): `GET` cualquier rol con sesión; `POST`,
+  `PUT/{id}` y `DELETE/{id}` (baja lógica) solo el jefe. Llevan nombre (único entre las vigentes), asunto, saludo, introducción y
+  cierre; el portal las aplica al formulario del proyecto. La V4 siembra «Estatus semanal (como la 4.13)».
 
 **Imagen**: `Dockerfile` multietapa, el mismo en los cinco micros. Las imágenes base van en `--build-arg BUILDER_IMAGE` y
 `RUNTIME_IMAGE`, sin valor por omisión, hasta que Arquitectura las apruebe (guía de despliegue, P-9). Corre como `1001:0`, con `PORT=8080`.

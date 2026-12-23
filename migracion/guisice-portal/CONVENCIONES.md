@@ -21,7 +21,8 @@ Sistema de Coordinación de Estatus
 | Micro de login | `mssice-cuentas` |
 | Micro de cuentas | `mssice-cuentas` (`/v1/cuentas`, solo jefe; pantalla **Cuentas**) |
 | Proxy de desarrollo | `https://sice-ds.ejemplo.mx` — [POR DEFINIR]: lo derivó el generador; el host real lo asigna infraestructura |
-| Otros micros | `mssice-proyectos`, `mssice-tfs`, `mssice-envios` y `mssice-equipo` (pantallas **Proyectos**, **Datos de TFS** (con sus capturas para el correo), **Avance del correo**, **Correo de estatus**, **Frases** y **Equipo**) |
+| Otros micros | `mssice-proyectos`, `mssice-tfs`, `mssice-envios` y `mssice-equipo` (pantallas **Proyectos**, **Datos de TFS** (con sus capturas para el correo), **Avance del correo**, **Correo de estatus**, **Frases**, **Plantillas** y **Equipo**) |
+| Mi conexión | `mssice-cuentas` (`/v1/mi-conexion`, todos los roles; pantalla **Mi conexión**, la contraseña del Instituto para TFS y el correo) |
 
 ## Con qué se verifica
 
@@ -46,8 +47,8 @@ Los que emite `mssice-cuentas` en el claim `roles`, y que tienen que coincidir *
 
 | Rol | Qué puede hacer |
 |---|---|
-| `ROLE_OPERATIVO` | Ve su tablero en Equipo y opina sobre la pantalla; ve sus proyectos; los registra, edita, pausa y da de baja; configura, sincroniza y carga sus datos de TFS; captura el avance de su correo (con las frases sugeridas) y lo carga desde el formato de Excel |
-| `ROLE_JEFE` | Ve el tablero del equipo con las opiniones de pantalla y el resumen por correo (vista previa, configuración y «Enviar ahora») y cambia cada cuántos minutos se sincroniza TFS; ve los proyectos de todo el equipo con su responsable, sin modificarlos, y sus datos de TFS y su avance en lectura (descarga el formato de Excel, no lo carga); administra las cuentas (alta, edición, aprobar, baja), salvo su propio rol y su propia baja; administra las frases sugeridas del equipo y la copia al jefe de área en los correos de estatus |
+| `ROLE_OPERATIVO` | Ve su tablero en Equipo y opina sobre la pantalla; ve sus proyectos; los registra, edita, pausa y da de baja; configura, sincroniza y carga sus datos de TFS; elige los días del envío semanal, el equipo en copia y una plantilla para llenar el correo; captura el avance de su correo (con las frases sugeridas) y lo carga desde el formato de Excel; se envía una prueba; guarda su contraseña del Instituto en Mi conexión |
+| `ROLE_JEFE` | Ve el tablero del equipo con las opiniones de pantalla y el resumen por correo (vista previa, configuración y «Enviar ahora») y cambia cada cuántos minutos se sincroniza TFS; ve los proyectos de todo el equipo con su responsable, sin modificarlos, y sus datos de TFS y su avance en lectura (descarga el formato de Excel, no lo carga); administra las cuentas (alta, edición, aprobar, baja), salvo su propio rol y su propia baja; administra las frases sugeridas y las plantillas de correo del equipo y la copia al jefe de área en los correos de estatus; guarda su contraseña del Instituto en Mi conexión |
 
 El front solo decide qué pinta. **La autorizacion real la hace el back** con `@PreAuthorize`: si
 el front deja ver algo que el back rechaza, el usuario recibe un 403 lejos de donde se causo.
@@ -134,6 +135,12 @@ Cosas que alguien va a querer "arreglar" y no hay que tocar. Anota el por qué:
   token. Tipo y tamaño se revisan antes de subir y el micro valida otra vez por la firma del archivo.
 - `textarea.form-control { height: auto; }` en `override-bootstrap.css` — **por qué:** el arquetipo fija `.form-control` a 39 px y eso
   ignoraba el `rows` de todos los textarea.
+- **Aviso de «Mi conexión»** (`#aviso-conexion` en `Private`): se muestra en todas las pantallas, menos en la propia Mi conexión,
+  mientras `GET /v1/mi-conexion` diga `ind_pedir` (sin capturar, rechazada por TFS o el correo, o con más de 30 días), con el motivo
+  que redacta el back y la liga «Capturar mi contraseña» o «Actualizar mi contraseña». Se vuelve a consultar en cada navegación y
+  cuando Datos de TFS o Correo reciben `CONTRASENA_INSTITUCIONAL_RECHAZADA` — **por qué:** la contraseña del Instituto cambia cada
+  mes y la persona se entera aunque no esté en la pantalla que falló. `MiConexionService` consulta sin caché ni spinner.
+- El campo de la contraseña en Mi conexión se vacía al guardar y nunca se llena con lo guardado: el back no la devuelve.
 - `guardarArchivo` (`shared/utils/descarga.utils.ts`) guarda un Blob con su nombre; lo usan el `.eml` de Correo y el `.xlsx` del avance.
 - La letra va en `.portal` con respaldo `'Noto Sans', Arial, sans-serif` — **por qué:** si Google Fonts no carga, el navegador caía a una letra con remates.
 
@@ -143,5 +150,5 @@ Cosas que alguien va a querer "arreglar" y no hay que tocar. Anota el por qué:
 
 ## Lo que no se hace aquí
 
-- No arma ni envía correos: lo hace `mssice-envios`. El portal muestra la vista previa, baja el `.eml` y pide el envío al relay.
-- No habla con TFS: lo hace `mssice-tfs` con su cuenta de servicio. El portal solo manda la URL de la consulta y los archivos.
+- No arma ni envía correos: lo hace `mssice-envios`. El portal muestra la vista previa, baja el `.eml` y pide el envío (desde el buzón de la persona o por el relay).
+- No habla con TFS: lo hace `mssice-tfs` con la cuenta del Instituto de la persona o la de servicio. El portal solo manda la URL de la consulta y los archivos.

@@ -113,6 +113,7 @@ de ejemplo para la PC del desarrollador están en el `.env.example` de cada micr
 | `DOCS_ENABLED`, `SWAGGER_ENABLED` | Publican OpenAPI y Swagger UI | ConfigMap | `false` en PR (como GPIA) |
 | `SWAGGER_ROUTE` | Ruta de Swagger UI | ConfigMap | |
 | `HEALTH_DETAILS` | Detalle de `/actuator/health` | ConfigMap | `never` en QA y PR |
+| `SICE_LLAVE_CREDENCIALES` | Llave AES-256 (32 bytes en Base64) de «Mi conexión»: cifra la contraseña del Instituto de cada persona | **Secret** | Solo `mssice-cuentas`, `mssice-tfs` y `mssice-envios`, **la misma en los tres** y distinta en cada ambiente. Sin ella el micro no arranca. Cambiarla invalida las contraseñas guardadas: SICE las vuelve a pedir |
 
 ### 4.2 Solo `mssice-cuentas`
 
@@ -132,7 +133,7 @@ SICE no guarda contraseñas: el Directorio Activo solo autentica y el rol sale d
 | Variable | Propósito | Dónde |
 |---|---|---|
 | `TFS_HABILITADO` | Prende la conexión con TFS. Con `false`, sincronizar responde 503 y la carga de archivos sigue | ConfigMap |
-| `TFS_TOKEN` | Token de la cuenta de servicio (P-7) | **Secret** |
+| `TFS_TOKEN` | Token de la cuenta de servicio (P-7). Puede ir vacío: entonces cada proyecto se sincroniza solo con la cuenta del Instituto de su dueño («Mi conexión») | **Secret** |
 | `TFS_API_VERSION` | Versión de la API REST de TFS | ConfigMap |
 | `TFS_HOSTS_PERMITIDOS` | Hosts de TFS a los que se puede mandar el token (la URL la escribe la persona) | ConfigMap |
 | `TFS_TIMEOUT_MS` | Tiempo máximo de una llamada | ConfigMap |
@@ -156,6 +157,10 @@ Las dos usan el **mismo Secret** del relay.
 | `PROGRAMADOR_HABILITADO` | Envío semanal (envios) o resumen al jefe (equipo). Con `true` y el relay apagado, el micro no arranca | ConfigMap |
 | `IMPORTACION_MAX_ARCHIVO` | Solo envios: tamaño máximo del Excel del avance | ConfigMap |
 | `NFS_RUTA` | Solo envios: la misma carpeta del NFS que usa `mssice-tfs`, para leer las capturas del correo | ConfigMap, con el volumen montado en solo lectura |
+
+Si quien envía guardó su contraseña del Instituto en «Mi conexión», `mssice-envios` se autentica en `ENVIO_SMTP_HOST` con su cuenta y
+el correo sale de su buzón; si no, sale por el relay con `ENVIO_SMTP_USUARIO`. Por eso el host tiene que aceptar autenticación de
+usuarios del Instituto (puerto de envío con STARTTLS, normalmente 587) — `[POR DEFINIR]` con Infraestructura (P-6).
 
 **Durante el paso 5** (paralelo con la app Flask): `ENVIO_SMTP_HABILITADO=false` y `PROGRAMADOR_HABILITADO=false` en envios y
 equipo, para que nadie reciba dos correos. Prenderlos es una decisión del responsable del sistema y una aprobación vale para un
