@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block titulo %}Agenda del equipo{% endblock %}
+{% block contenido %}
+<div class="grupo-cab">
+  <div><h1>Agenda del equipo</h1>
+    <p class="sub" style="margin:0">Las personas que puedes elegir como <b>líder</b> (envía el correo) o <b>integrantes</b> (van en copia) de cada proyecto.
+      Se llena sola con las cuentas del sistema y los operativos de la carpeta del equipo.</p></div>
+</div>
+<br>
+<div class="tarjeta">
+  <h2>Agregar persona</h2>
+  <form method="post" class="fila" style="align-items:flex-end">
+    <div class="campo"><label>Nombre</label><input aria-label="Nombre" type="text" name="nombre" required placeholder="Ej. Ana López"></div>
+    <div class="campo"><label>Correo</label><input aria-label="Correo" type="email" name="correo" required placeholder="ana.lopez@ejemplo.mx"></div>
+    <div class="campo"><label>Puesto <span class="muted">(opcional)</span></label><input type="text" name="puesto" placeholder="Analista de pruebas QA"></div>
+    <div class="campo" style="flex:0"><button class="btn">+ Agregar</button></div>
+  </form>
+</div>
+<div class="tarjeta">
+  <h2>Personas ({{ gente|length }})</h2>
+  <table class="lista">
+    <thead><tr><th>Nombre</th><th>Correo</th><th>Puesto</th><th>Proyectos</th><th></th></tr></thead>
+    <tbody>
+    {% for a in gente %}{% set usos = uso.get(a.correo|lower, []) %}
+      <tr>
+        <td><form method="post" action="{{ url_for('agenda_editar', aid=a.id) }}" class="en-linea fila-ag" style="margin:0">
+          <input type="text" name="nombre" value="{{ a.nombre }}" aria-label="Nombre de {{ a.nombre }}" style="min-width:180px">
+          <input type="hidden" name="puesto" value="{{ a.puesto or '' }}"><button class="btn sec peq" title="Guardar nombre">Guardar</button></form></td>
+        <td>{{ a.correo }}</td>
+        <td class="muted">{{ a.puesto or '—' }}</td>
+        <td style="font-size:13px">{{ usos|join(', ') if usos else '—' }}</td>
+        <td style="text-align:right">{% if not usos %}<form method="post" action="{{ url_for('agenda_eliminar', aid=a.id) }}" class="en-linea"
+              onsubmit="return confirm('¿Quitar a {{ a.nombre|replace("'", "’") }} de la agenda?')"><button class="quitar" title="Quitar de la agenda">×</button></form>{% endif %}</td>
+      </tr>
+    {% else %}<tr><td colspan="5" class="muted">La agenda está vacía.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

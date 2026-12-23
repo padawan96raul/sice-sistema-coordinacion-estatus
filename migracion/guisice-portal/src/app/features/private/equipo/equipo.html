@@ -1,0 +1,382 @@
+<section class="equipo" aria-labelledby="titulo-equipo">
+	<header class="equipo-cabecera">
+		<div>
+			<h1 id="titulo-equipo">Equipo</h1>
+			<p class="equipo-sub">
+				@if (isJefe) { Avance de todo el equipo, estatus que saldrían sin actualizar y hallazgos abiertos. }
+				@else { Tu avance, tus estatus que saldrían sin actualizar y tus hallazgos abiertos. }
+			</p>
+		</div>
+		<button type="button" class="btn btn-outline-secondary" (click)="cargarResumen()" [disabled]="cargando()">Actualizar</button>
+	</header>
+
+	@if (error(); as mensaje) {
+	<div class="alert alert-danger" role="alert">{{ mensaje }}</div>
+	}
+	@if (cargando() && !resumen()) {
+	<p class="equipo-mensaje">Cargando…</p>
+	}
+
+	@if (resumen(); as r) {
+	<ul class="kpis" aria-label="Indicadores">
+		@if (isJefe) { <li class="kpi"><span class="kpi-valor">{{ r.kpi.num_operativos }}</span><span class="kpi-nombre">Operativos</span></li> }
+		<li class="kpi"><span class="kpi-valor">{{ r.kpi.num_proyectos_activos }}</span><span class="kpi-nombre">Proyectos activos</span></li>
+		<li class="kpi"><span class="kpi-valor">{{ r.kpi.por_avance }} %</span><span class="kpi-nombre">Avance promedio</span></li>
+		<li class="kpi"><span class="kpi-valor">{{ r.kpi.num_hallazgos_abiertos }}</span><span class="kpi-nombre">Hallazgos abiertos</span></li>
+		<li class="kpi"><span class="kpi-valor">{{ r.kpi.por_hallazgos_cerrados }} %</span><span class="kpi-nombre">Hallazgos cerrados ({{ r.kpi.num_hallazgos_cerrados }})</span></li>
+		<li class="kpi"><span class="kpi-valor">{{ r.kpi.num_envios_semana }}</span><span class="kpi-nombre">Envíos esta semana</span></li>
+		<li class="kpi" [class.kpi-alerta]="r.kpi.num_alertas > 0"><span class="kpi-valor">{{ r.kpi.num_alertas }}</span><span class="kpi-nombre">Alertas</span></li>
+	</ul>
+
+	<h2>Alertas de estatus</h2>
+	@if (totalAlertas() === 0) {
+	<p class="equipo-mensaje">Sin alertas: ningún estatus saldrá igual que el anterior en las próximas {{ r.num_aviso_horas }} horas.</p>
+	} @else {
+	<div class="alertas">
+		@if (r.alertas.por_enviar.length) {
+		<div class="alerta-grupo">
+			<h3><span class="marca marca-por-enviar" aria-hidden="true">!</span> Saldrían sin cambios (próximas {{ r.num_aviso_horas }} h)</h3>
+			<ul>
+				@for (a of r.alertas.por_enviar; track a.id_proyecto) {
+				<li>
+					<a [routerLink]="rutaCorreo(a.id_proyecto)">{{ a.nom_proyecto }}</a>
+					@if (isJefe) { <span class="alerta-quien"> · {{ a.nom_cuenta }}</span> }
+					<span class="alerta-cuando"> · envío {{ a.stp_proximo_envio | date: 'dd/MM HH:mm' }}</span>
+				</li>
+				}
+			</ul>
+		</div>
+		}
+		@if (r.alertas.sin_cambios.length) {
+		<div class="alerta-grupo">
+			<h3><span class="marca marca-sin-cambios" aria-hidden="true">=</span> Último envío sin cambios</h3>
+			<ul>
+				@for (a of r.alertas.sin_cambios; track a.id_proyecto) {
+				<li>
+					<a [routerLink]="rutaCorreo(a.id_proyecto)">{{ a.nom_proyecto }}</a>
+					@if (isJefe) { <span class="alerta-quien"> · {{ a.nom_cuenta }}</span> }
+					<span class="alerta-cuando"> · {{ a.stp_envio | date: 'dd/MM HH:mm' }}</span>
+				</li>
+				}
+			</ul>
+		</div>
+		}
+	</div>
+	}
+
+	@if (isJefe) {
+	<h2>Operativos</h2>
+	<div class="table-responsive">
+		<table class="table table-hover align-middle">
+			<thead>
+				<tr>
+					<th scope="col">Operativo</th>
+					<th scope="col" class="num">Proyectos (activos)</th>
+					<th scope="col">Avance</th>
+					<th scope="col" class="num">Hallazgos abiertos</th>
+					<th scope="col">Último envío</th>
+					<th scope="col" class="num">Errores de envío</th>
+				</tr>
+			</thead>
+			<tbody>
+				@for (o of r.operativos; track o.cve_cuenta) {
+				<tr>
+					<td>{{ o.nom_cuenta }}<div class="tenue">{{ o.cve_cuenta }}</div></td>
+					<td class="num">{{ o.num_proyectos }} ({{ o.num_activos }})</td>
+					<td>
+						@if (o.por_avance !== null) {
+						<span class="barra" role="img" [attr.aria-label]="o.por_avance + ' % de avance'"><span class="barra-relleno" [style.width.%]="ancho(o.por_avance)"></span></span>
+						<span class="barra-valor">{{ o.por_avance }} %</span>
+						} @else { <span class="tenue">Sin proyectos activos</span> }
+					</td>
+					<td class="num">{{ o.num_hallazgos_abiertos }}</td>
+					<td>@if (o.stp_ultimo_envio) { {{ o.stp_ultimo_envio | date: 'dd/MM/yyyy HH:mm' }} } @else { <span class="tenue">Nunca</span> }</td>
+					<td class="num">{{ o.num_errores }}</td>
+				</tr>
+				}
+			</tbody>
+		</table>
+	</div>
+	}
+
+	<h2>Proyectos</h2>
+	@if (r.proyectos.length) {
+	<div class="table-responsive">
+		<table class="table table-hover align-middle">
+			<thead>
+				<tr>
+					<th scope="col">Proyecto</th>
+					@if (isJefe) { <th scope="col">Responsable</th> }
+					<th scope="col">Sprint</th>
+					<th scope="col">Avance</th>
+					<th scope="col" class="num">Hallazgos (abiertos)</th>
+					<th scope="col">Próximo envío</th>
+					<th scope="col">Alerta</th>
+					<th scope="col"><span class="visually-hidden">Acciones</span></th>
+				</tr>
+			</thead>
+			<tbody>
+				@for (p of r.proyectos; track p.id_proyecto) {
+				<tr [class.pausado]="!p.ind_activo">
+					<td>{{ p.nom_proyecto }}@if (!p.ind_activo) { <div class="tenue">En pausa</div> }</td>
+					@if (isJefe) { <td>{{ p.nom_cuenta }}</td> }
+					<td>{{ p.nom_sprint }}</td>
+					<td>
+						<span class="barra" role="img" [attr.aria-label]="p.por_avance + ' % de avance'"><span class="barra-relleno" [style.width.%]="ancho(p.por_avance)"></span></span>
+						<span class="barra-valor">{{ p.por_avance }} %</span>
+						<div class="tenue">{{ fuente(p.cve_fuente_avance) }}: {{ p.num_avance_hechas }} de {{ p.num_avance_total }}</div>
+					</td>
+					<td class="num">{{ p.num_hallazgos }} ({{ p.num_hallazgos_abiertos }})</td>
+					<td>@if (p.stp_proximo_envio) { {{ p.stp_proximo_envio | date: 'dd/MM HH:mm' }} } @else { <span class="tenue">—</span> }</td>
+					<td>
+						@if (p.cve_alerta) {
+						<span class="estado" [class.estado-por-enviar]="p.cve_alerta === ALERTA.POR_ENVIAR" [class.estado-sin-cambios]="p.cve_alerta === ALERTA.SIN_CAMBIOS">{{ etiquetaAlerta(p.cve_alerta) }}</span>
+						}
+					</td>
+					<td class="acciones-fila">
+						<a [routerLink]="rutaCorreo(p.id_proyecto)">Correo</a>
+						<button type="button" class="btn btn-link p-0" (click)="verTendencia(p)" [attr.aria-pressed]="proyectoTendencia()?.id_proyecto === p.id_proyecto">Tendencia</button>
+					</td>
+				</tr>
+				}
+			</tbody>
+		</table>
+	</div>
+	} @else {
+	<p class="equipo-mensaje">Todavía no hay proyectos.</p>
+	}
+
+	@if (proyectoTendencia(); as pt) {
+	<div class="card tendencia">
+		<div class="card-body">
+			<div class="tendencia-cabecera">
+				<h3>Tendencia de las últimas 12 semanas · {{ pt.nom_proyecto }}</h3>
+				<button type="button" class="btn btn-link p-0" (click)="proyectoTendencia.set(null)">Cerrar</button>
+			</div>
+			@if (errorTendencia(); as m) {
+			<div class="alert alert-danger mb-0" role="alert">{{ m }}</div>
+			} @else if (semanas().length) {
+			<table class="table table-sm align-middle mb-0">
+				<caption class="visually-hidden">Avance de casos y hallazgos por semana</caption>
+				<thead>
+					<tr>
+						<th scope="col">Semana</th>
+						<th scope="col">Avance de casos</th>
+						<th scope="col" class="num">Casos diseñados</th>
+						<th scope="col" class="num">Hallazgos abiertos</th>
+					</tr>
+				</thead>
+				<tbody>
+					@for (s of semanas(); track s.fec_semana) {
+					<tr>
+						<td>{{ s.fec_semana | date: 'dd/MM/yyyy' }}</td>
+						<td>
+							<span class="barra barra-ancha" aria-hidden="true"><span class="barra-relleno" [style.width.%]="ancho(s.por_avance_cp)"></span></span>
+							<span class="barra-valor">{{ s.por_avance_cp ?? 0 }} %</span>
+						</td>
+						<td class="num">{{ s.num_cp_disenados ?? 0 }} de {{ s.num_cp_identificados ?? 0 }}</td>
+						<td class="num">{{ s.num_hallazgos_abiertos ?? 0 }} de {{ s.num_hallazgos_total ?? 0 }}</td>
+					</tr>
+					}
+				</tbody>
+			</table>
+			} @else {
+			<p class="equipo-mensaje mb-0">Este proyecto todavía no tiene estatus semanales guardados.</p>
+			}
+		</div>
+	</div>
+	}
+
+	@if (r.sprints.length) {
+	<h2>Sprints</h2>
+	<div class="table-responsive">
+		<table class="table align-middle">
+			<thead>
+				<tr>
+					<th scope="col">Sprint</th>
+					<th scope="col" class="num">Proyectos activos</th>
+					<th scope="col">Avance</th>
+					<th scope="col" class="num">Hallazgos abiertos</th>
+					<th scope="col" class="num">Hallazgos cerrados</th>
+				</tr>
+			</thead>
+			<tbody>
+				@for (s of r.sprints; track s.nom_sprint) {
+				<tr>
+					<td>{{ s.nom_sprint }}</td>
+					<td class="num">{{ s.num_proyectos }}</td>
+					<td><span class="barra" aria-hidden="true"><span class="barra-relleno" [style.width.%]="ancho(s.por_avance)"></span></span><span class="barra-valor">{{ s.por_avance }} %</span></td>
+					<td class="num">{{ s.num_hallazgos_abiertos }}</td>
+					<td class="num">{{ s.num_hallazgos_cerrados }}</td>
+				</tr>
+				}
+			</tbody>
+		</table>
+	</div>
+	}
+
+	<h2>Hallazgos abiertos</h2>
+	<div class="filtros" role="group" aria-label="Filtros de hallazgos">
+		@if (isJefe) {
+		<label>Operativo
+			<select class="form-select form-select-sm" (change)="filtrar('cveCuenta', $any($event.target).value)">
+				<option value="" [selected]="!filtro().cveCuenta">Todos</option>
+				@for (o of r.operativos; track o.cve_cuenta) { <option [value]="o.cve_cuenta" [selected]="filtro().cveCuenta === o.cve_cuenta">{{ o.nom_cuenta }}</option> }
+			</select>
+		</label>
+		}
+		<label>Proyecto
+			<select class="form-select form-select-sm" (change)="filtrar('idProyecto', $any($event.target).value)">
+				<option value="" [selected]="!filtro().idProyecto">Todos</option>
+				@for (p of r.proyectos; track p.id_proyecto) { <option [value]="p.id_proyecto" [selected]="filtro().idProyecto === p.id_proyecto">{{ p.nom_proyecto }}</option> }
+			</select>
+		</label>
+		<label>Severidad
+			<select class="form-select form-select-sm" (change)="filtrar('severidad', $any($event.target).value)">
+				<option value="" [selected]="!filtro().severidad">Todas</option>
+				@for (v of filtros().severidades; track v) { <option [value]="v" [selected]="filtro().severidad === v">{{ v }}</option> }
+			</select>
+		</label>
+		<label>Estado
+			<select class="form-select form-select-sm" (change)="filtrar('estado', $any($event.target).value)">
+				<option value="" [selected]="!filtro().estado">Todos</option>
+				@for (v of filtros().estados; track v) { <option [value]="v" [selected]="filtro().estado === v">{{ v }}</option> }
+			</select>
+		</label>
+		<label>Asignado
+			<select class="form-select form-select-sm" (change)="filtrar('asignado', $any($event.target).value)">
+				<option value="" [selected]="!filtro().asignado">Todos</option>
+				@for (v of filtros().asignados; track v) { <option [value]="v" [selected]="filtro().asignado === v">{{ v }}</option> }
+			</select>
+		</label>
+		@if (hayFiltro()) { <button type="button" class="btn btn-link btn-sm" (click)="limpiarFiltros()">Quitar filtros</button> }
+	</div>
+	@if (incidencias().length) {
+	<div class="table-responsive">
+		<table class="table table-hover align-middle">
+			<thead>
+				<tr>
+					<th scope="col" class="num">ID</th>
+					<th scope="col">Título</th>
+					<th scope="col">Severidad</th>
+					<th scope="col">Estado</th>
+					<th scope="col">Asignado</th>
+					<th scope="col">Proyecto</th>
+					<th scope="col">Creado</th>
+				</tr>
+			</thead>
+			<tbody>
+				@for (i of incidencias(); track i.id_proyecto + '-' + i.num_item_tfs) {
+				<tr>
+					<td class="num">@if (i.ref_url) { <a [href]="i.ref_url" target="_blank" rel="noopener noreferrer">{{ i.num_item_tfs }}</a> } @else { {{ i.num_item_tfs }} }</td>
+					<td>{{ i.des_titulo }}</td>
+					<td>{{ i.nom_severidad ?? '—' }}</td>
+					<td>{{ i.nom_estado ?? '—' }}</td>
+					<td>{{ i.nom_asignado ?? 'Sin asignar' }}</td>
+					<td>{{ i.nom_proyecto }}@if (isJefe) { <div class="tenue">{{ i.nom_cuenta }}</div> }</td>
+					<td>@if (i.stp_creado) { {{ i.stp_creado | date: 'dd/MM/yyyy' }} } @else { <span class="tenue">—</span> }</td>
+				</tr>
+				}
+			</tbody>
+		</table>
+	</div>
+	<app-paginador [totalElementos]="totalIncidencias()" [pagina]="paginaIncidencias()" [filas]="tamanoIncidencias" [barra]="true" etiqueta="hallazgos" (paginaCambiada)="cambiarPaginaIncidencias($event)" />
+	} @else {
+	<p class="equipo-mensaje">@if (hayFiltro()) { Ningún hallazgo abierto con esos filtros. } @else { No hay hallazgos abiertos. }</p>
+	}
+	}
+
+	@if (isJefe) {
+	<section class="card resumen-jefe" aria-labelledby="titulo-resumen-jefe">
+		<div class="card-body">
+			<div class="resumen-jefe-cabecera">
+				<div>
+					<h2 id="titulo-resumen-jefe">Resumen al jefe</h2>
+					@if (resumenJefe(); as v) {
+					<p class="equipo-sub">
+						@if (v.ind_resumen_activo) { Automático: {{ v.nom_dias.join(', ') }} a las {{ v.ref_hora }}@if (!v.ind_programador_habilitado) { (el programador está apagado en este ambiente)}. }
+						@else { El envío automático está apagado (parámetro resumen_activo). }
+						@if (v.ref_ultimo) { Último: {{ v.ref_ultimo }}. }
+					</p>
+					}
+				</div>
+				<div class="resumen-jefe-botones">
+					<button type="button" class="btn btn-outline-secondary" (click)="abrirConfiguracion()" [disabled]="!resumenJefe() || configurando()">Configurar</button>
+					<button type="button" class="btn btn-primary" (click)="confirmarResumen()" [disabled]="!puedeEnviarResumen()">Enviar ahora</button>
+				</div>
+			</div>
+			@if (configurando()) {
+			<form class="resumen-jefe-config" aria-labelledby="titulo-config-resumen" (submit)="$event.preventDefault(); guardarConfiguracion()">
+				<h3 id="titulo-config-resumen">Envío automático del resumen</h3>
+				<div class="form-check">
+					<input class="form-check-input" type="checkbox" id="cfg-activo" [checked]="cfgActivo()" (change)="cfgActivo.set($any($event.target).checked)" />
+					<label class="form-check-label" for="cfg-activo">Enviarlo automáticamente</label>
+				</div>
+				<fieldset class="resumen-jefe-dias">
+					<legend>Días</legend>
+					@for (d of DIAS_SEMANA; track $index) {
+					<label class="dia"><input type="checkbox" [checked]="cfgDias().includes($index)" (change)="alternarDia($index, $any($event.target).checked)" /> {{ d }}</label>
+					}
+					@if (!cfgDias().length) { <p class="resumen-jefe-error" role="alert">Elige al menos un día.</p> }
+				</fieldset>
+				<label class="resumen-jefe-campo">Hora
+					<input class="form-control" type="time" [value]="cfgHora()" (input)="cfgHora.set($any($event.target).value)" />
+				</label>
+				<label class="resumen-jefe-campo resumen-jefe-campo-ancho">Para (correos separados por coma)
+					<input class="form-control" type="text" maxlength="1000" placeholder="Vacío: el primer jefe con correo" [value]="cfgPara()" (input)="cfgPara.set($any($event.target).value)" />
+				</label>
+				<div class="resumen-jefe-botones">
+					<button type="button" class="btn btn-outline-secondary" (click)="configurando.set(false)">Cancelar</button>
+					<button type="submit" class="btn btn-primary" [disabled]="!configuracionValida() || guardandoConfiguracion()">Guardar</button>
+				</div>
+			</form>
+			}
+			@if (avisoResumen(); as m) { <div class="alert alert-success" role="status">{{ m }}</div> }
+			@if (resumenJefe(); as v) {
+			<p class="resumen-jefe-para"><strong>Para:</strong> @if (v.ref_para.length) { {{ v.ref_para.join(', ') }} } @else { <span class="tenue">nadie</span> }
+				· <strong>Asunto:</strong> {{ v.des_asunto }}</p>
+			@if (v.avisos.length) {
+			<ul class="resumen-jefe-avisos" aria-label="Lo que impediría enviarlo">
+				@for (a of v.avisos; track a) { <li>{{ a }}</li> }
+			</ul>
+			}
+			<iframe class="resumen-jefe-marco" sandbox="" title="Vista previa del resumen al jefe" [srcdoc]="htmlResumen()"></iframe>
+			}
+		</div>
+	</section>
+
+	<app-copia-jefe />
+
+	<app-sincronizacion-tfs />
+	}
+
+	<aside class="card opinion" aria-labelledby="titulo-opinion">
+		<div class="card-body">
+			<h2 id="titulo-opinion">¿Te sirve esta pantalla?</h2>
+			<div class="opinion-botones" role="radiogroup" aria-label="Tu opinión">
+				<button type="button" class="btn btn-sm" [class.btn-primary]="opinion() === 'util'" [class.btn-outline-secondary]="opinion() !== 'util'" role="radio" [attr.aria-checked]="opinion() === 'util'" (click)="opinion.set('util')">Me sirve</button>
+				<button type="button" class="btn btn-sm" [class.btn-primary]="opinion() === 'mejorar'" [class.btn-outline-secondary]="opinion() !== 'mejorar'" role="radio" [attr.aria-checked]="opinion() === 'mejorar'" (click)="opinion.set('mejorar')">Hay que mejorarla</button>
+				<button type="button" class="btn btn-sm" [class.btn-primary]="opinion() === 'descartar'" [class.btn-outline-secondary]="opinion() !== 'descartar'" role="radio" [attr.aria-checked]="opinion() === 'descartar'" (click)="opinion.set('descartar')">No la uso</button>
+			</div>
+			<label class="opinion-comentario">Comentario (opcional)
+				<textarea class="form-control" rows="2" maxlength="1000" [value]="comentario()" (input)="comentario.set($any($event.target).value)"></textarea>
+			</label>
+			<button type="button" class="btn btn-primary btn-sm" (click)="opinar()" [disabled]="!opinion() || enviandoOpinion()">Enviar opinión</button>
+			@if (avisoOpinion(); as m) { <p class="opinion-aviso" role="status">{{ m }}</p> }
+
+			@if (isJefe) {
+			<h3 class="opinion-lista-titulo">Opiniones del equipo sobre esta pantalla</h3>
+			@if (evaluaciones().length) {
+			<ul class="opinion-lista">
+				@for (v of evaluaciones(); track v.id_evaluacion) {
+				<li><strong>{{ v.des_opinion }}</strong> · {{ v.nom_cuenta }} · {{ v.stp_alta | date: 'dd/MM/yyyy' }}@if (v.des_comentario) { <div>{{ v.des_comentario }}</div> }</li>
+				}
+			</ul>
+			<app-paginador [totalElementos]="totalEvaluaciones()" [pagina]="paginaEvaluaciones()" [filas]="tamanoEvaluaciones" etiqueta="opiniones" (paginaCambiada)="cambiarPaginaEvaluaciones($event)" />
+			} @else {
+			<p class="equipo-mensaje">Todavía nadie opina.</p>
+			}
+			}
+		</div>
+	</aside>
+</section>

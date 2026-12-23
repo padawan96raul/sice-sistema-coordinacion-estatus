@@ -1,0 +1,238 @@
+[
+ {
+  "usuario": "demo.operativo",
+  "ruta": "/mis-proyectos",
+  "status": 200,
+  "final": "/mis-proyectos",
+  "violaciones": [
+   {
+    "id": "color-contrast",
+    "impacto": "serious",
+    "nodos": 1,
+    "ayuda": "Elements must meet minimum color contrast ratio thresholds",
+    "ejemplo": ".marca > span"
+   }
+  ]
+ },
+ {
+  "usuario": "demo.operativo",
+  "ruta": "/configuracion",
+  "status": 200,
+  "final": "/configuracion",
+  "violaciones": [
+   {
+    "id": "color-contrast",
+    "impacto": "serious",
+    "nodos": 1,
+    "ayuda": "Elements must meet minimum color contrast ratio thresholds",
+    "ejemplo": ".marca > span"
+   },
+   {
+    "id": "label",
+    "impacto": "critical",
+    "nodos": 4,
+    "ayuda": "Form elements must have labels",
+    "ejemplo": "input[name=\"nombre\"]"
+   },
+   {
+    "id": "select-name",
+    "impacto": "critical",
+    "nodos": 1,
+    "ayuda": "Select element must have an accessible name",
+    "ejemplo": "select"
+   }
+  ]
+ },
+ {
+  "usuario": "demo.operativo",
+  "ruta": "/proyectos/1/importar",
+  "status": 200,
+  "final": "/proyectos/1/importar",
+  "violaciones": [
+   {
+    "id": "color-contrast",
+    "impacto": "serious",
+    "nodos": 1,
+    "ayuda": "Elements must meet minimum color contrast ratio thresholds",
+    "ejemplo": ".marca > span"
+   }
+  ]
+ },
+ {
+  "usuario": "demo.operativo",
+  "ruta": "/proyectos/1/avance",
+  "status": 200,
+  "final": "/proyectos/1/avance",
+  "violaciones": [
+   {
+    "id": "color-contrast",
+    "impacto": "serious",
+    "nodos": 1,
+    "ayuda": "Elements must meet minimum color contrast ratio thresholds",
+    "ejemplo": ".marca > span"
+   },
+   {
+    "id": "label",
+    "impacto": "critical",
+    "nodos": 30,
+    "ayuda": "Form elements must have labels",
+    "ejemplo": "tr:nth-child(1) > td:nth-child(1) > input[name=\"t_desc\"][list=\"tareas-sugeridas\"][type=\"text\"]"
+   },
+   {
+    "id": "select-name",
+    "impacto": "critical",
+    "nodos": 5,
+    "ayuda": "Select element must have an accessible name",
+    "ejemplo": "tr:nth-child(1) > td:nth-child(2) > .sel-estado[name=\"t_estado\"]"
+   }
+  ]
+ },
+ {
+  "usuario": "demo.operativo",
+  "ruta": "/proyectos/1/vista-previa",
+  "status": 200,
+  "final": "/proyectos/1/vista-previa",
+  "violaciones": [
+   {
+    "id": "color-contrast",
+    "impacto": "serious",
+    "nodos": 1,
+    "ayuda": "Elements must meet minimum color contrast ratio thresholds",
+    "ejemplo": ".marca > span"
+   },
+   {
+    "id": "frame-title",
+    "impacto": "serious",
+    "nodos": 1,
+    "ayuda": "Frames must have an accessible name",
+    "ejemplo": "iframe"
+   }
+  ]
+ },
+ {
+  "usuario": "demo.operativo",
+  "ruta": "/agenda",
+  "status": 200,
+  "final": "/agenda",
+  "violaciones": [
+   {
+    "id": "color-contrast",
+    "impacto": "serious",
+    "nodos": 1,
+    "ayuda": "Elements must meet minimum color contrast ratio thresholds",
+    "ejemplo": ".marca > span"
+   }
+  ]
+ },
+ {
+  "usuario": "demo.operativo",
+  "ruta": "/historial",
+  "status": 200,
+  "final": "/historial",
+  "violaciones": [
+   {
+    "id": "color-contrast",
+    "impacto": "serious",
+    "nodos": 1,
+    "ayuda": "Elements must meet minimum color contrast ratio thresholds",
+    "ejemplo": ".marca > span"
+   }
+  ]
+ },
+ {
+  "usuario": "demo.operativo",
+  "ruta": "/mi-cuenta",
+  "status": 200,
+  "final": "/mi-cuenta",
+  "violaciones": [
+   {
+    "id": "color-contrast",
+    "impacto": "serious",
+    "nodos": 1,
+    "ayuda": "Elements must meet minimum color contrast ratio thresholds",
+    "ejemplo": ".marca > span"
+   },
+   {
+    "id": "label",
+    "impacto": "critical",
+    "nodos": 3,
+    "ayuda": "Form elements must have labels",
+    "ejemplo": "input[name=\"actual\"]"
+   }
+  ]
+ },
+ {
+  "usuario": "demo.jefe",
+  "ruta": "/equipo",
+  "status": 200,
+  "final": "/equipo",
+  "violaciones": [
+   {
+    "id": "color-contrast",
+    "impacto": "serious",
+    "nodos": 1,
+    "ayuda": "Elements must meet minimum color contrast ratio thresholds",
+    "ejemplo": ".marca > span"
+   }
+  ]
+ },
+ {
+  "usuario": "demo.jefe",
+  "ruta": "/equipo/dashboard",
+  "status": 200,
+  "final": "/equipo/dashboard",
+  "violaciones": [
+   {
+    "id": "color-contrast",
+    "impacto": "serious",
+    "nodos": 1,
+    "ayuda": "Elements must meet minimum color contrast ratio thresholds",
+    "ejemplo": ".marca > span"
+   }
+  ]
+ },
+ {
+  "usuario": "demo.jefe",
+  "ruta": "/equipo/correos",
+  "status": 200,
+  "final": "/equipo/correos",
+  "violaciones": [
+   {
+    "id": "color-contrast",
+    "impacto": "serious",
+    "nodos": 1,
+    "ayuda": "Elements must meet minimum color contrast ratio thresholds",
+    "ejemplo": ".marca > span"
+   }
+  ]
+ },
+ {
+  "usuario": "demo.jefe",
+  "ruta": "/cuentas",
+  "status": 200,
+  "final": "/cuentas",
+  "violaciones": [
+   {
+    "id": "color-contrast",
+    "impacto": "serious",
+    "nodos": 1,
+    "ayuda": "Elements must meet minimum color contrast ratio thresholds",
+    "ejemplo": ".marca > span"
+   },
+   {
+    "id": "label",
+    "impacto": "critical",
+    "nodos": 2,
+    "ayuda": "Form elements must have labels",
+    "ejemplo": "input[name=\"nombre\"]"
+   },
+   {
+    "id": "select-name",
+    "impacto": "critical",
+    "nodos": 1,
+    "ayuda": "Select element must have an accessible name",
+    "ejemplo": ".campo:nth-child(2) > select"
+   }
+  ]
+ }
+]

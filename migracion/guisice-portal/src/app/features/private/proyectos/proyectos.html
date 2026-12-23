@@ -1,0 +1,220 @@
+<section class="proyectos" aria-labelledby="titulo-proyectos">
+	<header class="proyectos-cabecera">
+		<div>
+			<h1 id="titulo-proyectos">Proyectos</h1>
+			<p class="proyectos-sub">
+				@if (isJefe) { Los proyectos de pruebas de todo el equipo. } @else { Tus proyectos de pruebas y a quién se envía su correo de estatus. }
+			</p>
+		</div>
+		@if (isOperativo && editando() === null) {
+		<button type="button" class="btn btn-primary" (click)="nuevo()">Nuevo proyecto</button>
+		}
+	</header>
+
+	@if (aviso(); as texto) {
+	<div class="alert alert-success" role="status">{{ texto }}</div>
+	}
+	@if (error(); as mensaje) {
+	<div class="alert alert-danger" role="alert">{{ mensaje }}</div>
+	}
+
+	@if (editando() !== null) {
+	<form class="proyecto-formulario card" [formGroup]="formulario" (ngSubmit)="guardar()" novalidate aria-labelledby="titulo-formulario">
+		<div class="card-body">
+			<h2 id="titulo-formulario">{{ tituloFormulario() }}</h2>
+
+			<div class="row g-3">
+				<div class="col-md-8">
+					<label class="form-label" for="nombre">Nombre del proyecto *</label>
+					<input id="nombre" class="form-control" formControlName="nombre" maxlength="200" [class.is-invalid]="invalido('nombre')" aria-describedby="nombre-error">
+					@if (invalido('nombre')) { <div id="nombre-error" class="invalid-feedback">Escribe el nombre del proyecto.</div> }
+				</div>
+				<fieldset class="col-md-8 dias-envio" aria-describedby="dias-ayuda">
+					<legend class="form-label">Días de envío semanal *</legend>
+					<div class="dias-opciones">
+						@for (d of diasSemana; track d.cve) {
+						<div class="form-check form-check-inline">
+							<input class="form-check-input" type="checkbox" [id]="'dia-' + d.cve" [checked]="diasElegidos().includes(d.cve)"
+								(change)="alternarDia(d.cve, $any($event.target).checked)" [class.is-invalid]="sinDias() && intentoGuardar()">
+							<label class="form-check-label" [for]="'dia-' + d.cve">{{ d.nombre }}</label>
+						</div>
+						}
+					</div>
+					@if (sinDias() && intentoGuardar()) {
+					<p class="text-danger mb-0" role="alert">Elige al menos un día. Si no quieres que salga solo, pausa el proyecto.</p>
+					} @else {
+					<p id="dias-ayuda" class="form-text mb-0">Sale solo cada semana esos días a la hora indicada.</p>
+					}
+				</fieldset>
+				<div class="col-md-4">
+					<label class="form-label" for="horaEnvio">Hora de envío *</label>
+					<input id="horaEnvio" class="form-control" type="time" formControlName="horaEnvio" [class.is-invalid]="invalido('horaEnvio')" aria-describedby="hora-error">
+					@if (invalido('horaEnvio')) { <div id="hora-error" class="invalid-feedback">La hora va como HH:MM, de 00:00 a 23:59.</div> }
+				</div>
+				@if (plantillas().length) {
+				<div class="col-12 plantilla-aplicar">
+					<label class="form-label" for="plantilla">Llenar con plantilla</label>
+					<div class="d-flex gap-2">
+						<select #selPlantilla id="plantilla" class="form-select" aria-describedby="plantilla-ayuda">
+							@for (t of plantillas(); track t.id_plantilla_correo) { <option [value]="t.id_plantilla_correo">{{ t.nom_plantilla }}</option> }
+						</select>
+						<button type="button" class="btn btn-outline-primary text-nowrap" (click)="aplicarPlantilla(selPlantilla.value)">Aplicar</button>
+					</div>
+					<p id="plantilla-ayuda" class="form-text mb-0">Llena asunto, saludo, introducción y cierre. Las plantillas las administra el jefe.</p>
+				</div>
+				}
+				<div class="col-md-6">
+					<label class="form-label" for="asunto">Asunto del correo</label>
+					<input id="asunto" class="form-control" formControlName="asunto" maxlength="300">
+				</div>
+				<div class="col-md-6">
+					<label class="form-label" for="nombreDestinatario">Saludar a</label>
+					<input id="nombreDestinatario" class="form-control" formControlName="nombreDestinatario" maxlength="150" placeholder="Ej. Equipo de Afiliación">
+				</div>
+				<div class="col-md-6">
+					<label class="form-label" for="cveSaludo">Saludo</label>
+					<select id="cveSaludo" class="form-select" formControlName="cveSaludo">
+						@for (s of saludos; track s.cve) { <option [value]="s.cve">{{ s.nombre }}</option> }
+					</select>
+				</div>
+				<div class="col-md-6">
+					<label class="form-label" for="cveAgrupacionCaso">Agrupar casos de prueba</label>
+					<select id="cveAgrupacionCaso" class="form-select" formControlName="cveAgrupacionCaso">
+						@for (a of agrupaciones; track a.cve) { <option [value]="a.cve">{{ a.nombre }}</option> }
+					</select>
+				</div>
+				<div class="col-12">
+					<label class="form-label" for="intro">Introducción</label>
+					<textarea id="intro" class="form-control" rows="2" formControlName="intro" maxlength="4000"></textarea>
+				</div>
+				<div class="col-12">
+					<label class="form-label" for="cierre">Cierre</label>
+					<textarea id="cierre" class="form-control" rows="2" formControlName="cierre" maxlength="2000"></textarea>
+				</div>
+				<div class="col-12">
+					<details class="variables-correo">
+						<summary>Variables que se llenan solas en asunto, introducción y cierre</summary>
+						<ul>
+							@for (v of variables; track v.cve) { <li><code>{{ '{' + v.cve + '}' }}</code> {{ v.ayuda }}</li> }
+						</ul>
+					</details>
+				</div>
+			</div>
+
+			<fieldset class="destinatarios">
+				<legend>Destinatarios *</legend>
+				@if (destinatarios.length === 0 && intentoGuardar()) {
+				<p class="text-danger" role="alert">Agrega al menos un destinatario.</p>
+				}
+				<div formArrayName="destinatarios">
+					@for (d of destinatarios.controls; track d; let i = $index) {
+					<div class="row g-2 align-items-end destinatario" [formGroupName]="i">
+						<div class="col-md-2">
+							<label class="form-label" [for]="'tipo-' + i">Tipo</label>
+							<select class="form-select" [id]="'tipo-' + i" formControlName="tipo">
+								<option value="para">Para</option>
+								<option value="cc">Con copia</option>
+							</select>
+						</div>
+						<div class="col-md-4">
+							<label class="form-label" [for]="'dnombre-' + i">Nombre</label>
+							<input class="form-control" [id]="'dnombre-' + i" formControlName="nombre" maxlength="150">
+						</div>
+						<div class="col-md-4">
+							<label class="form-label" [for]="'correo-' + i">Correo *</label>
+							<input class="form-control" type="email" [id]="'correo-' + i" formControlName="correo" maxlength="254"
+								[class.is-invalid]="d.get('correo')?.invalid && (d.get('correo')?.touched || intentoGuardar())">
+							<div class="invalid-feedback">Escribe un correo válido.</div>
+						</div>
+						<div class="col-md-2">
+							<button type="button" class="btn btn-link text-danger" (click)="quitarDestinatario(i)" [attr.aria-label]="'Quitar destinatario ' + (i + 1)">Quitar</button>
+						</div>
+					</div>
+					}
+				</div>
+				<button type="button" class="btn btn-link" (click)="agregarDestinatario()">+ Agregar destinatario</button>
+			</fieldset>
+
+			<fieldset class="destinatarios equipo-copia">
+				<legend>Equipo en copia</legend>
+				<p class="form-text">Los integrantes marcados reciben el correo en copia, además de los destinatarios.</p>
+				@if (opcionesCopia().length === 0) {
+				<p class="proyectos-mensaje">Nadie más del equipo tiene cuenta con correo en SICE.</p>
+				} @else {
+				<div class="equipo-acciones">
+					<button type="button" class="btn btn-link" (click)="todoElEquipo(true)">Marcar a todo el equipo</button>
+					<button type="button" class="btn btn-link" (click)="todoElEquipo(false)">Quitar a todos</button>
+				</div>
+				<div class="equipo-lista">
+					@for (i of opcionesCopia(); track i.correo; let n = $index) {
+					<div class="form-check">
+						<input class="form-check-input" type="checkbox" [id]="'copia-' + n" [checked]="copiaElegida().includes(i.correo)"
+							(change)="alternarCopia(i.correo, $any($event.target).checked)">
+						<label class="form-check-label" [for]="'copia-' + n">{{ i.nombre || i.correo }} <small class="text-body-secondary">{{ i.correo }}</small></label>
+					</div>
+					}
+				</div>
+				}
+			</fieldset>
+
+			<div class="acciones">
+				<button type="submit" class="btn btn-primary" [disabled]="guardando()">{{ guardando() ? 'Guardando…' : 'Guardar' }}</button>
+				<button type="button" class="btn btn-outline-secondary" (click)="cancelar()" [disabled]="guardando()">Cancelar</button>
+			</div>
+		</div>
+	</form>
+	}
+
+	<div class="proyectos-busqueda">
+		<label class="form-label" for="busqueda">Buscar por nombre</label>
+		<input #caja id="busqueda" class="form-control" type="search" [value]="busqueda()" (keyup.enter)="buscar(caja.value)" (search)="buscar(caja.value)">
+	</div>
+
+	@if (cargando()) {
+	<p class="proyectos-mensaje">Cargando…</p>
+	} @else if (!hayProyectos() && !error()) {
+	<p class="proyectos-mensaje">
+		@if (busqueda()) { No hay proyectos que coincidan con «{{ busqueda() }}». } @else if (isOperativo) { Aún no tienes proyectos. Registra el primero con «Nuevo proyecto». } @else { No hay proyectos registrados. }
+	</p>
+	} @else if (hayProyectos()) {
+	<p class="proyectos-resumen">{{ totalElementos() }} proyecto(s)@if (pausados()) { · {{ pausados() }} en pausa en esta página }</p>
+	<div class="table-responsive">
+		<table class="table table-hover align-middle">
+			<thead>
+				<tr>
+					<th scope="col">Proyecto</th>
+					@if (isJefe) { <th scope="col">Responsable</th> }
+					<th scope="col">Envío semanal</th>
+					<th scope="col">Destinatarios</th>
+					<th scope="col">Estado</th>
+					<th scope="col"><span class="visually-hidden">Acciones</span></th>
+				</tr>
+			</thead>
+			<tbody>
+				@for (p of proyectos(); track p.idProyecto) {
+				<tr>
+					<td>{{ p.nombre }}</td>
+					@if (isJefe) { <td>{{ p.nombreCuenta }}</td> }
+					<td>{{ diasLegibles(p.diasEnvio) }} · {{ p.horaEnvio }}</td>
+					<td>{{ p.numDestinatarios }}</td>
+					<td>
+						@if (p.isPausado) { <span class="estado estado-pausado">En pausa</span> } @else { <span class="estado estado-activo">Activo</span> }
+					</td>
+					<td class="text-end acciones-fila">
+						<a class="btn btn-link" [routerLink]="rutaTfs(p.idProyecto)" [attr.aria-label]="'Datos de TFS de ' + p.nombre">TFS</a>
+						<a class="btn btn-link" [routerLink]="rutaAvance(p.idProyecto)" [attr.aria-label]="'Avance de ' + p.nombre">Avance</a>
+						<a class="btn btn-link" [routerLink]="rutaCorreo(p.idProyecto)" [attr.aria-label]="'Correo de estatus de ' + p.nombre">Correo</a>
+						@if (isOperativo) {
+						<button type="button" class="btn btn-link" (click)="editar(p)">Editar</button>
+						<button type="button" class="btn btn-link" (click)="cambiarPausa(p)">{{ p.isPausado ? 'Reanudar' : 'Pausar' }}</button>
+						<button type="button" class="btn btn-link text-danger" (click)="confirmarBaja(p)">Dar de baja</button>
+						}
+					</td>
+				</tr>
+				}
+			</tbody>
+		</table>
+	</div>
+	<app-paginador [totalElementos]="totalElementos()" [pagina]="pagina()" [filas]="tamanoPagina" etiqueta="proyectos" (paginaCambiada)="cambiarPagina($event)" />
+	}
+</section>

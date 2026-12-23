@@ -1,0 +1,302 @@
+{% from "_enlaces.html" import bloque_enlaces, script_enlaces %}
+{% extends "base.html" %}
+{% block titulo %}{{ 'Editar' if pid else 'Nuevo' }} proyecto{% endblock %}
+
+{% block contenido %}
+{% set dias_sel = lista_dias(p.dias_envio) %}
+{% if pid %}{% include "_tabs_proyecto.html" %}
+<p class="sub">Datos que casi no cambian: destinatarios, programación del envío, TFS y textos fijos del correo. El avance de cada semana se captura en <a href="{{ url_for('proyecto_avance', pid=pid) }}">Estatus</a>.</p>
+{% else %}<a class="volver" href="{{ url_for('mis_proyectos') }}">← Mis proyectos</a>
+<h1>Nuevo proyecto</h1>
+<p class="sub">Captura los datos una vez. Después solo actualizas el estatus de cada semana.</p>{% endif %}
+
+<form method="post" id="form-proyecto">
+<datalist id="tareas-sugeridas">{% for s in sugeridas %}<option value="{{ s }}">{% endfor %}</datalist>
+<datalist id="estados">{% for e in ESTADOS %}<option value="{{ e }}">{% endfor %}</datalist>
+<div class="ajustes-col">
+<div>
+<div class="tarjeta">
+  <h2><span class="seccion-num">1</span>Datos del proyecto</h2><br>
+  <div class="fila">
+    <div class="campo"><label>Nombre del proyecto</label>
+      <input aria-label="Nombre del proyecto" type="text" name="nombre" required value="{{ p.nombre or '' }}" placeholder="Ej. MOCE - SIMF"></div>
+<input type="hidden" name="usuario_id" value="{{ p.usuario_id or usuarios[0].id }}">
+  </div>
+  {% set hd = leer_horario(p.horario) %}{% if hd and (hd[0] not in HORAS_DAILY or hd[1] not in HORAS_DAILY) %}{% set hd = none %}{% endif %}{% set dd = lista_dias(p.dias_daily if p.dias_daily is not none else '0,1,2,3,4') %}
+  <div class="campo daily" id="daily">
+    <label>Horario de dailys</label>
+    <div class="daily-fila">
+      <select id="daily-ini" aria-label="Inicio de la daily">
+        {% for h in HORAS_DAILY %}<option value="{{ h }}" {{ 'selected' if hd and hd[0] == h }}>{{ hora_12(h) }}</option>{% endfor %}
+      </select>
+      <span class="muted">a</span>
+      <select id="daily-fin" aria-label="Fin de la daily">
+        {% for h in HORAS_DAILY %}<option value="{{ h }}" {{ 'selected' if hd and hd[1] == h }}>{{ hora_12(h) }}</option>{% endfor %}
+      </select>
+      <span class="daily-dur muted" id="daily-dur"></span>
+      <button type="button" class="btn sec peq" id="btn-teams" title="Lee tu calendario de Outlook (ahí están las reuniones de Teams) sin modificar nada">📅 Buscar en Teams / Outlook</button>
+    </div>
+    <input type="hidden" name="dias_daily_presente" value="1">
+    <div class="dias dias-chicos">
+      {% for d in DIAS[:5] %}<label><input type="checkbox" name="dias_daily" value="{{ loop.index0 }}" {{ 'checked' if loop.index0 in dd }}>{{ d[:2] if d != 'Miércoles' else 'Mi' }}</label>{% endfor %}
+    </div>
+    <input type="text" name="horario" id="horario" value="{{ p.horario or '' }}" placeholder="10:00 AM - 10:30 AM"
+           {{ '' if p.horario and not hd else 'hidden' }}>
+    <small class="ayuda">En el correo se escribe: <b id="daily-vista"></b>. Usa <code>{horario}</code> y <code>{dias_daily}</code> en las actividades.
+      <a href="#" id="daily-libre">{{ 'Usar la lista' if p.horario and not hd else 'Escribir a mano' }}</a></small>
+    <div class="teams-res" id="teams-res" hidden></div>
+  </div>
+</div>
+
+<div class="tarjeta">
+  <h2><span class="seccion-num">2</span>Equipo y destinatarios</h2><br>
+  <input type="hidden" name="equipo_presente" value="1">
+  {% set lider_sel = (equipo_form.lider or '')|lower %}{% set ints_sel = equipo_form.integrantes|map('lower')|list %}
+  <div class="equipo-proy" id="equipo-proy">
+    <div class="campo"><label>Líder del proyecto <span class="muted">(envía el correo)</span></label>
+      <select name="lider" id="sel-lider">
+        {% for a in agenda %}<option value="{{ a.correo }}" {{ 'selected' if a.correo|lower == lider_sel }}>{{ a.nombre }} — {{ a.correo }}{{ ' (yo)' if a.correo|lower == mi_correo }}</option>{% endfor %}
+        {% if lider_sel and lider_sel not in agenda|map(attribute='correo')|map('lower')|list %}<option value="{{ lider_sel }}" selected>{{ lider_sel }}</option>{% endif %}
+      </select>
+      <small class="ayuda" id="aviso-lider" {{ 'hidden' if not mi_correo or lider_sel == mi_correo }}>El correo se envía desde el Outlook de este equipo con la cuenta del líder si está configurada; si no, sale con tu cuenta predeterminada. Tú quedas como integrante.</small>
+    </div>
+    <div class="campo"><label>Integrantes del equipo <span class="muted">(reciben el correo en copia)</span></label>
+      <input type="search" id="buscar-agenda" placeholder="Buscar en la agenda…" aria-label="Buscar integrante">
+      <div class="chips-agenda" id="chips-agenda">
+        {% for a in agenda %}<label class="chip-ag" data-texto="{{ (a.nombre ~ ' ' ~ a.correo)|lower }}" data-correo="{{ a.correo|lower }}"><input type="checkbox" name="integrante" value="{{ a.correo }}" {{ 'checked' if a.correo|lower in ints_sel }}><span><b>{{ a.nombre }}</b><small>{{ a.correo }}</small></span></label>{% endfor %}
+      </div>
+      <details class="agregar-ag"><summary>+ Agregar a la agenda</summary>
+        <div class="fila-ag"><input type="text" id="ag-nombre" placeholder="Nombre"><input type="email" id="ag-correo" placeholder="correo@ejemplo.mx">
+          <button type="button" class="btn sec peq" id="ag-agregar">Agregar</button></div>
+        <small class="ayuda" id="ag-msg">Queda guardado en la agenda para tus otros proyectos.</small>
+      </details>
+    </div>
+  </div>
+  <hr class="sep-suave">
+  <div class="fila">
+    <div class="campo"><label>Nombre del destinatario (para el saludo)</label>
+      <input aria-label="Nombre del destinatario (para el saludo)" type="text" name="destinatario_nombre" value="{{ p.destinatario_nombre or '' }}" placeholder="Ej. Daniela"></div>
+    <div class="campo"><label>Para</label>
+      <input aria-label="Para" type="text" name="para" required value="{{ p.para or '' }}" placeholder="correo1@inst.mx, correo2@inst.mx"></div>
+    <div class="campo"><label>CC <span class="muted">(opcional)</span></label>
+      <input type="text" name="cc" value="{{ p.cc or '' }}"></div>
+  </div>
+  <div class="campo"><label>Asunto</label>
+    <input aria-label="Asunto" type="text" name="asunto" value="{{ p.asunto or '' }}"></div>
+</div>
+
+<div class="tarjeta">
+  <h2><span class="seccion-num">3</span>Envío automático</h2><br>
+  <div class="campo"><label>Días de envío</label>
+    <div class="dias">
+      {% for d in DIAS %}<label><input type="checkbox" name="dias_envio" value="{{ loop.index0 }}" {{ 'checked' if loop.index0 in dias_sel }}>{{ d }}</label>{% endfor %}
+    </div></div>
+  <div class="fila">
+    <div class="campo"><label>Hora de envío</label>
+      <input aria-label="Hora de envío" type="time" name="hora_envio" value="{{ p.hora_envio or '18:00' }}"></div>
+    <div class="campo"><label>Saludo</label>
+      <select aria-label="Saludo" name="saludo">
+        {% for s in SALUDOS %}<option value="{{ s }}" {{ 'selected' if s == (p.saludo or 'auto') }}>{{ 'Automático según la hora' if s=='auto' else s }}</option>{% endfor %}
+      </select></div>
+  </div>
+  <label style="font-weight:500"><input type="checkbox" name="activo" value="1" {{ 'checked' if p.activo }}> Envío automático activo</label>
+  <label style="font-weight:500;margin-top:8px"><input type="checkbox" name="limpiar_concluidas" value="1" {{ 'checked' if p.limpiar_concluidas }}>
+    Después de cada envío real, quitar las tareas <i>Concluidas</i> que no sean recurrentes (la siguiente semana empieza limpia)</label>
+</div>
+
+<div class="tarjeta" id="tfs">
+  <h2><span class="seccion-num">4</span>TFS</h2>
+  {% if p.tfs_ultima_sync or p.tfs_error %}<p class="ayuda" style="margin:4px 0 14px">{% if p.tfs_ultima_sync %}Última carga de datos: <b>{{ p.tfs_ultima_sync|fecha }}</b>{% endif %}{% if p.tfs_error %} · <span style="color:var(--error)">Último error: {{ p.tfs_error }}</span>{% endif %}</p>{% endif %}
+  <div class="campo"><label>Enlace del proyecto en TFS</label>
+    <div class="campo-enlace">
+      <input type="text" inputmode="url" name="tfs_enlace" id="tfs_enlace" value="{{ p.tfs_enlace or '' }}" placeholder="http://tfs.ejemplo.mx:8080/tfs/PM/SIREP">
+      <a class="btn sec" id="abrir-tfs" href="{{ p.tfs_enlace or '#' }}" target="_blank" rel="noopener">Abrir en TFS ↗</a>
+    </div>
+    <div class="ayuda">Dirección del proyecto o del dashboard en TFS. Aparece como botón «Abrir en TFS» en el dashboard para entrar directo.</div></div>
+  <div class="campo"><label>Dashboards de TFS para anexar al correo</label>
+    <textarea aria-label="Dashboards de TFS para anexar al correo" name="tfs_dashboards" rows="3" placeholder="Sprint actual | http://tfs.ejemplo.mx:8080/tfs/PM/AT/_dashboards?activeDashboardId=…">{{ p.tfs_dashboards or '' }}</textarea>
+    <div class="ayuda">Uno por línea: <code>Título | URL</code> (o solo la URL). El sistema abre cada dashboard con tu usuario de Windows, toma una imagen y la anexa al correo.</div></div>
+  <div class="campo"><label>Consulta de hallazgos en TFS <span class="muted">(opcional)</span></label>
+    <input type="text" name="tfs_consulta_url" value="{{ p.tfs_consulta_url or '' }}" placeholder="http://tfs.ejemplo.mx:8080/tfs/PM/SIREP/_queries/query/xxxxxxxx-…">
+    <div class="ayuda">Abre la consulta guardada en TFS y copia la dirección. Con ella se llenan los hallazgos del dashboard y del anexo.</div></div>
+  <div class="campo"><label>Sprint o ciclo actual <span class="muted">(opcional)</span></label>
+    <input type="text" name="sprint_actual" value="{{ p.sprint_actual or '' }}" placeholder="Ej. Sprint 2 · Ciclo 1 de pruebas" style="max-width:340px">
+    <div class="ayuda">Así se agrupa el avance en la vista del jefe de área. Si lo dejas vacío se toma la iteración de TFS o el título del avance de ejecución.</div></div>
+  <label style="font-weight:500"><input type="checkbox" name="tfs_sync_antes" value="1" {{ 'checked' if p.tfs_sync_antes }}> Actualizar desde TFS (dashboards, consulta y carpeta) justo antes de cada envío</label>
+  <label style="font-weight:500;margin-top:8px"><input type="checkbox" name="incluir_hallazgos" value="1" {{ 'checked' if p.incluir_hallazgos }}> Incluir la sección “Hallazgos registrados en TFS” en el correo</label>
+
+  <details class="avanzado" style="margin-top:14px">
+    <summary>Opciones avanzadas: importar desde una carpeta de tu equipo</summary>
+    <div style="margin-top:12px">
+  <div class="campo"><label>Carpeta de importación automática <span class="muted">(opcional, carpeta de tu equipo)</span></label>
+    <input type="text" name="import_carpeta" value="{{ p.import_carpeta or '' }}" placeholder="C:\Users\tu.usuario\Downloads\TFS">
+    <div class="ayuda">Guarda ahí los exportes de TFS; el sistema toma el archivo más reciente de cada tipo cuando cambia y antes de cada envío.</div></div>
+  <div class="fila">
+    <div class="campo"><label>Nombres de archivo de HU</label><input aria-label="Nombres de archivo de HU" type="text" name="import_pat_hu" value="{{ p.import_pat_hu or patrones.hu }}"></div>
+    <div class="campo"><label>Nombres de archivo de hallazgos</label><input aria-label="Nombres de archivo de hallazgos" type="text" name="import_pat_hallazgo" value="{{ p.import_pat_hallazgo or patrones.hallazgo }}"></div>
+    <div class="campo"><label>Nombres de archivo de tareas</label><input aria-label="Nombres de archivo de tareas" type="text" name="import_pat_tarea" value="{{ p.import_pat_tarea or patrones.tarea }}"></div>
+    <div class="campo"><label>Nombres de archivo de casos</label><input aria-label="Nombres de archivo de casos" type="text" name="import_pat_caso" value="{{ p.import_pat_caso or patrones.caso }}"></div>
+  </div>
+  <div class="fila">
+    <div class="campo"><label>Agrupar casos de prueba por</label>
+      <select aria-label="Agrupar casos de prueba por" name="tfs_casos_agrupar">{% for k, v in agrupaciones.items() %}<option value="{{ k }}" {{ 'selected' if k == (p.tfs_casos_agrupar or 'area') }}>{{ v }}{{ ' / columna Módulo' if k == 'area' }}</option>{% endfor %}</select></div>
+    <div class="campo"><label>Estados de caso que cuentan como “diseñado”</label>
+      <input aria-label="Estados de caso que cuentan como “diseñado”" type="text" name="tfs_estados_disenado" value="{{ p.tfs_estados_disenado or '' }}"></div>
+    <div class="campo"><label>Proyecto de TFS <span class="muted">(para los enlaces)</span></label>
+      <input type="text" name="tfs_proyecto" value="{{ p.tfs_proyecto or '' }}" placeholder="Ej. SIMF"></div>
+  </div>
+    </div>
+  </details>
+  <div style="margin-top:14px"><button class="btn sec" name="despues" value="sync">Guardar y traer de TFS ahora</button></div>
+</div>
+
+<div class="tarjeta">
+  <h2><span class="seccion-num">5</span>Textos fijos del correo</h2><br>
+  <div class="campo"><label>Texto de introducción</label>
+    <textarea aria-label="Texto de introducción" name="intro" rows="2">{{ p.intro or '' }}</textarea></div>
+
+  <div class="campo"><label>Encabezado de la tabla de casos de prueba</label>
+    <input aria-label="Encabezado de la tabla de casos de prueba" type="text" name="titulo_cp" value="{{ p.titulo_cp or '' }}"></div>
+  <div class="campo"><label>Cierre</label>
+    <textarea aria-label="Cierre" name="cierre" rows="3">{{ p.cierre or '' }}</textarea></div>
+</div>
+</div>
+
+</div>
+
+<div class="barra-guardar acciones">
+  <button class="btn" name="despues" value="panel">Guardar</button>
+  {% if not pid %}<button class="btn sec" name="despues" value="estatus">Guardar y capturar el estatus →</button>{% else %}<button class="btn sec" name="despues" value="vista">Guardar y ver el correo</button>{% endif %}
+  <a class="btn sec" href="{{ url_for('mis_proyectos') }}">Cancelar</a>
+  {% if pid %}
+  <span style="flex:1"></span>
+  <button class="btn sec" formaction="{{ url_for('proyecto_duplicar', pid=pid) }}" formnovalidate>Duplicar</button>
+  <button class="btn peligro" formaction="{{ url_for('proyecto_eliminar', pid=pid) }}" formnovalidate
+          onclick="return confirm('¿Eliminar este proyecto?')">Eliminar proyecto</button>
+  {% endif %}
+</div>
+</form>
+{% endblock %}
+
+{% block pie %}
+<script>
+(function(){ const i=document.getElementById('tfs_enlace'), a=document.getElementById('abrir-tfs'); if(!i) return;
+  const upd=()=>{ let v=i.value.trim(); if(v && !/^https?:\/\//i.test(v)) v='http://'+v; a.href=v||'#'; a.classList.toggle('deshabilitado', !v); };
+  i.addEventListener('input', upd); upd(); a.addEventListener('click', e=>{ if(a.getAttribute('href')==='#') e.preventDefault(); }); })();
+
+// ---- Horario de dailys (lista + búsqueda en el calendario de Outlook/Teams) ----
+(() => {
+  const $ = s => document.querySelector(s);
+  const ini = $('#daily-ini'), fin = $('#daily-fin'), txt = $('#horario');
+  if (!ini) return;
+  const h12 = v => { let [h, m] = v.split(':').map(Number); return `${(h % 12) || 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`; };
+  const DIAS = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes'];
+  const diasTxt = () => {
+    const s = [...document.querySelectorAll('[name=dias_daily]:checked')].map(x => +x.value);
+    if (!s.length) return '';
+    const n = s.map(i => DIAS[i]);
+    if (s.length > 2 && s[s.length - 1] - s[0] === s.length - 1) return `De ${n[0]} a ${n[n.length - 1]}`;
+    if (s.length === 1) return `Los ${n[0]}`;
+    const t = n.slice(0, -1).join(', ') + ' y ' + n[n.length - 1];
+    return t[0].toUpperCase() + t.slice(1);
+  };
+  const manual = () => !txt.hidden;
+  if (!manual() && !txt.value) { ini.value = '10:00'; fin.value = '10:30'; }
+  function pintar(desdeIni) {
+    if (!manual()) {
+      if (fin.value <= ini.value || desdeIni) {
+        const i = [...fin.options].findIndex(o => o.value === ini.value);
+        if (fin.value <= ini.value) fin.selectedIndex = Math.min(i + 2, fin.options.length - 1);
+      }
+      txt.value = `${h12(ini.value)} - ${h12(fin.value)}`;
+      const [a, b] = [ini.value, fin.value].map(v => v.split(':').reduce((h, m) => h * 60 + +m));
+      $('#daily-dur').textContent = `(${b - a} min)`;
+    }
+    $('#daily-vista').textContent = [diasTxt(), txt.value ? 'Horario de ' + txt.value : ''].filter(Boolean).join(' · ') || '—';
+  }
+  ini.addEventListener('change', () => pintar(true));
+  fin.addEventListener('change', () => pintar(false));
+  txt.addEventListener('input', () => pintar(false));
+  document.querySelectorAll('[name=dias_daily]').forEach(x => x.addEventListener('change', () => pintar(false)));
+  $('#daily-libre').addEventListener('click', e => {
+    e.preventDefault();
+    txt.hidden = !txt.hidden; ini.disabled = fin.disabled = !txt.hidden;
+    e.target.textContent = txt.hidden ? 'Escribir a mano' : 'Usar la lista';
+    if (!txt.hidden) txt.focus();
+    pintar(false);
+  });
+  ini.disabled = fin.disabled = manual();
+  pintar(false);
+
+  const res = $('#teams-res'), btn = $('#btn-teams');
+  const esc = t => String(t ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+  btn.addEventListener('click', async () => {
+    const nombre = (document.querySelector('[name=nombre]') || {}).value || '';
+    btn.disabled = true; res.hidden = false;
+    res.innerHTML = '<p class="muted">Leyendo tu calendario de Outlook (próximos 14 días)… puede tardar unos segundos.</p>';
+    try {
+      const r = await (await fetch('{{ url_for("outlook_dailys") }}?proyecto=' + encodeURIComponent(nombre))).json();
+      if (!r.ok) { res.innerHTML = `<p class="alerta-linea error">No se pudo leer el calendario: ${esc(r.error)}</p>`; return; }
+      if (!r.reuniones.length) { res.innerHTML = '<p class="muted">No encontré reuniones en los próximos 14 días.</p>'; return; }
+      res.innerHTML = `<p class="muted">Elige la reunión de la daily${r.demo ? ' (datos de ejemplo del demo)' : ''}:</p>` +
+        r.reuniones.map((x, i) => `<button type="button" class="reunion${x.sugerida ? ' sugerida' : ''}" data-i="${i}">
+          <div><b>${esc(x.asunto || '(sin asunto)')}</b>${x.sugerida ? ' <span class="chip-ok">Sugerida</span>' : ''}</div>
+          <span>${esc(x.horario)} · ${esc(x.dias_texto || '')}${x.teams ? ' · Teams' : ''}${x.recurrente ? ' · se repite' : ''}</span></button>`).join('') +
+        '<button type="button" class="btn sec peq" id="teams-cerrar">Cerrar</button>';
+      res.querySelectorAll('.reunion').forEach(b => b.addEventListener('click', () => {
+        const x = r.reuniones[+b.dataset.i];
+        const okIni = [...ini.options].some(o => o.value === x.inicio), okFin = [...fin.options].some(o => o.value === x.fin);
+        if (okIni && okFin) { txt.hidden = true; ini.disabled = fin.disabled = false; ini.value = x.inicio; fin.value = x.fin; $('#daily-libre').textContent = 'Escribir a mano'; }
+        else { txt.hidden = false; ini.disabled = fin.disabled = true; txt.value = x.horario; $('#daily-libre').textContent = 'Usar la lista'; }
+        if (x.dias && x.dias.length) document.querySelectorAll('[name=dias_daily]').forEach(c => c.checked = x.dias.includes(+c.value));
+        pintar(false); res.hidden = true;
+      }));
+      $('#teams-cerrar').addEventListener('click', () => res.hidden = true);
+    } catch (e) { res.innerHTML = `<p class="alerta-linea error">No se pudo consultar: ${esc(e.message)}</p>`; }
+    finally { btn.disabled = false; }
+  });
+})();
+
+// ---- Equipo del proyecto: líder e integrantes (agenda) ----
+(() => {
+  const q = s => document.querySelector(s);
+  const lider = q('#sel-lider'); if (!lider) return;
+  const mio = {{ (mi_correo or '')|tojson }};
+  function marcarLider() {
+    document.querySelectorAll('.chip-ag').forEach(ch => {
+      const es = ch.dataset.correo === lider.value.toLowerCase();
+      ch.classList.toggle('es-lider', es);
+      const cb = ch.querySelector('input'); cb.disabled = es; if (es) cb.checked = false;
+    });
+    const av = q('#aviso-lider'); if (av) av.hidden = !mio || lider.value.toLowerCase() === mio;
+  }
+  lider.addEventListener('change', marcarLider); marcarLider();
+  q('#buscar-agenda').addEventListener('input', e => {
+    const t = e.target.value.trim().toLowerCase();
+    document.querySelectorAll('.chip-ag').forEach(ch => ch.hidden = t && !ch.dataset.texto.includes(t));
+  });
+  q('#ag-agregar').addEventListener('click', async () => {
+    const nombre = q('#ag-nombre').value.trim(), correo = q('#ag-correo').value.trim(), msg = q('#ag-msg');
+    if (!nombre || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(correo)) { msg.textContent = 'Escribe el nombre y un correo válido.'; return; }
+    const r = await (await fetch('{{ url_for("agenda_agregar") }}', {method: 'POST', headers: {'Content-Type': 'application/json'},
+                                                                   body: JSON.stringify({nombre, correo})})).json();
+    if (!r.ok) { msg.textContent = r.error; return; }
+    const c = r.contacto.correo.toLowerCase();
+    let ch = document.querySelector(`.chip-ag[data-correo="${CSS.escape(c)}"]`);
+    if (!ch) {
+      ch = document.createElement('label'); ch.className = 'chip-ag'; ch.dataset.correo = c;
+      ch.dataset.texto = (r.contacto.nombre + ' ' + c).toLowerCase();
+      ch.innerHTML = '<input type="checkbox" name="integrante"><span><b></b><small></small></span>';
+      ch.querySelector('input').value = r.contacto.correo; ch.querySelector('b').textContent = r.contacto.nombre;
+      ch.querySelector('small').textContent = r.contacto.correo; q('#chips-agenda').appendChild(ch);
+      const op = document.createElement('option'); op.value = r.contacto.correo;
+      op.textContent = `${r.contacto.nombre} — ${r.contacto.correo}`; lider.appendChild(op);
+    }
+    ch.querySelector('input').checked = true; ch.hidden = false;
+    q('#ag-nombre').value = q('#ag-correo').value = ''; msg.textContent = `${r.contacto.nombre} quedó en la agenda y en el equipo.`;
+    marcarLider();
+  });
+})();
+</script>
+{{ super() }}
+{% endblock %}

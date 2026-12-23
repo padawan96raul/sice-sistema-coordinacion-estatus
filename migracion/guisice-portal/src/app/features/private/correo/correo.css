@@ -1,0 +1,138 @@
+.correo {
+	padding: 24px;
+}
+
+.correo-regresar {
+	display: inline-block;
+	margin-bottom: 8px;
+}
+
+.correo-cabecera {
+	display: flex;
+	justify-content: space-between;
+	align-items: flex-start;
+	flex-wrap: wrap;
+	gap: 16px;
+	margin-bottom: 8px;
+}
+
+.correo-cabecera h1 {
+	font-size: 1.75rem;
+	font-weight: 700;
+	color: var(--color-guinda, #611232);
+	margin: 0;
+}
+
+.correo h2 {
+	font-size: 1.25rem;
+	margin: 0;
+}
+
+.correo-sub,
+.correo-mensaje,
+.correo-nota {
+	color: #545454;
+	margin: 4px 0 12px;
+}
+
+.acciones {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 12px;
+}
+
+.correo-avisos-titulo {
+	font-weight: 600;
+	margin: 0 0 4px;
+}
+
+.correo-avisos {
+	margin: 0;
+	padding-left: 20px;
+}
+
+.correo-encabezado {
+	margin-bottom: 24px;
+}
+
+.correo-datos {
+	display: grid;
+	grid-template-columns: max-content 1fr;
+	gap: 4px 16px;
+	margin: 0;
+}
+
+.correo-datos dt {
+	font-weight: 600;
+}
+
+.correo-datos dd {
+	margin: 0;
+	word-break: break-word;
+}
+
+.correo-vista-cabecera {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	margin-bottom: 8px;
+}
+
+/* El correo es de ancho fijo como en Outlook; el marco lo deja ver completo sin mezclarlo con los estilos del portal. */
+.correo-marco {
+	display: block;
+	width: 100%;
+	height: 640px;
+	border: 1px solid #d6d6d6;
+	border-radius: 4px;
+	background: #fff;
+}
+
+.correo-texto {
+	white-space: pre-wrap;
+	max-height: 640px;
+	overflow: auto;
+	padding: 16px;
+	border: 1px solid #d6d6d6;
+	border-radius: 4px;
+	background: #fafafa;
+	font-size: 0.875rem;
+}
+
+.correo-historial-titulo {
+	margin-top: 32px !important;
+	margin-bottom: 12px !important;
+}
+
+.correo-destinatarios {
+	max-width: 360px;
+	word-break: break-word;
+}
+
+.correo-detalle {
+	font-size: 0.875rem;
+	color: #545454;
+}
+
+.estado {
+	display: inline-block;
+	padding: 2px 10px;
+	border-radius: 12px;
+	font-size: 0.875rem;
+	font-weight: 600;
+}
+
+.estado-enviado {
+	background: #e3f1ea;
+	color: #1e5b3f;
+}
+
+.estado-borrador {
+	background: #eef0f3;
+	color: #3d4651;
+}
+
+.estado-error {
+	background: #fbe4e4;
+	color: #8a1c1c;
+}

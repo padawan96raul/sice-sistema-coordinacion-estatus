@@ -1,0 +1,84 @@
+.cuentas {
+	padding: 24px;
+}
+
+.cuentas-cabecera {
+	display: flex;
+	justify-content: space-between;
+	align-items: flex-start;
+	gap: 16px;
+	margin-bottom: 16px;
+}
+
+.cuentas-cabecera h1 {
+	font-size: 1.75rem;
+	font-weight: 700;
+	color: var(--color-guinda, #611232);
+	margin: 0;
+}
+
+.cuentas-sub,
+.cuentas-resumen,
+.cuentas-mensaje {
+	color: #545454;
+	margin: 4px 0 12px;
+}
+
+.cuentas-busqueda {
+	max-width: 420px;
+	margin: 8px 0 16px;
+}
+
+.cuenta-formulario {
+	margin-bottom: 24px;
+}
+
+.cuenta-formulario h2 {
+	font-size: 1.25rem;
+	margin-bottom: 16px;
+}
+
+
+.acciones {
+	display: flex;
+	gap: 12px;
+	margin-top: 20px;
+}
+
+.acciones-fila .btn {
+	padding: 0 6px;
+}
+
+.estado {
+	display: inline-block;
+	padding: 2px 10px;
+	border-radius: 12px;
+	font-size: 0.85rem;
+	font-weight: 600;
+}
+
+/* Contraste AA sobre fondo claro. */
+.estado-activo {
+	background: #dcf5e9;
+	color: #1e5b3f;
+}
+
+.estado-pendiente {
+	background: #fff3cd;
+	color: #664e00;
+}
+
+.tu-cuenta {
+	margin-left: 6px;
+	color: #545454;
+	font-size: 0.85rem;
+}
+
+.temporal-valor code {
+  font-size: 1.25rem;
+  letter-spacing: 0.08em;
+  color: #161a1d;
+  background: #fff;
+  padding: 0.15rem 0.5rem;
+  border-radius: 0.25rem;
+}

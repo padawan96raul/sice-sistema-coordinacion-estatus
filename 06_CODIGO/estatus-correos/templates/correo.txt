@@ -1,0 +1,40 @@
+{% autoescape false %}{{ saludo }}{% if ctx.destinatario %} {{ ctx.destinatario }}{% endif %},
+
+{{ txt(p.intro) }}
+
+AVANCE DE TAREAS
+{% for t in tareas %}
+- {{ txt(t.descripcion) }} | {{ txt(t.estado) }}
+  {{ txt(t.observaciones).replace('\n', '\n  ') }}
+{% endfor %}
+{% if casos %}
+{{ titulo_cp }} | CP Identificados | CP Diseñados | % Avance
+{% for c in casos %}{{ c.nombre }} | {{ c.identificados }} | {{ c.disenados }} | {{ c.avance }}%
+{% endfor %}TOTAL | {{ total_i }} | {{ total_d }} | {{ total_avance }}%
+{% endif %}
+{% if av.ejecucion.mostrar %}{% if av.titulo %}{{ av.titulo }}
+{% endif %}HU / CU / Módulo | Total CP | % Ejecución | Exitosos | Fallidos | Pendientes | Observaciones
+{% for f in av.ejecucion.filas %}{{ f.nombre }} | {{ f.total }} | {{ f.pct }}% | {{ f.exitosos }} | {{ f.fallidos }} | {{ f.pendientes }} | {{ f.obs }}
+{% endfor %}TOTAL | {{ av.ejecucion.tot.total }} | {{ av.ejecucion.tot.pct }}% | {{ av.ejecucion.tot.exitosos }} | {{ av.ejecucion.tot.fallidos }} | {{ av.ejecucion.tot.pendientes }}
+{% endif %}{% if av.resumen.mostrar %}
+{{ av.resumen.titulo }}
+{% for a in av.resumen.actividades %}{{ loop.index }}. {{ a.nombre }}: {{ fmt_pct(a.avance) }}
+{% endfor %}% Total a reportar: {{ '%.2f'|format(av.resumen.total) }}
+{% endif %}
+{% if anexo %}ANEXO: ESTATUS DEL TFS
+{% if m.hallazgos_total %}{{ m.hallazgos_total }} hallazgos · {{ m.hallazgos_abiertos }} abiertos · {{ m.hallazgos_cerrados }} cerrados ({{ h.pct_cerrados }}%)
+{% if graf %}Asignación:
+{% for f in graf.filas %}  {{ f.estado }}: {% for c in graf.columnas %}{{ c.nombre }} {{ f.valores[loop.index0] }}{{ ', ' if not loop.last }}{% endfor %} (total {{ f.total }})
+{% endfor %}{% endif %}{% for x in m.abiertos[:10] %}  #{{ x.tfs_id }} {{ x.titulo }} | {{ x.estado }} | {{ x.asignado or 'Sin asignar' }}
+{% endfor %}{% endif %}{% for dsh in dashboards %}Se adjunta el dashboard de TFS «{{ dsh.titulo }}»: {{ dsh.url }}
+{% endfor %}{% if img_src %}Se adjunta la imagen de la consulta de TFS.
+{% endif %}
+{% endif %}{% if p.nota %}Nota: {{ txt(p.nota) }}
+{% endif %}
+{% if av.enlaces.mostrar %}{% for l in av.enlaces.lista %}{{ loop.index }}. {{ l.antes }}{% if l.url %} {{ l.url }}{% endif %}{% if l.despues %} {{ l.despues }}{% endif %} **
+{% endfor %}{{ av.enlaces.recordatorio }}
+
+{% endif %}{{ txt(p.cierre) }}
+
+{{ txt(u.firma) }}
+{% endautoescape %}

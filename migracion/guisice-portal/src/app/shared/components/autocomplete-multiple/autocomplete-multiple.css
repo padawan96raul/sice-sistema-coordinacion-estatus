@@ -1,0 +1,107 @@
+:host {
+  display: block;
+}
+
+.auto {
+  position: relative;
+  height: 40px;
+  border: 1px solid var(--color-campo-borde);
+  border-radius: 5px;
+  background: #fff;
+}
+
+.auto.abierto,
+.auto:focus-within {
+  outline: 2px solid var(--color-campo-foco);
+  outline-offset: 1px;
+}
+
+.auto.deshabilitado {
+  background: #eef1f4;
+}
+
+.auto-input {
+  width: 100%;
+  height: 100%;
+  padding: 0 2.25rem 0 0.75rem;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  font-size: 14px;
+  color: var(--color-campo-texto);
+  text-overflow: ellipsis;
+  outline: none;
+}
+
+.auto-input::placeholder {
+  color: var(--color-campo-texto);
+  opacity: 1;
+}
+
+.auto-input:disabled {
+  color: #6b7f8f;
+  cursor: not-allowed;
+}
+
+/* Cerrado, el campo se comporta como un select: todo el recuadro abre la lista */
+.auto-input[readonly] {
+  cursor: pointer;
+}
+
+.auto-flecha {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-campo-texto);
+  cursor: pointer;
+}
+
+.auto-flecha:disabled {
+  cursor: not-allowed;
+}
+
+.auto-panel {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: 40;
+  width: 100%;
+  max-width: none;
+}
+
+.auto-lista {
+  max-height: 260px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.auto-lista li {
+  padding: 9px 15px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #344b5e;
+  cursor: pointer;
+}
+
+.auto-lista li:hover {
+  background: #ecf8f3;
+}
+
+.auto-lista li.auto-vacio {
+  font-weight: 400;
+  color: #81909e;
+  cursor: default;
+}
+
+.auto-lista li.auto-vacio:hover {
+  background: transparent;
+}

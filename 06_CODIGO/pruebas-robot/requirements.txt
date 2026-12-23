@@ -1,0 +1,6 @@
+robotframework>=7.0
+robotframework-browser>=19.0
+# Incluye la parte de Node.js ya compilada: no necesitas instalar Node.js ni correr «rfbrowser init»
+robotframework-browser-batteries>=19.0
+# Opcional, para que el robot lea el estatus semanal desde Excel (.xlsx); sin él usa CSV
+openpyxl>=3.1

@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "reviewedOn": "2026-11-23",
+  "compatibilitySource": "https://angular.dev/reference/versions",
+  "images": {
+    "node": {
+      "22": null,
+      "24": "image-registry.openshift-image-registry.svc:5000/openshift/nodejs:24"
+    },
+    "nginx": "image-registry.openshift-image-registry.svc:5000/openshift/nginx-124:1-29"
+  },
+  "profiles": {
+    "18": {
+      "status": "legacy",
+      "recommendedNode": 22,
+      "minimumNodeByMajor": { "18": "18.19.1", "20": "20.11.1", "22": "22.0.0" }
+    },
+    "21": {
+      "status": "archetype",
+      "recommendedNode": 24,
+      "minimumNodeByMajor": { "20": "20.19.0", "22": "22.12.0", "24": "24.0.0" }
+    }
+  },
+  "notes": "Referencias observadas en código, no verificadas contra el registro. Node 22 requiere completar una imagen aprobada. Nginx se selecciona por política de plataforma, no por versión de Angular. No migrar dependencias Angular cambiando solamente la imagen."
+}

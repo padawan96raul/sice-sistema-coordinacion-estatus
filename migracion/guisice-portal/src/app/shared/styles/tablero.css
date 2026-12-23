@@ -1,0 +1,184 @@
+/* Estilos que comparten las pestañas del tablero (Indicadores, Recetas, Inventario y Entregas). */
+
+/* Cada fila reparte su ancho entre las tarjetas con flexbox y baja de renglón si no caben. */
+.fila {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.insignia {
+  display: inline-block;
+  padding: 4px 7px;
+  border-radius: 10px;
+  background: #e0f8ef;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  color: #21875e;
+}
+
+.nota {
+  margin: 10px 0 0;
+  font-size: 11px;
+  color: #81909e;
+}
+
+/* Tablas */
+.tabla-contenedor {
+  overflow-x: auto;
+}
+
+.tabla {
+  width: 100%;
+  min-width: 650px;
+  border-collapse: collapse;
+  font-size: 14px;
+  color: #383e45;
+}
+
+.tabla th {
+  padding: 11px 10px !important;
+  background: #f5f8fa;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 18px;
+  text-align: left;
+  color: #383e45;
+}
+
+.tabla td {
+  padding: 12px 10px !important;
+  border-top: 1px solid #e6ecf0;
+}
+
+.tabla tbody tr:hover {
+  background: #f5fafb;
+}
+
+.tabla .opaco {
+  color: #81909e;
+}
+
+.tabla .derecha {
+  text-align: right;
+}
+
+.tabla .negrita {
+  font-weight: 700;
+}
+
+.tabla .ordenable {
+  cursor: pointer;
+  user-select: none;
+}
+
+/* Encabezado ordenable: el texto a la izquierda y las flechas arriba/abajo a la derecha; la activa va en verde */
+.tabla .encabezado-orden {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.tabla .orden path {
+  stroke: #98a5b0;
+}
+
+.tabla .orden.asc .arriba,
+.tabla .orden.desc .abajo {
+  stroke: #0b7a4f;
+}
+
+/* Etiquetas de estatus dentro de las tablas */
+.estatus {
+  display: inline-block;
+  padding: 4px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.estatus.sin-existencia {
+  border: 1px solid #d9bce9;
+  background: #f0e5fb;
+  color: #7238a0;
+}
+
+.estatus.critico,
+.estatus.retrasado {
+  background: #ffebe8;
+  color: #be4a4a;
+}
+
+.estatus.riesgo,
+.estatus.en-transito {
+  background: #fff0df;
+  color: #a56a0e;
+}
+
+.estatus.entregado {
+  background: #e0f8ef;
+  color: #21875e;
+}
+
+.tabla .centro {
+  text-align: center;
+}
+
+/* "En tránsito" y similares no se parten en dos renglones */
+.estatus {
+  white-space: nowrap;
+}
+
+/* Encabezado de un grupo de tarjetas dentro de una sección (Almacenes de OOAD, Unidades médicas, Remisiones). */
+.subseccion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 14px;
+  margin: 18px 2px 12px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid #dae2e8;
+}
+
+/* Grupo de tarjetas en dos columnas, como en el mockup (Almacenes de OOAD, Unidades médicas). */
+.fila.dos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* Tres tarjetas en línea (Almacenes de OOAD, Unidades médicas). */
+.fila.tres {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+@media (max-width: 900px) {
+  .fila.tres {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 700px) {
+  .fila.dos {
+    grid-template-columns: 1fr;
+  }
+}
+
+.subseccion-titulo {
+  margin: 0;
+  font-family: inherit;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 22px;
+  color: #383e45;
+}
+
+.subseccion-subtitulo {
+  margin: 0;
+  font-size: 12px;
+  line-height: 16px;
+  color: #838e99;
+}

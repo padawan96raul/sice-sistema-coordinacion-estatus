@@ -1,0 +1,94 @@
+{% from "_enlaces.html" import bloque_enlaces, script_enlaces %}
+{% extends "base.html" %}
+{% block titulo %}Actualización rápida{% endblock %}
+
+{% block contenido %}
+<div class="grupo-cab">
+  <div><h1>Actualización rápida</h1>
+    <p class="sub" style="margin:0">Todos tus proyectos activos en una sola pantalla: marca el estado con un clic, ajusta números y nota, y guarda una vez.</p></div>
+  <form method="get" class="acciones">
+    <select name="usuario_id" onchange="this.form.submit()" style="width:auto">
+      <option value="">Todos los usuarios</option>
+      {% for u in usuarios %}<option value="{{ u.id }}" {{ 'selected' if uid == u.id }}>{{ u.nombre }}</option>{% endfor %}
+    </select>
+  </form>
+</div><br>
+
+<form method="post">
+<input type="hidden" name="usuario_id" value="{{ uid or '' }}">
+<datalist id="tareas-sugeridas">{% for s in sugeridas %}<option value="{{ s }}">{% endfor %}</datalist>
+<div class="dos-col">
+<div>
+{% for b in bloques %}{% set p = b.p %}
+<div class="tarjeta bloque">
+  <h2>{{ p.nombre }}
+    <span class="chip">{{ b.m.avance_cp }}% CP</span>
+    {% if b.m.hallazgos_total %}<span class="chip {{ 'error' if b.m.hallazgos_abiertos else 'ok' }}">{{ b.m.hallazgos_abiertos }} hallazgos abiertos</span>{% endif %}
+    <span class="muted" style="font-size:12px;font-weight:400">Próximo envío: {{ b.proximo|fecha_hora if b.proximo else '—' }}</span>
+  </h2>
+  {% if p.tfs_ultima_sync or p.tfs_error %}<p class="muted" style="font-size:12px;margin:4px 0 0">TFS: {{ p.tfs_error or ('datos cargados ' ~ p.tfs_ultima_sync) }}</p>{% endif %}
+  <br>
+  <table class="rap">
+    <tr><th style="width:30%">Tarea</th><th style="width:34%">Estado</th><th>Observaciones</th></tr>
+    {% for t in b.tareas %}
+    <tr>
+      <td>{% if t.origen == 'tfs' %}{{ t.descripcion }} <span class="tag-origen">TFS #{{ t.tfs_id }}</span>
+          {% else %}<input type="text" name="desc_{{ t.id }}" value="{{ t.descripcion }}" list="tareas-sugeridas">{% if t.recurrente %}<div class="ayuda">↻ recurrente</div>{% endif %}{% endif %}</td>
+      <td><div class="estados-r">
+        {% for e in ['Concluido','En proceso','Pendiente','Bloqueado'] %}
+        <label><input type="radio" name="estado_{{ t.id }}" value="{{ e }}" {{ 'checked' if t.estado == e }}><span>{{ e }}</span></label>
+        {% endfor %}
+        {% if t.estado not in ['Concluido','En proceso','Pendiente','Bloqueado'] and t.estado %}
+        <label><input type="radio" name="estado_{{ t.id }}" value="{{ t.estado }}" checked><span>{{ t.estado }}</span></label>{% endif %}
+      </div></td>
+      <td><textarea name="obs_{{ t.id }}" rows="2">{{ t.observaciones or '' }}</textarea></td>
+    </tr>
+    {% endfor %}
+    <tr><td colspan="3">
+      <input type="hidden" name="nueva_tarea_pid" value="{{ p.id }}">
+      <input type="text" name="nueva_{{ p.id }}" list="tareas-sugeridas" placeholder="+ Nueva tarea (se agrega como “En proceso”)">
+    </td></tr>
+  </table>
+
+  {% if b.casos %}<br>
+  <table class="rap">
+    <tr><th>Módulo / funcionalidad</th><th style="text-align:center">CP identificados</th><th style="text-align:center">CP diseñados</th></tr>
+    {% for c in b.casos %}
+    <tr><td>{{ c.nombre }}{% if c.origen == 'tfs' %} <span class="tag-origen">TFS</span>{% endif %}</td>
+      <td style="text-align:center"><input class="num" type="number" min="0" name="cpi_{{ c.id }}" value="{{ c.identificados }}"></td>
+      <td style="text-align:center"><input class="num" type="number" min="0" name="cpd_{{ c.id }}" value="{{ c.disenados }}"></td></tr>
+    {% endfor %}
+  </table>{% endif %}
+
+  <div class="campo" style="margin-top:12px"><label>Nota</label>
+    <textarea aria-label="Nota" name="nota_{{ p.id }}" rows="2">{{ p.nota or '' }}</textarea></div>
+  {{ bloque_enlaces(enlaces_para_form(p), '_' ~ p.id) }}
+  <div class="acciones">
+    <button class="btn sec peq" name="despues" value="vista_{{ p.id }}">Guardar y ver correo</button>
+    <a class="btn sec peq" href="{{ url_for('proyecto_importar', pid=p.id) }}">Importar datos de TFS</a>
+    <a class="btn sec peq" href="{{ url_for('proyecto_avance', pid=p.id) }}">Avance de ejecución</a>
+    <a class="btn sec peq" href="{{ url_for('proyecto_form', pid=p.id) }}">Edición completa</a>
+  </div>
+</div>
+{% else %}
+<div class="tarjeta"><p class="muted" style="margin:0">No hay proyectos activos.</p></div>
+{% endfor %}
+</div>
+
+<aside class="tarjeta lateral">
+  <h2 style="font-size:15px">Frases rápidas</h2>
+  <p class="ayuda" style="margin-top:4px">Clic en un campo y luego en una frase.</p>
+  <h3>Observaciones</h3><div class="frases">{% for t in frases.observacion %}<button type="button" class="frase" data-texto="{{ t }}" title="{{ t }}">{{ t|replace('\\n',' ↵ ') }}</button>{% endfor %}</div>
+  <h3>Nota</h3><div class="frases">{% for t in frases.nota %}<button type="button" class="frase" data-texto="{{ t }}" title="{{ t }}">{{ t }}</button>{% endfor %}</div>
+  <h3>Datos automáticos</h3>
+  <div class="frases">{% for k in ['avance_cp','cp_disenados','cp_identificados','hallazgos_abiertos','hallazgos_total','semana','fecha'] %}<button type="button" class="frase" data-texto="{{ '{' ~ k ~ '}' }}">{{ '{' ~ k ~ '}' }}</button>{% endfor %}</div>
+</aside>
+</div>
+
+{% if bloques %}
+<div class="barra-guardar acciones"><button class="btn">Guardar todos los cambios</button></div>
+{% endif %}
+</form>
+{% endblock %}
+
+{% block pie %}{{ super() }}{{ script_enlaces() }}{% endblock %}

@@ -1,0 +1,75 @@
+<section class="capturas" aria-labelledby="titulo-capturas">
+	<h2 id="titulo-capturas">Capturas para el correo</h2>
+	<p class="capturas-sub">Van en el anexo del correo de estatus, después de la gráfica de hallazgos: primero la imagen de la consulta y luego los dashboards.</p>
+
+	@if (aviso(); as texto) { <div class="alert alert-success" role="status">{{ texto }}</div> }
+	@if (error(); as texto) { <div class="alert alert-danger" role="alert">{{ texto }}</div> }
+
+	@if (vista(); as v) {
+	<div class="capturas-bloque">
+		<h3>Imagen de la consulta de TFS</h3>
+		@if (v.imagen; as img) {
+		<figure class="capturas-figura">
+			@if (miniaturas()[img.id_archivo]; as src) { <img [src]="src" [alt]="'Imagen de la consulta de TFS: ' + img.nom_original" /> }
+			<figcaption>{{ img.nom_original }}@if (img.stp_alta) { · subida el {{ img.stp_alta | date: 'dd/MM/yyyy HH:mm' }} }</figcaption>
+		</figure>
+		@if (isEditable()) { <button type="button" class="btn btn-outline-danger btn-sm" [disabled]="ocupado()" (click)="quitarImagen()">Quitar imagen</button> }
+		} @else {
+		<p class="capturas-vacio">Sin imagen: el correo sale sin ella.</p>
+		}
+		@if (isEditable()) {
+		<div class="capturas-subir">
+			<label class="form-label" for="capturas-imagen">{{ v.imagen ? 'Reemplazar con' : 'Subir' }} una captura (PNG o JPEG, hasta 5 MB)</label>
+			<input #entradaImagen id="capturas-imagen" type="file" class="form-control" accept="image/png,image/jpeg" (change)="elegirImagen($event)"
+				[attr.aria-describedby]="archivoImagen() && problemaImagenConsulta() ? 'capturas-imagen-error' : null" />
+			@if (archivoImagen() && problemaImagenConsulta(); as p) { <div id="capturas-imagen-error" class="invalid-feedback d-block">{{ p }}</div> }
+			<button type="button" class="btn btn-primary btn-sm" [disabled]="ocupado() || !archivoImagen() || !!problemaImagenConsulta()" (click)="subirImagen()">Guardar imagen</button>
+		</div>
+		}
+	</div>
+
+	<div class="capturas-bloque">
+		<h3>Dashboards ({{ v.dashboards.length }} de {{ v.num_max_dashboards }})</h3>
+		@if (v.dashboards.length) {
+		<ul class="capturas-lista">
+			@for (d of v.dashboards; track $index) {
+			<li>
+				<figure class="capturas-figura">
+					@if (d.archivo && miniaturas()[d.archivo.id_archivo]; as src) { <img [src]="src" [alt]="'Dashboard ' + d.des_titulo" /> }
+					<figcaption>
+						<strong>{{ d.des_titulo }}</strong>
+						@if (esHttp(d.ref_url)) { · <a [href]="d.ref_url" target="_blank" rel="noopener noreferrer">Ver en TFS</a> }
+						@if (!d.archivo) { · <span class="capturas-falta">sin imagen</span> }
+					</figcaption>
+				</figure>
+				@if (isEditable() && d.archivo) {
+				<button type="button" class="btn btn-outline-danger btn-sm" [disabled]="ocupado()" (click)="quitarDashboard(d.archivo.id_archivo)"
+					[attr.aria-label]="'Quitar el dashboard ' + d.des_titulo">Quitar</button>
+				}
+			</li>
+			}
+		</ul>
+		} @else {
+		<p class="capturas-vacio">Sin dashboards.</p>
+		}
+		@if (isEditable() && !isLleno()) {
+		<fieldset class="capturas-subir">
+			<legend>Agregar un dashboard</legend>
+			<label class="form-label" for="capturas-titulo">Título</label>
+			<input id="capturas-titulo" class="form-control" maxlength="150" [value]="titulo()" (input)="titulo.set($any($event.target).value)"
+				[class.is-invalid]="intentoDashboard() && problemaTitulo()" [attr.aria-describedby]="intentoDashboard() && problemaTitulo() ? 'capturas-titulo-error' : null" />
+			@if (intentoDashboard() && problemaTitulo(); as p) { <div id="capturas-titulo-error" class="invalid-feedback">{{ p }}</div> }
+			<label class="form-label" for="capturas-liga">Liga del dashboard (opcional)</label>
+			<input id="capturas-liga" class="form-control" maxlength="1000" placeholder="https://" [value]="liga()" (input)="liga.set($any($event.target).value)"
+				[class.is-invalid]="problemaLiga()" [attr.aria-describedby]="problemaLiga() ? 'capturas-liga-error' : null" />
+			@if (problemaLiga(); as p) { <div id="capturas-liga-error" class="invalid-feedback">{{ p }}</div> }
+			<label class="form-label" for="capturas-dashboard">Captura (PNG o JPEG, hasta 5 MB)</label>
+			<input #entradaDashboard id="capturas-dashboard" type="file" class="form-control" accept="image/png,image/jpeg" (change)="elegirDashboard($event)"
+				[attr.aria-describedby]="intentoDashboard() && problemaArchivoDashboard() ? 'capturas-dashboard-error' : null" />
+			@if (intentoDashboard() && problemaArchivoDashboard(); as p) { <div id="capturas-dashboard-error" class="invalid-feedback d-block">{{ p }}</div> }
+			<button type="button" class="btn btn-primary btn-sm" [disabled]="ocupado()" (click)="agregarDashboard()">Agregar dashboard</button>
+		</fieldset>
+		}
+	</div>
+	}
+</section>

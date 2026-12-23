@@ -1,0 +1,104 @@
+<section class="correo" aria-labelledby="titulo-correo">
+	<a class="correo-regresar" [routerLink]="rutaProyectos">← Proyectos</a>
+	<header class="correo-cabecera">
+		<div>
+			<h1 id="titulo-correo">Correo de estatus</h1>
+			<p class="correo-sub">
+				@if (correo(); as c) { {{ c.nombreProyecto }} } @else { Vista previa, descarga para Outlook e historial de envíos. }
+			</p>
+		</div>
+		@if (correo()) {
+		<div class="acciones">
+			<a class="btn btn-outline-secondary" [routerLink]="rutaAvance">@if (isOperativo) { Capturar avance } @else { Ver avance }</a>
+			@if (isOperativo) {
+			<button type="button" class="btn btn-primary" (click)="descargarEml()" [disabled]="ocupado() || !tieneDestinatarios()">Descargar para Outlook (.eml)</button>
+			<button type="button" class="btn btn-outline-secondary" (click)="confirmarEnvio(false)" [disabled]="!puedeEnviar()" aria-describedby="nota-envio">Enviar desde SICE</button>
+			<button type="button" class="btn btn-link" (click)="confirmarEnvio(true)" [disabled]="ocupado() || !correo()?.isSmtpHabilitado" aria-describedby="nota-envio">Enviarme una prueba</button>
+			}
+		</div>
+		}
+	</header>
+
+	@if (aviso(); as texto) {
+	<div class="alert alert-success" role="status">{{ texto }}</div>
+	}
+	@if (error(); as mensaje) {
+	<div class="alert alert-danger" role="alert">{{ mensaje }}</div>
+	}
+
+	@if (cargando() && !correo()) {
+	<p class="correo-mensaje">Cargando…</p>
+	}
+
+	@if (correo(); as c) {
+	@if (isOperativo) {
+	<p id="nota-envio" class="correo-nota">
+		@if (c.isSmtpHabilitado) { «Enviar desde SICE» sale del buzón de SICE con respuesta a tu correo. También puedes descargarlo y enviarlo desde tu Outlook. }
+		@else { El envío desde SICE está apagado en este ambiente: descarga el .eml, ábrelo con Outlook y envíalo desde tu buzón. }
+	</p>
+	}
+
+	@if (c.avisos.length) {
+	<div class="alert alert-warning" role="status">
+		<p class="correo-avisos-titulo">Antes de enviar</p>
+		<ul class="correo-avisos">
+			@for (a of c.avisos; track a) { <li>{{ a }}</li> }
+		</ul>
+	</div>
+	}
+
+	<div class="card correo-encabezado">
+		<div class="card-body">
+			<dl class="correo-datos">
+				<dt>Asunto</dt><dd>{{ c.asunto }}</dd>
+				<dt>Para</dt><dd>@if (c.para.length) { {{ c.para.join(', ') }} } @else { <span class="text-danger">Sin destinatarios: agrégalos en el proyecto.</span> }</dd>
+				@if (c.cc.length) { <dt>CC</dt><dd>{{ c.cc.join(', ') }}</dd> }
+			</dl>
+			@if (c.isSinCambios) { <p class="correo-nota mb-0">Sin cambios desde el último envío.</p> }
+		</div>
+	</div>
+
+	<div class="correo-vista-cabecera">
+		<h2>Vista previa</h2>
+		<button type="button" class="btn btn-link" (click)="verTexto.set(!verTexto())" [attr.aria-pressed]="verTexto()">
+			{{ verTexto() ? 'Ver como HTML' : 'Ver como texto' }}
+		</button>
+	</div>
+	@if (verTexto()) {
+	<pre class="correo-texto" tabindex="0" aria-label="Correo en texto plano">{{ c.texto }}</pre>
+	} @else {
+	<iframe class="correo-marco" sandbox="" title="Vista previa del correo" [srcdoc]="htmlSeguro()"></iframe>
+	}
+
+	<h2 class="correo-historial-titulo">Historial de envíos</h2>
+	@if (envios().length) {
+	<div class="table-responsive">
+		<table class="table table-hover align-middle">
+			<thead>
+				<tr>
+					<th scope="col">Fecha</th>
+					<th scope="col">Cómo</th>
+					<th scope="col">Estado</th>
+					<th scope="col">Destinatarios</th>
+					<th scope="col">Quién</th>
+				</tr>
+			</thead>
+			<tbody>
+				@for (e of envios(); track e.idEnvio) {
+				<tr>
+					<td>{{ e.fecha | date: 'dd/MM/yyyy HH:mm' }}</td>
+					<td>{{ e.disparo }}</td>
+					<td><span [class]="claseEstado(e.cveEstado)">{{ e.estado }}</span>@if (e.detalle) { <div class="correo-detalle">{{ e.detalle }}</div> }</td>
+					<td class="correo-destinatarios">{{ e.destinatarios }}</td>
+					<td>{{ e.usuario }}</td>
+				</tr>
+				}
+			</tbody>
+		</table>
+	</div>
+	<app-paginador [totalElementos]="totalEnvios()" [pagina]="pagina()" [filas]="tamanoPagina" [barra]="true" etiqueta="envíos" (paginaCambiada)="cambiarPagina($event)" />
+	} @else {
+	<p class="correo-mensaje">Todavía no hay envíos de este proyecto.</p>
+	}
+	}
+</section>

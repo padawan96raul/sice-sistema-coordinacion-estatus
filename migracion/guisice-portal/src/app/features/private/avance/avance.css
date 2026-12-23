@@ -1,0 +1,156 @@
+.avance {
+	padding: 24px;
+}
+
+.avance-regresar {
+	display: inline-block;
+	margin-bottom: 8px;
+}
+
+.avance-cabecera {
+	display: flex;
+	justify-content: space-between;
+	align-items: flex-start;
+	flex-wrap: wrap;
+	gap: 16px;
+	margin-bottom: 8px;
+}
+
+.avance-cabecera h1 {
+	font-size: 1.75rem;
+	font-weight: 700;
+	color: var(--color-guinda, #611232);
+	margin: 0;
+}
+
+.avance h2 {
+	font-size: 1.25rem;
+	margin: 0;
+}
+
+.avance-sub,
+.avance-ayuda {
+	color: #545454;
+	margin: 4px 0 12px;
+}
+
+.avance-ayuda {
+	font-size: 0.875rem;
+}
+
+.avance-sucio {
+	color: #7a5a00;
+	background: #fff8e1;
+	border-left: 4px solid #b38e00;
+	padding: 8px 12px;
+}
+
+.acciones {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 12px;
+}
+
+.avance fieldset {
+	border: 0;
+	padding: 0;
+	margin: 0;
+	min-width: 0;
+}
+
+.avance .card {
+	margin-bottom: 16px;
+}
+
+.avance-bloque {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 12px;
+	margin-bottom: 12px;
+}
+
+.avance-fila-campos {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+	gap: 16px;
+}
+
+.avance-tabla {
+	margin-top: 12px;
+}
+
+.avance-tabla th {
+	background: #f3f3f3;
+	font-weight: 600;
+	white-space: nowrap;
+}
+
+.avance-tabla .num {
+	width: 6.5rem;
+}
+
+.avance-tabla .calc {
+	text-align: center;
+	white-space: nowrap;
+	vertical-align: middle;
+}
+
+.avance-enlace {
+	display: grid;
+	grid-template-columns: 2fr 1.5fr auto;
+	gap: 8px;
+	margin-bottom: 8px;
+}
+
+.avance-pie {
+	margin-top: 8px;
+}
+
+@media (max-width: 720px) {
+	.avance-enlace {
+		grid-template-columns: 1fr;
+	}
+}
+
+.avance-excel {
+	display: flex;
+	justify-content: space-between;
+	align-items: flex-start;
+	flex-wrap: wrap;
+	gap: 16px;
+}
+
+.avance-excel > div:first-child {
+	flex: 1 1 420px;
+}
+
+/* Actividades de la semana y casos: lo de TFS se ve atenuado y no se edita. */
+.avance-tabla .col-desc { width: 30%; }
+.avance-tabla .col-estado { width: 14%; }
+.avance-tabla .centro { text-align: center; vertical-align: middle; }
+.avance-tabla .pre { white-space: pre-line; }
+.avance-tfs td { color: var(--bs-secondary-color, #555); background: var(--bs-tertiary-bg, #f8f9fa); }
+
+/* Frases sugeridas: botones que agregan el texto (frases de la 4.13). */
+.avance-frases {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	margin-top: 8px;
+	align-items: center;
+}
+
+.avance-frases .avance-ayuda {
+	flex-basis: 100%;
+	margin: 0;
+}
+
+.avance-frase {
+	max-width: 28rem;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	border: 1px solid #d0d0d0;
+}

@@ -1,0 +1,58 @@
+.capturas {
+	margin-top: 1.5rem;
+}
+
+.capturas h2 {
+	font-size: 1.25rem;
+}
+
+.capturas h3 {
+	font-size: 1.05rem;
+	margin-top: 1rem;
+}
+
+.capturas-sub,
+.capturas-vacio {
+	color: #545454;
+}
+
+.capturas-figura {
+	margin: 0.5rem 0;
+}
+
+.capturas-figura img {
+	display: block;
+	max-width: min(100%, 640px);
+	border: 1px solid #d0d0d0;
+}
+
+.capturas-figura figcaption {
+	font-size: 0.9rem;
+	color: #333;
+	margin-top: 0.25rem;
+}
+
+.capturas-lista {
+	list-style: none;
+	padding: 0;
+}
+
+.capturas-lista li {
+	padding: 0.5rem 0;
+	border-bottom: 1px solid #e5e5e5;
+}
+
+.capturas-subir {
+	display: grid;
+	gap: 0.5rem;
+	max-width: 40rem;
+	margin-top: 0.75rem;
+}
+
+.capturas-subir .btn {
+	justify-self: start;
+}
+
+.capturas-falta {
+	color: #8a1c1c;
+}

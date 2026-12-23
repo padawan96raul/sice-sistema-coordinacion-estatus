@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block titulo %}Avance de ejecución{% endblock %}
+{% block contenido %}
+<h1>Avance de ejecución</h1>
+<p class="sub">Elige el proyecto para capturar la tabla de ejecución, el resumen al PM y los enlaces.</p><br>
+<div class="tarjeta">
+  <table class="lista">
+    <tr><th>Proyecto</th><th>Responsable</th><th>Sprint</th><th style="text-align:center">% Ejecución</th><th style="text-align:center">% Total a reportar</th><th></th></tr>
+    {% for p in proyectos %}{% set r = resumen[p.id] %}
+    <tr>
+      <td><b>{{ p.nombre }}</b>{% if not p.activo %} <span class="chip">pausado</span>{% endif %}</td>
+      <td>{{ p.usuario_nombre or '—' }}</td>
+      <td>{{ r.titulo or '—' }}</td>
+      <td style="text-align:center">{{ (r.ejecucion.tot.pct ~ '%') if r.ejecucion.filas else '—' }}</td>
+      <td style="text-align:center">{{ '%.2f'|format(r.resumen.total) if r.resumen.mostrar else '—' }}</td>
+      <td style="text-align:right"><a class="btn peq" href="{{ url_for('proyecto_avance', pid=p.id) }}">Capturar avance</a></td>
+    </tr>{% endfor %}
+  </table>
+</div>
+{% endblock %}

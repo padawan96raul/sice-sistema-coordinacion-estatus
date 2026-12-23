@@ -1,0 +1,145 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Avance del proyecto (columna proyectos.avance_json)",
+  "type": "object",
+  "properties": {
+    "titulo": {
+      "type": "string",
+      "description": "Sprint o funcionalidad que se reporta"
+    },
+    "ejecucion": {
+      "type": "object",
+      "properties": {
+        "mostrar": {
+          "type": "boolean"
+        },
+        "modo_total": {
+          "enum": [
+            "promedio",
+            "cp"
+          ]
+        },
+        "identificados": {
+          "type": [
+            "string",
+            "integer"
+          ],
+          "description": "CP identificados; vacío = Total CP"
+        },
+        "filas": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "nombre",
+              "total",
+              "exitosos",
+              "fallidos"
+            ],
+            "properties": {
+              "nombre": {
+                "type": "string",
+                "maxLength": 150
+              },
+              "total": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "exitosos": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "fallidos": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "pendientes": {
+                "type": [
+                  "integer",
+                  "string"
+                ],
+                "description": "vacío = total − exitosos − fallidos"
+              },
+              "obs": {
+                "type": "string",
+                "maxLength": 500
+              }
+            }
+          }
+        }
+      }
+    },
+    "resumen": {
+      "type": "object",
+      "properties": {
+        "mostrar": {
+          "type": "boolean"
+        },
+        "titulo": {
+          "type": "string"
+        },
+        "actividades": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "nombre",
+              "avance",
+              "peso"
+            ],
+            "properties": {
+              "nombre": {
+                "type": "string"
+              },
+              "avance": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100
+              },
+              "peso": {
+                "type": "number",
+                "minimum": 0
+              },
+              "fuente": {
+                "enum": [
+                  "manual",
+                  "ejecucion",
+                  "diseno"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "enlaces": {
+      "type": "object",
+      "properties": {
+        "mostrar": {
+          "type": "boolean"
+        },
+        "recordatorio": {
+          "type": "string"
+        },
+        "lista": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "texto": {
+                "type": "string"
+              },
+              "url": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "required": [
+    "ejecucion",
+    "resumen"
+  ]
+}

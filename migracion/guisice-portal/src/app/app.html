@@ -1,0 +1,14 @@
+@if (isAutenticado()) {
+	<app-header-superior></app-header-superior>
+}
+<div class="app-layout">
+	@if (isAutenticado()) {
+		<app-menu-lateral></app-menu-lateral>
+	}
+	<main class="app-contenido">
+		<router-outlet />
+	</main>
+</div>
+<app-spinner></app-spinner>
+<app-alerta></app-alerta>
+<app-modal-dialog></app-modal-dialog>

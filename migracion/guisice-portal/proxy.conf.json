@@ -1,0 +1,27 @@
+{
+	"/mssice-cuentas": {
+		"target": "https://sice-ds.ejemplo.mx",
+		"secure": false,
+		"changeOrigin": true
+	},
+	"/mssice-proyectos": {
+		"target": "https://sice-ds.ejemplo.mx",
+		"secure": false,
+		"changeOrigin": true
+	},
+	"/mssice-tfs": {
+		"target": "https://sice-ds.ejemplo.mx",
+		"secure": false,
+		"changeOrigin": true
+	},
+	"/mssice-envios": {
+		"target": "https://sice-ds.ejemplo.mx",
+		"secure": false,
+		"changeOrigin": true
+	},
+	"/mssice-equipo": {
+		"target": "https://sice-ds.ejemplo.mx",
+		"secure": false,
+		"changeOrigin": true
+	}
+}

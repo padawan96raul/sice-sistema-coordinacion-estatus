@@ -1,0 +1,99 @@
+:host {
+  display: block;
+}
+
+/* Pegado a la derecha de la tabla */
+:host ::ng-deep .p-paginator {
+  justify-content: flex-end;
+  padding-right: 0;
+}
+
+/* Etiquetas "Anterior" y "Siguiente" junto a las flechas */
+:host ::ng-deep .p-paginator-prev::after {
+  content: ' Anterior';
+  font-size: 12px;
+  margin-left: 8px;
+  margin-right: 16px;
+}
+
+:host ::ng-deep .p-paginator-next::before {
+  content: 'Siguiente ';
+  font-size: 12px;
+  margin-right: 8px;
+  margin-left: 16px;
+}
+
+@media only screen and (max-width: 992px) {
+  :host ::ng-deep .p-paginator-next::before,
+  :host ::ng-deep .p-paginator-prev::after {
+    content: '';
+    margin: 0 8px;
+  }
+}
+
+/* Variante de barra: pie de la tabla con el rango a la izquierda y los botones a la derecha */
+.barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding: 12px 18px;
+  background: #f5f8fa;
+  border-radius: 0 0 8px 8px;
+}
+
+.barra-texto {
+  font-size: 13px;
+  color: #6c7a86;
+}
+
+.barra-paginas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.barra-boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 44px;
+  height: 44px;
+  padding: 0 16px;
+  border: 1px solid #dbe4ee;
+  border-radius: 8px;
+  background: #fff;
+  font-size: 14px;
+  color: #344b5e;
+  cursor: pointer;
+}
+
+.barra-boton:hover:not(:disabled) {
+  border-color: #0b7a4f;
+  color: #0b7a4f;
+}
+
+.barra-boton:disabled {
+  color: #a9b4be;
+  cursor: default;
+}
+
+.barra-numero {
+  padding: 0;
+}
+
+.barra-numero.activa {
+  border-color: #0b7a4f;
+  background: #ecf8f3;
+  font-weight: 700;
+  color: #0b7a4f;
+}
+
+.barra-puntos {
+  padding: 0 2px;
+  color: #81909e;
+}

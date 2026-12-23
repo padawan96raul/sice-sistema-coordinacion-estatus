@@ -1,0 +1,138 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Respaldo guardado al limpiar estatus o datos de TFS (tabla respaldos.datos)",
+  "type": "object",
+  "properties": {
+    "campos": {
+      "type": "object",
+      "properties": {
+        "avance_json": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "nota": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "avance_json",
+        "nota"
+      ]
+    },
+    "archivos": {
+      "type": "array"
+    },
+    "tareas": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "proyecto_id": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "orden": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "descripcion": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "estado": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "observaciones": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "origen": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "tfs_id": {
+            "type": "null"
+          },
+          "recurrente": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "descripcion",
+          "estado",
+          "id",
+          "observaciones",
+          "orden",
+          "origen",
+          "proyecto_id",
+          "recurrente"
+        ]
+      }
+    },
+    "casos": {
+      "type": "array"
+    },
+    "_meta": {
+      "type": "object",
+      "properties": {
+        "proyecto_id": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "tipo": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "fecha": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "fecha",
+        "proyecto_id",
+        "tipo"
+      ]
+    }
+  },
+  "required": [
+    "_meta",
+    "archivos",
+    "campos",
+    "casos",
+    "tareas"
+  ]
+}

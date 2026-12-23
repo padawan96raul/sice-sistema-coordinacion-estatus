@@ -1,0 +1,13 @@
+ana.lopez.demo/estado.json
+ana.lopez.demo/img/3_1.png
+carmen.vega.demo/estado.json
+carmen.vega.demo/img/5_1.png
+jorge.salas.demo/estado.json
+jorge.salas.demo/img/6_1.png
+mario.ruiz.demo/estado.json
+mario.ruiz.demo/img/4_1.png
+usuario.ejemplo.demo/estado.json
+usuario.ejemplo.demo/img/1_1.png
+usuario.ejemplo.demo/correos/20261209_180000__receta_colectiva__enviado.html
+# Nomenclatura de copias de correo (equipo.describir_correo): AAAAMMDD_HHMMSS__<slug del proyecto>__<estado>.html
+# estado: enviado | modo_prueba | borrador | error. Imágenes de dashboards: img/<id proyecto>_<n>.png

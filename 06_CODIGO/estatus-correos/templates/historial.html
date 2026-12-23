@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block titulo %}Historial{% endblock %}
+{% block contenido %}
+<h1>Historial de envíos</h1>
+<p class="sub">Tus últimos envíos, automáticos y manuales.</p>
+<div class="tarjeta">
+{% if filas %}
+  <table class="lista">
+    <tr><th>Fecha</th><th>Proyecto</th><th>Origen</th><th>Destinatarios</th><th>Asunto</th><th>Resultado</th></tr>
+    {% for h in filas %}
+    <tr>
+      <td style="white-space:nowrap">{{ h.fecha|fecha }}</td>
+      <td>{{ h.proyecto_nombre }}</td>
+      <td>{{ h.origen|capitalize }}</td>
+      <td style="font-size:13px">{% for parte in (h.destinatarios or "").split(" | ") %}<div>{{ parte }}</div>{% endfor %}</td>
+      <td style="font-size:13px">{{ h.asunto }}</td>
+      <td><span class="chip {{ 'ok' if h.estado=='enviado' else ('error' if h.estado=='error' else 'aviso') }}">{{ h.estado|capitalize }}</span>
+        {% if h.detalle %}<div class="muted" style="font-size:12px;margin-top:4px;max-width:320px;word-break:break-word">{{ h.detalle }}</div>{% endif %}</td>
+    </tr>
+    {% endfor %}
+  </table>
+{% else %}
+  <p class="muted" style="margin:0">Todavía no hay envíos registrados.</p>
+{% endif %}
+</div>
+{% endblock %}

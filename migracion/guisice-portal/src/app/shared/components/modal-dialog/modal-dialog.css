@@ -1,0 +1,135 @@
+/* Fondo oscurecido detrás del modal */
+.modal {
+	background: rgba(0, 0, 0, 0.5);
+}
+
+/*
+ * main.css de gob.mx (Bootstrap 3, global) deja todo `.fade` en opacity 0 salvo que lleve `.in`, y este modal se muestra con `.show`
+ * (Bootstrap 5). Sin esto, en una PC con internet el aviso quedaba invisible encima del formulario y no dejaba dar clic en nada
+ * hasta recargar (reportado en el login el 22/12/2026; en el contenedor no se veía porque ahí main.css no carga).
+ */
+.modal.fade.show {
+	opacity: 1;
+}
+
+.modal.fade.show .modal-dialog {
+	transform: none;
+}
+
+/* Mientras no se muestra (z-n1), que no tape nada aunque algún estilo global lo deje visible. */
+.modal.z-n1 {
+	pointer-events: none;
+}
+
+.modal-dialog {
+	max-width: 520px;
+	padding: 0 1rem;
+}
+
+/* Mismo formato que el modal de "Restablecer contraseña": borde verde arriba, esquinas redondeadas y barra de botones */
+.modal-content {
+	position: relative;
+	overflow: hidden;
+	border: 0;
+	border-top: 0.5rem solid #13a07a;
+	border-radius: 1rem;
+	box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+}
+
+.modal-header {
+	display: block;
+	padding: 2rem 2rem 0;
+	border: 0;
+	background: #fff;
+}
+
+.modal-title {
+	margin: 0;
+	font-size: 1.35rem;
+	font-weight: 600;
+	color: #212529;
+}
+
+.modal-body {
+	padding: 1.25rem 2rem 2rem;
+}
+
+.modal-subtitulo {
+	margin: 0 0 0.5rem;
+	font-size: 0.95rem;
+	font-weight: 600;
+	color: #6c757d;
+}
+
+.modal-mensaje {
+	margin: 0;
+	/* Respeta los saltos de línea del businessMessage (p. ej. la lista de errores del formato de Excel del avance). */
+	white-space: pre-line;
+	font-size: 1.05rem;
+	line-height: 1.5;
+	color: #344b5e;
+}
+
+/* Un mensaje de varias líneas (lista de errores) se lee mejor alineado a la izquierda. */
+.modal-mensaje-lista {
+	text-align: left;
+}
+
+.modal-pie {
+	display: flex;
+	justify-content: flex-end;
+	gap: 0.5rem;
+	padding: 1rem 1.5rem;
+	border-top: 1px solid #dee2e6;
+	background-color: #f1f4fb;
+}
+
+.boton-modal {
+	min-width: 6.5rem;
+	padding: 0.4rem 1rem;
+	border: 1px solid #0b7a4f;
+	border-radius: 0.375rem;
+	font-size: 1rem;
+	cursor: pointer;
+}
+
+.boton-aceptar {
+	background-color: #0b7a4f;
+	color: #fff;
+}
+
+.boton-cancelar {
+	background-color: #fff;
+	color: #0b7a4f;
+}
+
+.boton-aceptar:hover {
+	background-color: #096542;
+}
+
+.boton-cancelar:hover {
+	background-color: #ecf8f3;
+}
+
+.boton-modal:focus-visible {
+	outline: 2px solid #00865b;
+	outline-offset: 2px;
+}
+
+/* Variante TOOLTIP: solo imagen con botón de cerrar */
+.modal-tooltip .modal-body {
+	padding: 2.5rem 1.5rem 1.5rem;
+}
+
+.modal-cerrar {
+	position: absolute;
+	top: 0.5rem;
+	right: 0.75rem;
+	padding: 0 0.25rem;
+	border: 0;
+	background: transparent;
+	font-size: 1.75rem;
+	line-height: 1;
+	color: #6c757d;
+	cursor: pointer;
+}

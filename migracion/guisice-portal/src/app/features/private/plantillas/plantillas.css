@@ -1,0 +1,63 @@
+.plantillas {
+	padding: 24px;
+	max-width: 1080px;
+}
+
+.plantillas-cabecera {
+	display: flex;
+	justify-content: space-between;
+	align-items: flex-start;
+	gap: 16px;
+}
+
+.plantillas-cabecera h1 {
+	font-size: 1.75rem;
+	font-weight: 700;
+	color: var(--color-guinda, #611232);
+	margin: 0;
+}
+
+.plantillas-sub {
+	color: #545454;
+	margin: 4px 0 16px;
+}
+
+.plantillas-formulario {
+	margin-bottom: 24px;
+}
+
+.plantillas-formulario h2,
+.plantilla-nombre {
+	font-size: 1.2rem;
+	font-weight: 700;
+}
+
+.plantillas-variables {
+	margin-top: 16px;
+}
+
+.plantillas-variables ul {
+	columns: 2;
+	margin: 8px 0 0;
+}
+
+.plantillas-acciones {
+	display: flex;
+	gap: 8px;
+	margin-top: 16px;
+}
+
+.plantillas-lista {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(420px, 1fr));
+	gap: 16px;
+}
+
+.plantillas-lista dt {
+	font-weight: 600;
+	margin-top: 6px;
+}
+
+.plantilla-texto {
+	white-space: pre-line;
+}

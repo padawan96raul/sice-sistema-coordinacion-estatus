@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="es">
+<head><meta charset="utf-8"><title>{{ p.nombre }}</title></head>
+<body style="margin:0;padding:0;">
+<div style="font-family:Arial, Helvetica, sans-serif;font-size:11pt;color:#000000;line-height:1.35;max-width:680px;">
+
+<p style="margin:0 0 14px 0;">{{ saludo }}{% if ctx.destinatario %} {{ ctx.destinatario }}{% endif %},</p>
+
+<p style="margin:0 0 14px 0;">{{ fmt(p.intro) }}</p>
+
+<p style="margin:0 0 6px 0;"><b>Avance de Tareas</b></p>
+
+{% if tareas %}
+<table cellspacing="0" cellpadding="0" style="border-collapse:collapse;font-family:Arial, Helvetica, sans-serif;font-size:10pt;max-width:640px;width:100%;">
+  <tr>
+    <th align="left" style="background:#002060;color:#ffffff;border:1px solid #000000;padding:5px 8px;font-weight:bold;text-align:left;width:34%;">Descripción</th>
+    <th align="left" style="background:#002060;color:#ffffff;border:1px solid #000000;padding:5px 8px;font-weight:bold;text-align:left;width:18%;">Estado</th>
+    <th align="left" style="background:#002060;color:#ffffff;border:1px solid #000000;padding:5px 8px;font-weight:bold;text-align:left;">Observaciones</th>
+  </tr>
+  {% for t in tareas %}
+  <tr>
+    <td valign="top" style="border:1px solid #000000;padding:5px 8px;">{{ fmt(t.descripcion) }}</td>
+    <td valign="top" style="border:1px solid #000000;padding:5px 8px;">{{ fmt(t.estado) }}</td>
+    <td valign="top" style="border:1px solid #000000;padding:5px 8px;">{{ fmt(t.observaciones) }}</td>
+  </tr>
+  {% endfor %}
+</table>
+{% endif %}
+
+{% if casos %}
+<br>
+<table cellspacing="0" cellpadding="0"
+       style="border-collapse:collapse;font-family:Arial, Helvetica, sans-serif;font-size:10pt;max-width:640px;width:100%;">
+  <tr>
+    <th style="background:#002060;color:#ffffff;border:1px solid #000000;padding:5px 8px;text-align:left;width:40%;">{{ titulo_cp }}</th>
+    <th style="background:#002060;color:#ffffff;border:1px solid #000000;padding:5px 8px;text-align:center;width:20%;">CP Identificados</th>
+    <th style="background:#002060;color:#ffffff;border:1px solid #000000;padding:5px 8px;text-align:center;width:20%;">CP Diseñados</th>
+    <th style="background:#002060;color:#ffffff;border:1px solid #000000;padding:5px 8px;text-align:center;width:20%;">% Avance</th>
+  </tr>
+  {% for c in casos %}
+  <tr>
+    <td style="border:1px solid #000000;padding:5px 8px;text-align:left;">{{ c.nombre }}</td>
+    <td style="border:1px solid #000000;padding:5px 8px;text-align:center;">{{ c.identificados }}</td>
+    <td style="border:1px solid #000000;padding:5px 8px;text-align:center;">{{ c.disenados }}</td>
+    <td style="border:1px solid #000000;padding:5px 8px;text-align:center;">{{ c.avance }}%</td>
+  </tr>
+  {% endfor %}
+  <tr>
+    <td style="border:none;padding:5px 8px;"></td>
+    <td style="background:#002060;color:#ffffff;font-weight:bold;border:1px solid #000000;padding:5px 8px;text-align:center;">{{ total_i }}</td>
+    <td style="background:#002060;color:#ffffff;font-weight:bold;border:1px solid #000000;padding:5px 8px;text-align:center;">{{ total_d }}</td>
+    <td style="background:#002060;color:#ffffff;font-weight:bold;border:1px solid #000000;padding:5px 8px;text-align:center;">{{ total_avance }}%</td>
+  </tr>
+</table>
+{% endif %}
+
+{% if av.ejecucion.mostrar %}{% set e = av.ejecucion %}
+<br>
+{% if av.titulo %}<p style="margin:0 0 6px 0;"><b>{{ av.titulo }}</b></p>{% endif %}
+<table cellspacing="0" cellpadding="0" style="border-collapse:collapse;font-family:Arial, Helvetica, sans-serif;font-size:10pt;max-width:640px;width:100%;">
+  <tr>
+    <th style="background:#002060;color:#ffffff;border:1px solid #000000;padding:5px 8px;text-align:left;width:22%;">HU / CU / Módulo / Funcionalidad</th>
+    <th style="background:#002060;color:#ffffff;border:1px solid #000000;padding:5px 8px;text-align:center;width:9%;">Total CP</th>
+    <th style="background:#002060;color:#ffffff;border:1px solid #000000;padding:5px 8px;text-align:center;width:10%;">% Ejecución</th>
+    <th style="background:#002060;color:#ffffff;border:1px solid #000000;padding:5px 8px;text-align:center;width:9%;">Exitosos</th>
+    <th style="background:#002060;color:#ffffff;border:1px solid #000000;padding:5px 8px;text-align:center;width:9%;">Fallidos</th>
+    <th style="background:#002060;color:#ffffff;border:1px solid #000000;padding:5px 8px;text-align:center;width:10%;">Pendientes</th>
+    <th style="background:#002060;color:#ffffff;border:1px solid #000000;padding:5px 8px;text-align:left;">Observaciones</th>
+  </tr>
+  {% for f in e.filas %}
+  <tr>
+    <td style="border:1px solid #000000;padding:5px 8px;">{{ f.nombre }}</td>
+    <td style="border:1px solid #000000;padding:5px 8px;text-align:center;">{{ f.total }}</td>
+    <td style="border:1px solid #000000;padding:5px 8px;text-align:center;{% if f.pct < 100 %}background:#fff2cc;{% endif %}">{{ f.pct }}%</td>
+    <td style="border:1px solid #000000;padding:5px 8px;text-align:center;">{{ f.exitosos }}</td>
+    <td style="border:1px solid #000000;padding:5px 8px;text-align:center;">{{ f.fallidos }}</td>
+    <td style="border:1px solid #000000;padding:5px 8px;text-align:center;">{{ f.pendientes }}</td>
+    <td style="border:1px solid #000000;padding:5px 8px;">{{ f.obs }}</td>
+  </tr>
+  {% endfor %}
+  <tr>
+    <td style="border:none;padding:5px 8px;"></td>
+    <td style="background:#002060;color:#ffffff;border:1px solid #000000;padding:5px 8px;text-align:center;font-weight:bold;">{{ e.tot.total }}</td>
+    <td style="background:#002060;color:#ffffff;border:1px solid #000000;padding:5px 8px;text-align:center;font-weight:bold;">{{ e.tot.pct }}%</td>
+    <td style="background:#002060;color:#ffffff;border:1px solid #000000;padding:5px 8px;text-align:center;font-weight:bold;">{{ e.tot.exitosos }}</td>
+    <td style="background:#002060;color:#ffffff;border:1px solid #000000;padding:5px 8px;text-align:center;font-weight:bold;">{{ e.tot.fallidos }}</td>
+    <td style="background:#002060;color:#ffffff;border:1px solid #000000;padding:5px 8px;text-align:center;font-weight:bold;">{{ e.tot.pendientes }}</td>
+    <td style="border:none;padding:5px 8px;"></td>
+  </tr>
+</table>
+{% endif %}
+
+{% if av.resumen.mostrar %}{% set r = av.resumen %}
+<br>
+<p style="margin:0 0 2px 0;"><b>{{ r.titulo }}</b></p>
+{% if av.titulo %}<p style="margin:0 0 6px 0;">{{ av.titulo }}</p>{% endif %}
+<table cellspacing="0" cellpadding="0" style="border-collapse:collapse;font-family:Arial, Helvetica, sans-serif;font-size:10pt;max-width:480px;width:100%;">
+  <tr>
+    <th style="background:#002060;color:#ffffff;border:1px solid #000000;padding:5px 8px;text-align:center;width:10%;">N°</th>
+    <th style="background:#002060;color:#ffffff;border:1px solid #000000;padding:5px 8px;text-align:left;">Actividad</th>
+    <th style="background:#002060;color:#ffffff;border:1px solid #000000;padding:5px 8px;text-align:center;width:22%;">Avance (%)</th>
+  </tr>
+  {% for a in r.actividades %}
+  <tr>
+    <td style="border:1px solid #000000;padding:5px 8px;text-align:center;">{{ loop.index }}</td>
+    <td style="border:1px solid #000000;padding:5px 8px;">{{ a.nombre }}</td>
+    <td style="border:1px solid #000000;padding:5px 8px;text-align:center;">{{ fmt_pct(a.avance) }}</td>
+  </tr>
+  {% endfor %}
+  <tr>
+    <td style="border:none;"></td>
+    <td style="background:#002060;color:#ffffff;border:1px solid #000000;padding:5px 8px;font-weight:bold;">% Total a reportar</td>
+    <td style="background:#002060;color:#ffffff;border:1px solid #000000;padding:5px 8px;text-align:center;font-weight:bold;">{{ '%.2f'|format(r.total) }}</td>
+  </tr>
+</table>
+{% endif %}
+
+{% if anexo %}
+<br>
+<p style="margin:0 0 4px 0;"><b>Anexo: estatus del TFS</b></p>
+{% if m.hallazgos_total %}
+<p style="margin:0 0 8px 0;font-size:10pt;">{{ m.hallazgos_total }} hallazgos registrados · {{ m.hallazgos_abiertos }} abiertos · {{ m.hallazgos_cerrados }} cerrados ({{ h.pct_cerrados }}%)</p>
+{% if graf %}
+<p style="margin:0 0 4px 0;font-size:10pt;"><b>Gráfico asignación</b></p>
+<table cellspacing="0" cellpadding="0" style="border-collapse:collapse;font-family:Arial, Helvetica, sans-serif;font-size:10pt;">
+  <tr>
+    <th style="background:#002060;color:#ffffff;border:1px solid #000000;padding:5px 8px;text-align:left;">Estado</th>
+    {% for c in graf.columnas %}<th style="background:#002060;color:#ffffff;border:1px solid #000000;padding:5px 8px;text-align:center;min-width:64px;" title="{{ c.completo }}">{{ c.nombre }}</th>{% endfor %}
+    <th style="background:#002060;color:#ffffff;border:1px solid #000000;padding:5px 8px;text-align:center;">Total</th>
+  </tr>
+  {% for f in graf.filas %}
+  <tr>
+    <td style="border:1px solid #000000;padding:6px;">{{ f.estado }}</td>
+    {% for v in f.valores %}<td style="border:1px solid #000000;padding:6px;text-align:center;{% if v %}background:{{ graf.columnas[loop.index0].color }};{% endif %}">{{ v }}</td>{% endfor %}
+    <td style="border:1px solid #000000;padding:6px;text-align:center;font-weight:bold;">{{ f.total }}</td>
+  </tr>
+  {% endfor %}
+  <tr>
+    <td style="background:#002060;color:#ffffff;border:1px solid #000000;padding:5px 8px;font-weight:bold;">Total</td>
+    {% for t in graf.totales %}<td style="background:#002060;color:#ffffff;border:1px solid #000000;padding:5px 8px;text-align:center;font-weight:bold;">{{ t }}</td>{% endfor %}
+    <td style="background:#002060;color:#ffffff;border:1px solid #000000;padding:5px 8px;text-align:center;font-weight:bold;">{{ graf.total }}</td>
+  </tr>
+</table>
+<br>
+<p style="margin:0 0 4px 0;font-size:10pt;"><b>Gráfico estado</b></p>
+<table cellspacing="0" cellpadding="0" style="border-collapse:collapse;font-family:Arial, Helvetica, sans-serif;font-size:10pt;">
+  <tr>
+    <td style="padding:0 18px 0 0;vertical-align:middle;"><img src="{{ graf.dona_src }}" width="150" height="150" alt="Hallazgos por estado: {{ graf.total }}" style="display:block;width:150px;height:150px;"></td>
+    <td style="vertical-align:middle;">
+      <table cellspacing="0" cellpadding="0" style="border-collapse:collapse;font-family:Arial, Helvetica, sans-serif;font-size:10pt;">
+        {% for sg in graf.segs %}
+        <tr>
+          <td style="padding:3px 6px 3px 0;"><span style="display:inline-block;width:10px;height:10px;background:{{ sg.color }};">&nbsp;</span></td>
+          <td style="padding:3px 14px 3px 0;">{{ sg.etiqueta }}</td>
+          <td style="padding:3px 8px 3px 0;text-align:right;"><b>{{ sg.valor }}</b></td>
+          <td style="padding:3px 0;color:#555555;">{{ sg.pct }}%</td>
+        </tr>
+        {% endfor %}
+      </table>
+    </td>
+  </tr>
+</table>
+{% endif %}
+{% if m.abiertos %}
+<br>
+<table cellspacing="0" cellpadding="0"
+       style="border-collapse:collapse;font-family:Arial, Helvetica, sans-serif;font-size:10pt;max-width:640px;width:100%;">
+  <tr>
+    <th style="background:#002060;color:#ffffff;border:1px solid #000000;padding:5px 8px;text-align:center;width:10%;">ID</th>
+    <th style="background:#002060;color:#ffffff;border:1px solid #000000;padding:5px 8px;text-align:left;">Hallazgo abierto</th>
+    <th style="background:#002060;color:#ffffff;border:1px solid #000000;padding:5px 8px;text-align:left;width:14%;">Estado</th>
+    <th style="background:#002060;color:#ffffff;border:1px solid #000000;padding:5px 8px;text-align:left;width:22%;">Asignado a</th>
+  </tr>
+  {% for x in m.abiertos[:10] %}
+  <tr>
+    <td style="border:1px solid #000000;padding:5px 8px;text-align:center;">{% if x.url %}<a href="{{ x.url }}" style="color:#1f3a75;">{{ x.tfs_id }}</a>{% else %}{{ x.tfs_id or '—' }}{% endif %}</td>
+    <td style="border:1px solid #000000;padding:5px 8px;">{{ x.titulo }}</td>
+    <td style="border:1px solid #000000;padding:5px 8px;">{{ x.estado or '—' }}</td>
+    <td style="border:1px solid #000000;padding:5px 8px;">{{ x.asignado or 'Sin asignar' }}</td>
+  </tr>
+  {% endfor %}
+</table>
+{% if m.abiertos|length > 10 %}<p style="margin:4px 0 0 0;font-size:10pt;">… y {{ m.abiertos|length - 10 }} hallazgos abiertos más en TFS.</p>{% endif %}
+{% else %}<p style="margin:0;font-size:10pt;">Sin hallazgos abiertos.</p>{% endif %}
+{% endif %}
+{% if img_src %}
+<p style="margin:10px 0 4px 0;font-size:10pt;">Consulta de TFS{% if fecha_img %} al {{ fecha_img[:10] }}{% endif %}:</p>
+<img src="{{ img_src }}" alt="Anexo: estatus del TFS" width="{{ ancho_img }}" style="display:block;max-width:640px;width:{{ ancho_img }}px;height:auto;border:1px solid #000000;">
+{% endif %}
+{% for dsh in dashboards %}
+<p style="margin:12px 0 4px 0;font-size:10pt;"><b>{{ dsh.titulo }}</b>{% if fecha_dash %} (dashboard de TFS al {{ fecha_dash[:10] }}){% endif %} · <a href="{{ dsh.url }}" style="color:#1f3a75;">Ver en TFS</a></p>
+<img src="{{ dsh.src }}" alt="{{ dsh.titulo }}" width="{{ dsh.ancho }}" style="display:block;max-width:640px;width:{{ dsh.ancho }}px;height:auto;border:1px solid #000000;">
+{% endfor %}
+{% endif %}
+
+{% if p.nota %}
+<p style="margin:18px 0 14px 0;"><b>Nota:</b> {{ fmt(p.nota) }}</p>
+{% else %}<br>{% endif %}
+
+{% if av.enlaces.mostrar %}
+{% for l in av.enlaces.lista %}
+<p style="margin:0 0 8px 0;">{{ loop.index }}. {{ l.antes }}{% if l.url %} <a href="{{ l.url }}" style="color:#1f3a75;">{{ l.url }}</a>{% endif %}{% if l.despues %} {{ l.despues }}{% endif %} **</p>
+{% endfor %}
+{% if av.enlaces.recordatorio %}<div style="margin:12px 0 14px 0;font-size:10pt;">{{ recordatorio_html(av.enlaces.recordatorio) }}</div>{% endif %}
+{% endif %}
+
+{% if p.cierre %}<p style="margin:0 0 14px 0;">{{ fmt(p.cierre) }}</p>{% endif %}
+
+<p style="margin:0;">{{ fmt(u.firma) }}</p>
+
+</div>
+</body>
+</html>

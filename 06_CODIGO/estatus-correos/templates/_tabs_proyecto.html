@@ -1,0 +1,30 @@
+{# Barra de pestañas del proyecto (operativo). Requiere p (proyecto) y pid. #}
+{% set ep = request.endpoint %}
+<div class="proy-cab">
+  <div>
+    <a class="volver" href="{{ url_for('mis_proyectos') }}">← Mis proyectos</a>
+    <h1>{{ p.nombre }}</h1>
+  </div>
+  {% if p.tfs_enlace %}<a class="btn sec peq" href="{{ p.tfs_enlace }}" target="_blank" rel="noopener">Abrir en TFS ↗</a>{% endif %}
+</div>
+<nav class="tabs-proy" aria-label="Secciones del proyecto">
+  <a href="{{ url_for('proyecto_avance', pid=pid) }}" class="{{ 'activo' if ep == 'proyecto_avance' }}"><span>1</span>Estatus</a>
+  <a href="{{ url_for('proyecto_importar', pid=pid) }}" class="{{ 'activo' if ep == 'proyecto_importar' }}"><span>2</span>Datos de TFS</a>
+  <a href="{{ url_for('proyecto_dashboard', pid=pid) }}" class="{{ 'activo' if ep == 'proyecto_dashboard' }}"><span>3</span>Dashboard</a>
+  <a href="{{ url_for('vista_previa', pid=pid) }}" class="{{ 'activo' if ep == 'vista_previa' }}"><span>4</span>Correo y envío</a>
+  <a href="{{ url_for('proyecto_form', pid=pid) }}" class="{{ 'activo' if ep == 'proyecto_form' }} tab-ajustes">⚙ Ajustes</a>
+</nav>
+{% if aviso_act and aviso_act.pronto %}
+<div class="barra-aviso-act" role="alert">
+  <span>⚠ <b>No se ha realizado el cambio de avance</b> desde el último envío ({{ aviso_act.ultimo|fecha }}).
+    Si no lo actualizas, el correo se enviará el <b>{{ aviso_act.proximo|fecha_hora }}</b> con la misma información.</span>
+  {% if request.endpoint != 'proyecto_avance' %}<a class="btn peq" href="{{ url_for('proyecto_avance', pid=pid) }}">Actualizar estatus</a>{% endif %}
+</div>
+{% endif %}
+{% set dz = session.get('deshacer') %}
+{% if dz and dz.pid == pid %}
+<div class="barra-deshacer" role="status">
+  <span>{{ 'Limpiaste el estatus de este proyecto.' if dz.tipo == 'estatus' else 'Eliminaste los datos de TFS de este proyecto.' }} ¿Fue un error?</span>
+  <form method="post" action="{{ url_for('proyecto_deshacer', pid=pid, rid=dz.rid) }}" class="en-linea"><button class="btn sec peq">↶ Deshacer</button></form>
+</div>
+{% endif %}

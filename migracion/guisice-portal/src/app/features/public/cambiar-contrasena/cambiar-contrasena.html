@@ -1,0 +1,38 @@
+<div class="login-fondo d-flex align-items-center">
+	<div class="container">
+		<div class="row justify-content-center">
+			<div class="col-12 col-lg-5">
+				<form [formGroup]="formulario" (ngSubmit)="cambiar()" class="login-tarjeta bg-white mx-auto overflow-hidden">
+					<div class="px-4 pt-3">
+						<h3 class="text-center fw-semibold fs-5 pb-3 mb-3 border-bottom">Cambiar contraseña</h3>
+						@if (isTemporal()) {
+						<p class="small mb-3" role="status">Tu contraseña es temporal. Elige una nueva para entrar a SICE.</p>
+						}
+						<div class="d-flex flex-column mb-1">
+							<label class="fw-semibold pb-1" for="cambio-actual">{{ isTemporal() ? 'Contraseña temporal' : 'Contraseña actual' }}</label>
+							<input id="cambio-actual" formControlName="actual" estiloControlInvalido="is-invalid" class="form-control" type="password" autocomplete="current-password" />
+							<app-form-error-manager style="min-height: 1.25rem;" [control]="formulario.get('actual')" />
+						</div>
+						<div class="d-flex flex-column mb-1">
+							<label class="fw-semibold pb-1" for="cambio-nueva">Contraseña nueva</label>
+							<input id="cambio-nueva" formControlName="nueva" estiloControlInvalido="is-invalid" class="form-control" type="password" autocomplete="new-password" aria-describedby="cambio-politica" />
+							<small id="cambio-politica" class="text-muted">{{ textoPolitica }}</small>
+							<app-form-error-manager style="min-height: 1.25rem;" [control]="formulario.get('nueva')" />
+						</div>
+						<div class="d-flex flex-column mb-3">
+							<label class="fw-semibold pb-1" for="cambio-confirmacion">Confirma la contraseña nueva</label>
+							<input id="cambio-confirmacion" formControlName="confirmacion" estiloControlInvalido="is-invalid" class="form-control" type="password" autocomplete="new-password" />
+							@if (formulario.get('confirmacion')?.hasError('noCoincide') && formulario.get('confirmacion')?.touched) {
+							<small class="text-danger">Las contraseñas no coinciden.</small>
+							}
+						</div>
+					</div>
+					<div class="login-pie d-flex justify-content-between align-items-center px-4 py-3">
+						<button class="btn btn-link login-olvide p-0" type="button" (click)="cancelar()">{{ isTemporal() ? 'Salir' : 'Cancelar' }}</button>
+						<button class="login-boton btn" type="submit" [disabled]="formulario.invalid || isEnviando()">Cambiar</button>
+					</div>
+				</form>
+			</div>
+		</div>
+	</div>
+</div>

@@ -1,0 +1,19 @@
+@if (control && control.invalid && (control.dirty || control.touched)) {
+    <small class="text-danger">
+        @switch (errorKey) {
+            @case ('required') {
+                {{ msgRequerido }}
+            }
+            @case ('invalidEmail') {
+                @if (control.value.trim != '') {
+                    {{ msgEstructuraCorreo }}
+                }
+            }
+            @case ('curpInvalid') {
+                @if (control.value.trim != '') {
+                    {{ msgEstructuraCURP }}
+                }
+            }
+        }
+    </small>
+}

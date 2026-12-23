@@ -1,0 +1,172 @@
+{% extends "base.html" %}
+{% block titulo %}Importar datos de TFS · {{ p.nombre }}{% endblock %}
+
+{% block contenido %}
+{% set h = a.hallazgos %}
+{% include "_tabs_proyecto.html" %}
+<p class="sub">Trae los hallazgos y dashboards de TFS, o agrega una imagen o los datos copiados de TFS.</p>
+
+{% if resumen and resumen.columnas %}
+<div class="tarjeta" style="border-color:#bfe0cc;background:#f4fbf7">
+  <b>Columnas reconocidas:</b>
+  {% for campo, col in resumen.columnas.items() %}<span class="chip ok">{{ {'tfs_id':'ID','titulo':'Título','estado':'Estado','severidad':'Criticidad','prioridad':'Prioridad','asignado':'Asignado','tipo':'Tipo','area':'Área','iteracion':'Iteración','etiquetas':'Etiquetas','creado':'Creado','modificado':'Modificado'}.get(campo, campo) }}</span> {% endfor %}
+  {% if 'asignado' not in resumen.columnas %}<p style="color:var(--aviso);margin:8px 0 0;font-size:13px">Falta <b>Assigned To</b>: agrégala a la consulta en TFS para ver quién tiene cada hallazgo.</p>{% endif %}
+</div>
+{% endif %}
+
+{% set dsh = dashboards_de(p) %}
+<div class="tarjeta">
+  <div class="grupo-cab">
+    <div><h2 style="margin:0">Traer de TFS con mi usuario de Windows</h2>
+      <p class="muted" style="font-size:13px;margin:4px 0 0">
+        {% if dsh or p.tfs_consulta_url %}{{ dsh|length }} dashboard(s){{ ' y la consulta de hallazgos' if p.tfs_consulta_url }} configurados.
+        {% if p.tfs_dash_fecha %}Última imagen: {{ p.tfs_dash_fecha|fecha }}.{% endif %}
+        {% else %}Agrega la URL de tus dashboards y de tu consulta en <a href="{{ url_for('proyecto_form', pid=pid) }}#tfs">Editar → Datos de TFS</a>.{% endif %}</p></div>
+    {% if dsh or p.tfs_consulta_url %}
+    <form method="post" action="{{ url_for('proyecto_sincronizar', pid=pid) }}" style="margin:0"><button class="btn">⟳ Traer de TFS ahora</button></form>
+    {% endif %}
+  </div>
+  {% set capt = dashboards_capturados(p) %}
+  {% if capt %}<div class="rej2" style="margin-top:12px">{% for t, u, r in capt %}
+    <div><p class="muted" style="font-size:12px;margin:0 0 4px"><b>{{ t }}</b> · <a href="{{ u }}" target="_blank" rel="noopener">Abrir en TFS ↗</a></p>
+      <img class="anexo-img" src="{{ url_for('dashboard_tfs', pid=pid, n=loop.index, v=p.tfs_dash_fecha) }}" alt="{{ t }}"></div>{% endfor %}</div>{% endif %}
+</div>
+<p class="sub" style="margin:4px 0 10px">O cárgalos a mano:</p>
+<div class="rej2">
+  <form method="post" enctype="multipart/form-data" class="tarjeta" id="form-imagen" style="margin:0">
+    <input type="hidden" name="modo" value="imagen">
+    <input type="hidden" name="imagen_b64" id="imagen_b64">
+    <h2>Opción 1 · Agregar imagen</h2>
+    <p class="muted" style="font-size:13px;margin:4px 0 12px">Captura de la consulta de TFS. Se anexa al correo como «Anexo: estatus del TFS».</p>
+    <div class="zona zona-pegar" id="zona-img" tabindex="0" role="button" aria-label="Zona para pegar la imagen">
+      <div id="zona-txt">🖼️ Haz clic aquí y presiona <kbd>Ctrl</kbd>+<kbd>V</kbd> para pegar la captura</div>
+      <img id="vista-img" class="anexo-img" alt="" hidden style="margin:10px auto 0">
+      <div class="nombre" id="nombre-img"></div>
+    </div>
+    <input type="file" name="imagen" accept="image/*" id="archivo-img" hidden>
+    <div class="acciones" style="margin-top:8px;justify-content:flex-start">
+      <button type="button" class="btn sec" id="btn-pegar">📋 Pegar imagen copiada</button>
+      <button type="button" class="btn sec" id="btn-archivo">Elegir archivo…</button>
+    </div>
+    <label style="display:flex;gap:8px;align-items:center;margin-top:10px;font-weight:400">
+      <input type="checkbox" name="leer" value="1" checked style="width:auto"> Leer los hallazgos de la imagen para el dashboard
+    </label>
+    <div style="margin-top:12px"><button class="btn">Guardar imagen</button></div>
+    {% if imagen %}
+    <div style="margin-top:14px">
+      <img class="anexo-img" src="{{ url_for('imagen_tfs', pid=pid, v=p.tfs_imagen_fecha) }}" alt="Imagen actual de TFS">
+      <p class="muted" style="font-size:12px;margin:6px 0 0">Imagen actual · {{ p.tfs_imagen_fecha|fecha }}</p>
+    </div>
+    {% endif %}
+  </form>
+
+  <form method="post" enctype="multipart/form-data" class="tarjeta" style="margin:0">
+    <input type="hidden" name="modo" value="datos">
+    <h2>Opción 2 · Datos directos de TFS</h2>
+    <p class="muted" style="font-size:13px;margin:4px 0 12px">En la consulta: <kbd>Ctrl</kbd>+<kbd>A</kbd>, <kbd>Ctrl</kbd>+<kbd>C</kbd> y pega aquí. También acepta .csv o .xlsx.</p>
+    <label>Tipo
+      <select name="tipo">
+        {% for t, et in [('hallazgo','Hallazgos (Bugs / Issues)'), ('hu','Historias de usuario (HU)'), ('tarea','Tareas'), ('caso','Casos de prueba')] %}
+        <option value="{{ t }}">{{ et }}{% if conteos[t] %} · {{ conteos[t] }} cargados{% endif %}</option>{% endfor %}
+      </select></label>
+    <textarea class="pegar" name="texto" placeholder="Pega aquí la tabla copiada de TFS (Ctrl+V)" style="margin-top:10px"></textarea>
+    <label class="zona" style="margin-top:8px">
+      <input type="file" name="archivo" accept=".csv,.xlsx,.xlsm,.txt,.tsv"
+             onchange="this.parentNode.querySelector('.nombre').textContent=this.files[0]?this.files[0].name:''">
+      📄 o elige el archivo exportado
+      <div class="nombre"></div>
+    </label>
+    <p class="ayuda">Columnas recomendadas: <b>ID, Title, State, Assigned To</b> (y Tags).</p>
+    <div style="margin-top:10px"><button class="btn">Cargar datos</button></div>
+  </form>
+</div>
+
+<br>
+<div class="tarjeta">
+  <div class="grupo-cab"><h2 style="margin:0">Así queda el estatus</h2>
+    <a class="btn sec" href="{{ url_for('proyecto_dashboard', pid=pid) }}">Ver dashboard →</a></div>
+  <p style="margin:10px 0 0">
+    {% if h.total %}<b>{{ h.total }}</b> hallazgos · <b style="color:{{ 'var(--error)' if h.abiertos else 'var(--ok)' }}">{{ h.abiertos }}</b> abiertos · {{ h.pct_cerrados }}% cerrados
+    {% else %}Sin hallazgos cargados{% endif %}
+    · Avance {{ a.avance.pct }}% ({{ a.avance.fuente }})
+    · Imagen anexa: <b>{{ 'sí' if imagen else 'no' }}</b>
+  </p>
+  {% if imagen %}
+  <form method="post" action="{{ url_for('quitar_imagen_tfs', pid=pid) }}" style="margin-top:10px">
+    <button class="btn sec">Quitar imagen del correo</button></form>
+  {% endif %}
+</div>
+<div class="zona-limpiar">
+  <div><b>Eliminar datos de TFS</b><br><span class="ayuda">Borra lo que se trajo de TFS para este proyecto: hallazgos, historias de usuario, actividades y casos importados, la imagen y los dashboards capturados. Puedes deshacerlo.</span></div>
+  <form method="post" action="{{ url_for('proyecto_limpiar', pid=pid, tipo='tfs') }}" class="acciones"
+        onsubmit="return confirm('¿Eliminar los datos de TFS de «{{ p.nombre|replace("'", "’") }}»?' + (this.config.checked ? '\n\nTambién se borrarán los enlaces y la configuración de TFS.' : '') + '\nPodrás deshacerlo justo después.')">
+    <label class="chk" style="font-weight:400;font-size:13px"><input type="checkbox" name="config" value="1"> También borrar los enlaces y la configuración de TFS</label>
+    <button class="btn peligro">🗑 Eliminar datos de TFS</button>
+  </form>
+</div>
+{% endblock %}
+{% block pie %}
+{{ super() }}
+<script>
+(function () {
+  const zona = document.getElementById('zona-img'), arch = document.getElementById('archivo-img'),
+        b64 = document.getElementById('imagen_b64'), nombre = document.getElementById('nombre-img'),
+        vista = document.getElementById('vista-img'), txt = document.getElementById('zona-txt'),
+        form = document.getElementById('form-imagen');
+  function mostrar(dataUrl, etiqueta) {
+    vista.src = dataUrl; vista.hidden = false;
+    txt.innerHTML = '✅ Imagen lista. Pulsa <b>Guardar imagen</b>.';
+    nombre.textContent = etiqueta; zona.classList.add('lista');
+  }
+  function tomar(blob, etiqueta) {
+    if (!blob || !(blob.type || '').startsWith('image/')) {
+      nombre.textContent = 'Lo copiado no es una imagen. Copia la captura (Win+Shift+S) e inténtalo de nuevo.'; return;
+    }
+    const r = new FileReader();
+    r.onload = () => {
+      if (/^data:image\/(png|jpeg)/.test(r.result)) { b64.value = r.result; arch.value = ''; mostrar(r.result, etiqueta); return; }
+      const img = new Image();                    // otros formatos (bmp, gif, webp) → PNG
+      img.onload = () => { const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight;
+        c.getContext('2d').drawImage(img, 0, 0); b64.value = c.toDataURL('image/png'); arch.value = ''; mostrar(b64.value, etiqueta); };
+      img.src = r.result;
+    };
+    r.readAsDataURL(blob);
+  }
+  function desdePortapapeles(dt) {
+    if (!dt) return false;
+    const archivos = [...(dt.files || [])].filter(f => (f.type || '').startsWith('image/'));
+    let f = archivos[0];
+    if (!f) { const it = [...(dt.items || [])].find(i => i.kind === 'file' && (i.type || '').startsWith('image/')); f = it && it.getAsFile(); }
+    if (f) { tomar(f, 'Imagen pegada (' + Math.max(1, Math.round(f.size / 1024)) + ' KB)'); return true; }
+    return false;
+  }
+  window.addEventListener('paste', e => {
+    const enTexto = e.target && (e.target.tagName === 'TEXTAREA' || e.target.tagName === 'INPUT');
+    if (desdePortapapeles(e.clipboardData)) { e.preventDefault(); return; }
+    if (!enTexto && document.activeElement === zona) nombre.textContent = 'Lo copiado no es una imagen. Copia la captura (Win+Shift+S) e inténtalo de nuevo.';
+  }, true);
+  zona.addEventListener('click', () => { zona.focus(); if (!vista.src) nombre.textContent = 'Ahora presiona Ctrl+V'; });
+  document.getElementById('btn-archivo').addEventListener('click', () => arch.click());
+  document.getElementById('btn-pegar').addEventListener('click', async () => {
+    try {
+      const elementos = await navigator.clipboard.read();
+      for (const el of elementos) {
+        const tipo = el.types.find(t => t.startsWith('image/'));
+        if (tipo) { const blob = await el.getType(tipo); tomar(blob, 'Imagen pegada (' + Math.max(1, Math.round(blob.size / 1024)) + ' KB)'); return; }
+      }
+      nombre.textContent = 'No hay una imagen copiada. Copia la captura (Win+Shift+S) e inténtalo de nuevo.';
+    } catch (err) {
+      zona.focus(); nombre.textContent = 'El navegador no permitió leer el portapapeles: haz clic en el recuadro y presiona Ctrl+V.';
+    }
+  });
+  arch.addEventListener('change', () => { const f = arch.files[0]; if (f) tomar(f, f.name); });
+  zona.addEventListener('dragover', e => { e.preventDefault(); zona.classList.add('sobre'); });
+  zona.addEventListener('dragleave', () => zona.classList.remove('sobre'));
+  zona.addEventListener('drop', e => { e.preventDefault(); zona.classList.remove('sobre');
+    const f = e.dataTransfer.files[0]; if (f) tomar(f, f.name); });
+  form.addEventListener('submit', e => {
+    if (!b64.value && !(arch.files && arch.files[0])) { e.preventDefault(); zona.focus(); nombre.textContent = 'Primero pega o elige la imagen.'; }
+  });
+})();
+</script>
+{% endblock %}

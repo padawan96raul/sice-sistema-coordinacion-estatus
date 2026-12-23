@@ -1,0 +1,118 @@
+.tfs {
+	padding: 24px;
+}
+
+.tfs-regresar {
+	display: inline-block;
+	margin-bottom: 8px;
+}
+
+.tfs-cabecera {
+	display: flex;
+	justify-content: space-between;
+	align-items: flex-start;
+	gap: 16px;
+	margin-bottom: 8px;
+}
+
+.tfs-cabecera h1 {
+	font-size: 1.75rem;
+	font-weight: 700;
+	color: var(--color-guinda, #611232);
+	margin: 0;
+}
+
+.tfs h2 {
+	font-size: 1.25rem;
+	margin-bottom: 12px;
+}
+
+.tfs-sub,
+.tfs-mensaje,
+.tfs-nota {
+	color: #545454;
+	margin: 4px 0 12px;
+}
+
+.tfs-conteos {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+	gap: 16px;
+	margin: 16px 0 24px;
+}
+
+.tfs-conteo p {
+	margin: 0;
+}
+
+.tfs-conteo-tipo {
+	font-weight: 600;
+}
+
+.tfs-conteo-num {
+	font-size: 2rem;
+	font-weight: 700;
+	color: var(--color-guinda, #611232);
+}
+
+.tfs-conteo-fecha {
+	font-size: 0.875rem;
+	color: #545454;
+}
+
+.tfs-paneles {
+	margin-bottom: 24px;
+}
+
+.tfs-datos dt {
+	font-weight: 600;
+}
+
+.tfs-datos dd {
+	margin-bottom: 12px;
+}
+
+.tfs-url {
+	word-break: break-all;
+}
+
+.tfs-resultado {
+	margin-bottom: 24px;
+}
+
+.tfs-cifras {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 24px;
+	list-style: none;
+	padding: 0;
+	margin: 0 0 12px;
+}
+
+.tfs-columnas {
+	max-width: 560px;
+	margin-top: 8px;
+}
+
+.tfs-elementos-cabecera {
+	display: flex;
+	justify-content: space-between;
+	align-items: flex-end;
+	gap: 16px;
+}
+
+.tfs-filtro {
+	min-width: 220px;
+}
+
+.acciones {
+	display: flex;
+	gap: 12px;
+}
+
+/* Bootstrap le da a legend el tamaño de un título; aquí es la etiqueta de un grupo de opciones. */
+.tfs fieldset legend {
+	font-size: 1rem;
+	font-weight: 600;
+	float: none;
+}

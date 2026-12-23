@@ -1,0 +1,24 @@
+/* La página siempre mide al menos la pantalla: el contenido crece y el footer queda al final sin provocar scroll de más. */
+:host {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100vh - 80px);
+}
+
+/* El menú lateral queda a la izquierda y el contenido ocupa el resto; sin sesión solo hay contenido. */
+.app-layout {
+  display: flex;
+  flex: 1 0 auto;
+  align-items: stretch;
+}
+
+.app-contenido {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-width: 0;
+}
+
+footer {
+  margin-top: auto;
+}

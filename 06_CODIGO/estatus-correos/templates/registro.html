@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block titulo %}Crear cuenta{% endblock %}
+{% block contenido %}
+<div class="acceso">
+  <div class="tarjeta acceso-caja" style="max-width:560px">
+    <h1>Crear cuenta</h1>
+    <p class="sub">Elige qué tipo de usuario eres y captura tus datos.</p>
+    <form method="post" autocomplete="on">
+      <div class="campo"><label>Tipo de usuario</label>
+        <div class="opciones-rol">
+          <label><input type="radio" name="rol" value="operativo" {{ 'checked' if f.get('rol', 'operativo') == 'operativo' }}> <b>Operativo</b><br><span class="ayuda">Registro mis proyectos, actualizo su estatus y envío el correo.</span></label>
+          <label><input type="radio" name="rol" value="jefe" {{ 'checked' if f.get('rol') == 'jefe' }}> <b>Jefe de área</b><br><span class="ayuda">Veo el avance, los correos y los dashboards de mi equipo.</span></label>
+        </div>
+        <p class="ayuda" id="aviso-jefe" style="margin-top:6px">Si ya hay un jefe de área en este sistema, tu cuenta de jefe quedará pendiente hasta que él la apruebe en «Cuentas».</p></div>
+      <div class="fila">
+        <div class="campo" style="flex:1"><label for="r-nombre">Nombre completo</label><input id="r-nombre" name="nombre" type="text" required value="{{ f.get('nombre', '') }}" autocomplete="name"></div>
+        <div class="campo" style="flex:1"><label for="r-correo">Correo institucional</label><input id="r-correo" name="correo" type="email" required value="{{ f.get('correo', '') }}" placeholder="nombre@ejemplo.mx" autocomplete="email"></div>
+      </div>
+      <div class="campo"><label for="r-usuario">Usuario</label><input id="r-usuario" name="usuario" type="text" required value="{{ f.get('usuario', '') }}" placeholder="p. ej. usuario.ejemplo" autocomplete="username" pattern="[A-Za-z0-9._-]{3,40}">
+        <div class="ayuda">De 3 a 40 letras, números, punto o guion; sin espacios.</div></div>
+      <div class="fila">
+        <div class="campo" style="flex:1"><label for="r-clave">Contraseña</label><input id="r-clave" name="clave" type="password" autocomplete="new-password" required minlength="8"></div>
+        <div class="campo" style="flex:1"><label for="r-clave2">Repite la contraseña</label><input id="r-clave2" name="clave2" type="password" autocomplete="new-password" required minlength="8"></div>
+      </div>
+      <p class="ayuda">Mínimo 8 caracteres, con letras y números.</p>
+      <div class="acciones">
+        <button class="btn" type="submit">Crear cuenta</button>
+        <a class="btn sec" href="{{ url_for('login') }}">Ya tengo cuenta</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+{% block pie %}
+{{ super() }}
+<script>
+(function () {
+  const aviso = document.getElementById('aviso-jefe');
+  const pintar = () => { aviso.hidden = !document.querySelector('input[name=rol][value=jefe]').checked; };
+  document.querySelectorAll('input[name=rol]').forEach(r => r.addEventListener('change', pintar)); pintar();
+  const nombre = document.getElementById('r-nombre'), correo = document.getElementById('r-correo'), usuario = document.getElementById('r-usuario');
+  correo.addEventListener('input', () => { if (!usuario.dataset.editado) usuario.value = correo.value.split('@')[0].toLowerCase(); });
+  usuario.addEventListener('input', () => { usuario.dataset.editado = '1'; });
+})();
+</script>
+{% endblock %}

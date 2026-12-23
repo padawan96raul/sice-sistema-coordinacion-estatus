@@ -1,0 +1,124 @@
+server:
+  port: ${PORT}
+  servlet:
+    context-path: /mssice-cuentas
+
+spring:
+  jackson:
+    time-zone: ${TZ}
+  application:
+    name: mssice-cuentas
+
+  datasource:
+    driver-class-name: org.postgresql.Driver
+    # El esquema viaja en la URL (currentSchema=...), igual que en los ambientes; las entidades JPA no lo fijan.
+    url: ${SICE_BD_URL}
+    username: ${SICE_BD_USER}
+    password: ${SICE_BD_PASSWORD}
+
+    # OJO: hikari va ANIDADO en datasource. En spring.hikari (un nivel arriba) Spring lo ignora
+    # en silencio y el pool se queda con los valores por omision.
+    hikari:
+      pool-name: ${spring.application.name}
+      minimum-idle: ${POOL_MIN_IDLE}
+      maximum-pool-size: ${POOL_MAX_SIZE}
+      idle-timeout: ${POOL_IDLE_TIMEOUT}
+      max-lifetime: ${POOL_LIFETIME}
+      connection-timeout: ${POOL_CONNECTION_TIMEOUT}
+
+  jpa:
+    show-sql: ${JPA_SHOW_SQL}
+    # Cierra la sesion de Hibernate al salir del service, no al terminar la respuesta HTTP.
+    # Con el valor por omision (true) la conexion se queda tomada mientras se serializa el JSON,
+    # y una relacion perezosa se carga sola desde la capa web: son consultas que nadie escribio
+    # y que no se ven hasta que hay carga. Spring avisa de esto al arrancar si no se apaga.
+    open-in-view: false
+    hibernate:
+      ddl-auto: none
+      naming:
+        physical-strategy: org.hibernate.boot.model.naming.PhysicalNamingStrategyStandardImpl
+    properties:
+      hibernate:
+        jdbc.lob.non_contextual_creation: true
+        proc.param_null_passing: true
+
+  # Las tablas las crean las migraciones de db/migration, nunca Hibernate (ddl-auto: none).
+  # Usa la URL de la aplicacion (con su currentSchema=...) pero su propio usuario: en DS el owner,
+  # porque las migraciones crean objetos; en QA y PR el de la aplicacion, porque solo valida.
+  # La aplicacion nunca se conecta como owner (BD-USR-02).
+  flyway:
+    user: ${FLYWAY_USER}
+    password: ${FLYWAY_PASSWORD}
+    locations: classpath:db/migration
+    # Una base que ya tiene las tablas (creadas por el DBA) arranca con FLYWAY_BASELINE=true:
+    # registra la version 1 sin ejecutarla y aplica solo las posteriores.
+    baseline-on-migrate: ${FLYWAY_BASELINE}
+    baseline-version: 1
+    # Nunca borrar el esquema desde la aplicacion.
+    clean-disabled: true
+    validate-migration-naming: true
+
+app:
+  zona-horaria: ${TZ}
+  # migrar (DS: aplica las pendientes al arrancar), validar (QA y PR: el DBA aplica los scripts y
+  # el servicio no arranca si la base no tiene las mismas migraciones que el codigo) o apagado.
+  flyway:
+    modo: ${FLYWAY_MODO}
+  # Este micro FIRMA los tokens de SICE. Los demas micros usan el mismo JWT_SECRET y JWT_ISSUER para validarlos.
+  seguridad:
+    jwt:
+      secret: ${JWT_SECRET}
+      issuer: ${JWT_ISSUER}
+      # El access dura poco porque los demas micros no consultan la lista de revocados (ListaNegraTokens).
+      minutos-acceso: ${JWT_MINUTOS_ACCESO}
+      minutos-refresh: ${JWT_MINUTOS_REFRESH}
+  # directorio (OpenShift: Directorio Activo, 18/12/2026) o local (servidor del equipo en la PC del jefe, con
+  # contrasenas propias de SICE, 22/12/2026). Con local no se leen las variables AD_*.
+  autenticacion:
+    modo: ${SICE_AUTENTICACION}
+  # Llave AES-256 (32 bytes en Base64) con la que se cifra la contrasena del Instituto de cada persona para TFS y el
+  # correo (sicet_conexion_institucional, 22/12/2026). Credencial: del Secret o del lanzador, nunca de un archivo del repo.
+  # La misma en mssice-cuentas (cifra), mssice-tfs y mssice-envios (descifran).
+  conexion:
+    llave: ${SICE_LLAVE_CREDENCIALES}
+  # Directorio Activo: solo autentica. SICE no guarda contrasenas (decision del 18/12/2026).
+  directorio:
+    url: ${AD_URL}
+    # Como se arma el usuario del bind, con el marcador {usuario}: por ejemplo {usuario}@<dominio>.
+    principal: ${AD_PRINCIPAL}
+    exigir-tls: ${AD_EXIGIR_TLS}
+    timeout-ms: ${AD_TIMEOUT_MS}
+
+# -- Swagger / OpenAPI --
+springdoc:
+  api-docs:
+    path: /docs/api-docs
+    enabled: ${DOCS_ENABLED}
+  swagger-ui:
+    path: ${SWAGGER_ROUTE}
+    enabled: ${SWAGGER_ENABLED}
+    tags-sorter: alpha
+    operations-sorter: alpha
+    doc-expansion: none
+    display-request-duration: true
+
+# -- Actuator --
+management:
+  endpoints:
+    web:
+      base-path: /actuator
+      exposure:
+        include: health, info, metrics
+  endpoint:
+    health:
+      show-details: ${HEALTH_DETAILS}
+    auditevents:
+      enabled: true
+  health:
+    defaults:
+      enabled: false
+    ping:
+      enabled: true
+  info:
+    java:
+      enabled: true

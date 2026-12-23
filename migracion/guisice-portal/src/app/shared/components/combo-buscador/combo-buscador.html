@@ -1,0 +1,15 @@
+<div class="combo">
+	<input type="text" class="form-control campo-control" role="combobox" aria-autocomplete="list" autocomplete="off"
+		[placeholder]="placeholder()" [disabled]="deshabilitado()" [value]="texto()" [attr.aria-expanded]="abierto()"
+		(input)="escribir($any($event.target).value)" (focus)="abierto.set(true)" (blur)="cerrar()" (keydown.escape)="cerrar()" />
+
+	@if (abierto() && !deshabilitado()) {
+	<ul class="combo-lista" role="listbox">
+		@for (opcion of filtradas(); track opcion.id) {
+		<li role="option" [class.activa]="opcion.id === valor()" [attr.aria-selected]="opcion.id === valor()" (mousedown)="$event.preventDefault(); elegir(opcion)">{{ opcion.nombre }}</li>
+		} @empty {
+		<li class="combo-vacio">Sin resultados</li>
+		}
+	</ul>
+	}
+</div>

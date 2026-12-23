@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% block titulo %}Dashboard{% endblock %}
+
+{% block contenido %}
+{% set colores_sev = ['#b3261e', '#d9822b', '#c9a227', '#5b7bb4', '#8a93a3'] %}
+<div class="grupo-cab">
+  <div><h1>Dashboard de estatus</h1>
+    <p class="sub" style="margin:0">Avance de casos de prueba, tareas y hallazgos de TFS por proyecto. Semana {{ ahora.strftime('%d/%m/%Y') }}.</p></div>
+  <div class="acciones">
+    <form class="filtro" method="get">
+      <select name="usuario_id" onchange="this.form.submit()">
+        <option value="">Todos los usuarios</option>
+        {% for u in usuarios %}<option value="{{ u.id }}" {{ 'selected' if uid == u.id }}>{{ u.nombre }}</option>{% endfor %}
+      </select>
+    </form>
+    <form class="en-linea" method="post" action="{{ url_for('sincronizar_todo') }}"><button class="btn sec" title="Lee las carpetas de importación de todos los proyectos">⟳ Actualizar datos TFS</button></form>
+    <a class="btn" href="{{ url_for('rapido', usuario_id=uid) }}">Actualización rápida</a>
+  </div>
+</div>
+<br>
+
+<div class="kpis">
+  <div class="kpi"><div class="et">Proyectos activos</div><div class="val">{{ kpis.activos }}</div><div class="det">de {{ kpis.total }} registrados</div></div>
+  <div class="kpi"><div class="et">Avance de casos de prueba</div><div class="val">{{ kpis.avance }}%</div>
+    <div class="progreso" style="margin:6px 0 4px"><span style="width:{{ kpis.avance }}%"></span></div>
+    <div class="det">{{ kpis.cp_d }} diseñados de {{ kpis.cp_i }} identificados</div></div>
+  <div class="kpi"><div class="et">Hallazgos abiertos</div><div class="val" style="color:{{ 'var(--error)' if kpis.abiertos else 'inherit' }}">{{ kpis.abiertos }}</div><div class="det">en proyectos activos (TFS)</div></div>
+  <div class="kpi"><div class="et">Envíos esta semana</div><div class="val">{{ kpis.envios_ok }}</div>
+    <div class="det">{% if kpis.envios_error %}<span style="color:var(--error)">{{ kpis.envios_error }} con error</span>{% else %}sin errores{% endif %}</div></div>
+</div>
+
+{% if not tarjetas %}
+<div class="tarjeta"><p class="muted" style="margin:0">No hay proyectos todavía. <a href="{{ url_for('proyecto_form') }}">Crea el primero</a>.</p></div>
+{% endif %}
+
+<div class="rejilla">
+{% for t in tarjetas %}{% set p = t.p %}{% set m = t.m %}
+  <div class="proy {{ '' if p.activo else 'pausado' }}">
+    <div class="fila-m" style="align-items:flex-start">
+      <div><h3><a href="{{ url_for('proyecto_dashboard', pid=p.id) }}" style="color:inherit;text-decoration:none">{{ p.nombre }}</a></h3>
+        <div class="meta">{{ p.usuario_nombre }} → {{ p.destinatario_nombre or p.para }}</div></div>
+      {% if not p.activo %}<span class="chip">Pausado</span>
+      {% elif t.ultimo %}<span class="chip {{ 'ok' if t.ultimo.estado=='enviado' else ('error' if t.ultimo.estado=='error' else 'aviso') }}" title="{{ t.ultimo.fecha }}">{{ t.ultimo.estado }}</span>{% endif %}
+    </div>
+
+    <div>
+      <div class="fila-m"><span>Casos de prueba</span><b>{{ m.avance_cp }}% · {{ m.cp_disenados }}/{{ m.cp_identificados }}</b></div>
+      <div class="progreso" style="margin-top:5px"><span style="width:{{ m.avance_cp }}%"></span></div>
+    </div>
+
+    <div>
+      <div class="fila-m" style="margin-bottom:6px"><span>Tareas ({{ m.tareas_total }})</span></div>
+      <div class="chips">
+        {% for est, n in m.tareas_estado.most_common() %}
+        <span class="chip {{ 'ok' if est=='Concluido' else ('aviso' if est=='En proceso' else ('error' if est=='Bloqueado' else '')) }}">{{ est }} {{ n }}</span>
+        {% else %}<span class="muted" style="font-size:12px">Sin tareas</span>{% endfor %}
+      </div>
+    </div>
+
+    <div>
+      <div class="fila-m"><span>Hallazgos TFS</span>
+        <b>{% if m.hallazgos_total %}<span style="color:{{ 'var(--error)' if m.hallazgos_abiertos else 'var(--ok)' }}">{{ m.hallazgos_abiertos }} abiertos</span> · {{ m.hallazgos_cerrados }} cerrados{% else %}<span class="muted" style="font-weight:400">{{ 'Sin hallazgos' if p.tfs_importaciones and 'hallazgo' in p.tfs_importaciones else 'Sin datos de TFS' }}</span>{% endif %}</b></div>
+      {% if m.hallazgos_abiertos and m.por_severidad|selectattr('severidad', 'ne', 'Sin criticidad')|list %}
+      <div class="sev" style="margin-top:6px" title="Hallazgos abiertos por criticidad">
+        {% for s in m.por_severidad if s.abiertos %}<span style="width:{{ (s.abiertos * 100 / m.hallazgos_abiertos)|round(1) }}%;background:{{ colores_sev[loop.index0 if loop.index0 < 5 else 4] }}"></span>{% endfor %}
+      </div>
+      <div class="leyenda">{% for s in m.por_severidad if s.abiertos %}<span><i style="background:{{ colores_sev[loop.index0 if loop.index0 < 5 else 4] }}"></i>{{ s.severidad }}: {{ s.abiertos }}</span>{% endfor %}</div>
+      {% endif %}
+      {% if t.por_resp and t.por_resp[0][0] != 'Sin asignar' or t.por_resp|length > 1 %}
+      <div class="leyenda" title="Hallazgos abiertos por responsable"><span class="muted">Abiertos por responsable:</span>{% for r, n in t.por_resp %}<span>{{ r }}: <b>{{ n }}</b></span>{% endfor %}</div>
+      {% endif %}
+      {% if p.tfs_error %}<div style="color:var(--error);font-size:12px;margin-top:4px">⚠ {{ p.tfs_error }}</div>
+      {% elif p.tfs_ultima_sync %}<div class="meta" style="margin-top:4px">Datos de TFS cargados {{ p.tfs_ultima_sync|fecha }}</div>{% endif %}
+    </div>
+
+    <div class="tend">
+      <div><div class="et">Avance CP por semana</div>{{ t.spark_cp }}</div>
+      <div><div class="et">Hallazgos abiertos por semana</div>{{ t.spark_hall }}</div>
+    </div>
+
+    <div class="fila-m" style="border-top:1px solid var(--linea);padding-top:10px">
+      <span class="meta">Próximo envío: <b style="color:var(--tinta)">{{ t.proximo|fecha_hora if t.proximo else '—' }}</b></span>
+    </div>
+    <div class="acciones">
+      <a class="btn peq" href="{{ url_for('proyecto_dashboard', pid=p.id) }}">Dashboard del proyecto</a>
+      <a class="btn sec peq" href="{{ url_for('vista_previa', pid=p.id) }}">Vista previa</a>
+      <a class="btn sec peq" href="{{ url_for('proyecto_form', pid=p.id) }}">Editar</a>
+      <a class="btn sec peq" href="{{ url_for('proyecto_importar', pid=p.id) }}">Importar TFS</a>
+      {% if p.tfs_enlace %}<a class="btn sec peq" href="{{ p.tfs_enlace }}" target="_blank" rel="noopener" title="{{ p.tfs_enlace }}">Abrir en TFS ↗</a>{% endif %}
+        <a class="btn sec peq" href="{{ url_for('proyecto_avance', pid=p.id) }}">Avance de ejecución</a>
+      {% if p.import_carpeta %}<form class="en-linea" method="post" action="{{ url_for('proyecto_sincronizar', pid=p.id) }}"><button class="btn sec peq" title="Leer carpeta {{ p.import_carpeta }}">⟳ Carpeta</button></form>{% endif %}
+      {% if t.url_q %}<a class="btn sec peq" href="{{ t.url_q }}" target="_blank" rel="noopener">Abrir consulta en TFS ↗</a>{% endif %}
+    </div>
+  </div>
+{% endfor %}
+</div>
+
+{% if abiertos %}
+<div class="tarjeta">
+  <div class="grupo-cab"><h2>Hallazgos abiertos ({{ n_abiertos }})</h2>
+    <span class="muted" style="font-size:13px">Ordenados por criticidad · {{ 'primeros 60' if n_abiertos > 60 else 'todos' }}</span></div>
+  <table class="lista">
+    <tr><th>ID</th><th>Proyecto</th><th>Título</th><th>Criticidad</th><th>Estado</th><th>Asignado</th><th style="text-align:right">Días abierto</th></tr>
+    {% for x in abiertos %}{% set h = x.h %}
+    <tr>
+      <td><a href="{{ h.url }}" target="_blank" rel="noopener">{{ h.tfs_id }}</a></td>
+      <td>{{ x.proyecto }}</td>
+      <td>{{ h.titulo }}</td>
+      <td>{{ h.severidad or '—' }}</td>
+      <td>{{ h.estado }}</td>
+      <td>{{ h.asignado or '—' }}</td>
+      <td class="num">{{ x.dias if x.dias is not none else '—' }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,122 @@
+<section class="cuentas" aria-labelledby="titulo-cuentas">
+	<header class="cuentas-cabecera">
+		<div>
+			<h1 id="titulo-cuentas">Cuentas</h1>
+			<p class="cuentas-sub">Quién entra a SICE y con qué rol. {{ isLocal() ? 'Cada persona entra con su usuario y su contraseña de SICE.' : 'Cada persona entra con su usuario y contraseña de red.' }}</p>
+		</div>
+		@if (editando() === null) {
+		<button type="button" class="btn btn-primary" (click)="nueva()">Nueva cuenta</button>
+		}
+	</header>
+
+	@if (temporal(); as t) {
+	<div class="alert alert-warning temporal" role="status">
+		<p class="mb-1"><strong>Contraseña temporal de {{ t.nombre }}</strong> (usuario <code>{{ t.usuario }}</code>):</p>
+		<p class="temporal-valor mb-1"><code>{{ t.contrasena }}</code></p>
+		<p class="mb-2 small">Entrégasela a la persona. Al entrar, SICE le pedirá cambiarla. No se vuelve a mostrar: si se pierde, restablécela otra vez.</p>
+		<button type="button" class="btn btn-sm btn-outline-secondary" (click)="cerrarTemporal()">Ya la entregué</button>
+	</div>
+	}
+	@if (aviso(); as texto) {
+	<div class="alert alert-success" role="status">{{ texto }}</div>
+	}
+	@if (error(); as mensaje) {
+	<div class="alert alert-danger" role="alert">{{ mensaje }}</div>
+	}
+
+	@if (editando() !== null) {
+	<form class="cuenta-formulario card" [formGroup]="formulario" (ngSubmit)="guardar()" novalidate aria-labelledby="titulo-formulario">
+		<div class="card-body">
+			<h2 id="titulo-formulario">{{ esAlta() ? 'Nueva cuenta' : 'Editar cuenta' }}</h2>
+			<div class="row g-3">
+				<div class="col-md-6">
+					<label class="form-label" for="usuario">{{ isLocal() ? 'Usuario' : 'Usuario de red' }} *</label>
+					<input id="usuario" class="form-control" formControlName="usuario" maxlength="50" placeholder="nombre.apellido"
+						autocapitalize="none" spellcheck="false" [class.is-invalid]="invalido('usuario')" aria-describedby="usuario-ayuda usuario-error">
+					@if (esAlta()) { <div id="usuario-ayuda" class="form-text">{{ isLocal() ? 'Por ejemplo nombre.apellido. Al guardar se genera su contraseña temporal.' : 'Sin dominio: el mismo con el que entra a Windows.' }}</div> }
+					@else { <div id="usuario-ayuda" class="form-text">El usuario no cambia.</div> }
+					@if (invalido('usuario')) { <div id="usuario-error" class="invalid-feedback">Escribe el usuario sin dominio (letras, números, punto, guion).</div> }
+				</div>
+				<div class="col-md-6">
+					<label class="form-label" for="nombreCuenta">Nombre *</label>
+					<input id="nombreCuenta" class="form-control" formControlName="nombre" maxlength="150" [class.is-invalid]="invalido('nombre')" aria-describedby="nombre-error">
+					@if (invalido('nombre')) { <div id="nombre-error" class="invalid-feedback">Escribe el nombre de la persona.</div> }
+				</div>
+				<div class="col-md-6">
+					<label class="form-label" for="correoCuenta">Correo</label>
+					<input id="correoCuenta" class="form-control" type="email" formControlName="correo" maxlength="254" [class.is-invalid]="invalido('correo')" aria-describedby="correo-error">
+					@if (invalido('correo')) { <div id="correo-error" class="invalid-feedback">Escribe un correo válido.</div> }
+				</div>
+				<div class="col-md-6">
+					<label class="form-label" for="cveRol">Rol *</label>
+					<select id="cveRol" class="form-select" formControlName="cveRol" aria-describedby="rol-ayuda">
+						@for (r of roles; track r.cve) { <option [value]="r.cve">{{ r.nombre }}</option> }
+					</select>
+					@if (editandoMiCuenta()) { <div id="rol-ayuda" class="form-text">No puedes cambiar tu propio rol; pídeselo a otro jefe de área.</div> }
+				</div>
+			</div>
+			<div class="acciones">
+				<button type="submit" class="btn btn-primary" [disabled]="guardando()">{{ guardando() ? 'Guardando…' : 'Guardar' }}</button>
+				<button type="button" class="btn btn-outline-secondary" (click)="cancelar()" [disabled]="guardando()">Cancelar</button>
+			</div>
+		</div>
+	</form>
+	}
+
+	<div class="cuentas-busqueda">
+		<label class="form-label" for="busquedaCuentas">Buscar por usuario o nombre</label>
+		<input #caja id="busquedaCuentas" class="form-control" type="search" [value]="busqueda()" (keyup.enter)="buscar(caja.value)" (search)="buscar(caja.value)">
+	</div>
+
+	@if (cargando()) {
+	<p class="cuentas-mensaje">Cargando…</p>
+	} @else if (!hayCuentas() && !error()) {
+	<p class="cuentas-mensaje">
+		@if (busqueda()) { No hay cuentas que coincidan con «{{ busqueda() }}». } @else { No hay cuentas registradas. }
+	</p>
+	} @else if (hayCuentas()) {
+	<p class="cuentas-resumen">{{ totalElementos() }} cuenta(s)@if (pendientes()) { · {{ pendientes() }} por aprobar en esta página }</p>
+	<div class="table-responsive">
+		<table class="table table-hover align-middle">
+			<thead>
+				<tr>
+					<th scope="col">{{ isLocal() ? 'Usuario' : 'Usuario de red' }}</th>
+					<th scope="col">Nombre</th>
+					<th scope="col">Correo</th>
+					<th scope="col">Rol</th>
+					<th scope="col">Estado</th>
+					<th scope="col">Último acceso</th>
+					<th scope="col"><span class="visually-hidden">Acciones</span></th>
+				</tr>
+			</thead>
+			<tbody>
+				@for (c of cuentas(); track c.idCuenta) {
+				<tr>
+					<td>{{ c.usuario }}@if (esMia(c)) { <span class="tu-cuenta">(tú)</span> }</td>
+					<td>{{ c.nombre }}</td>
+					<td>{{ c.correo ?? '—' }}</td>
+					<td>{{ c.rol }}</td>
+					<td>
+						@if (c.isPendiente) { <span class="estado estado-pendiente">Por aprobar</span> } @else { <span class="estado estado-activo">Activa</span> }
+					</td>
+					<td>{{ fecha(c.ultimoAcceso) }}</td>
+					<td class="text-end acciones-fila">
+						@if (c.isPendiente) {
+						<button type="button" class="btn btn-link" (click)="aprobar(c)" [attr.aria-label]="'Aprobar la cuenta de ' + c.nombre">Aprobar</button>
+						}
+						<button type="button" class="btn btn-link" (click)="editar(c)" [attr.aria-label]="'Editar la cuenta de ' + c.nombre">Editar</button>
+						@if (isLocal() && !esMia(c)) {
+						<button type="button" class="btn btn-link" (click)="confirmarRestablecer(c)" [attr.aria-label]="'Restablecer la contraseña de ' + c.nombre">Restablecer contraseña</button>
+						}
+						@if (!esMia(c)) {
+						<button type="button" class="btn btn-link text-danger" (click)="confirmarBaja(c)" [attr.aria-label]="'Dar de baja la cuenta de ' + c.nombre">Dar de baja</button>
+						}
+					</td>
+				</tr>
+				}
+			</tbody>
+		</table>
+	</div>
+	<app-paginador [totalElementos]="totalElementos()" [pagina]="pagina()" [filas]="tamanoPagina" etiqueta="cuentas" (paginaCambiada)="cambiarPagina($event)" />
+	}
+</section>

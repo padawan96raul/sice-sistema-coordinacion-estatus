@@ -1,0 +1,32 @@
+# Solo para las pruebas: el application.yaml real no trae valores y en los ambientes llegan como variables de entorno.
+# Las pruebas de controller (@WebMvcTest) no levantan JPA, por eso la conexion nunca se abre.
+PORT: 8080
+TZ: America/Mexico_City
+SICE_BD_URL: jdbc:postgresql://localhost:5432/sicesdds?currentSchema=estatus
+SICE_BD_USER: pruebas_app
+SICE_BD_PASSWORD: postgres
+POOL_MIN_IDLE: 1
+POOL_MAX_SIZE: 5
+POOL_IDLE_TIMEOUT: 600000
+POOL_LIFETIME: 1800000
+POOL_CONNECTION_TIMEOUT: 30000
+JWT_SECRET: clave-hmac-sha256-exclusiva-de-las-pruebas-unitarias-0123456789
+JWT_ISSUER: mssice-cuentas
+JWT_MINUTOS_ACCESO: 15
+JWT_MINUTOS_REFRESH: 20
+SICE_AUTENTICACION: directorio
+AD_URL: ldap://127.0.0.1:1
+AD_PRINCIPAL: uid={usuario},ou=personas,dc=ejemplo,dc=mx
+AD_EXIGIR_TLS: false
+AD_TIMEOUT_MS: 2000
+JPA_SHOW_SQL: true
+DOCS_ENABLED: true
+SWAGGER_ENABLED: true
+SWAGGER_ROUTE: /swagger-ui.html
+HEALTH_DETAILS: never
+FLYWAY_MODO: apagado
+FLYWAY_BASELINE: false
+FLYWAY_USER: pruebas_owner
+FLYWAY_PASSWORD: postgres
+# Llave de prueba (32 bytes en cero), solo para las pruebas: nunca se usa fuera de ellas.
+SICE_LLAVE_CREDENCIALES: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=

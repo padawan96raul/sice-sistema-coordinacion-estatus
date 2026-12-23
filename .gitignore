@@ -1,0 +1,17 @@
+# Datos de operación: nunca entran al repositorio
+*.db
+*.db-journal
+estado.json
+06_CODIGO/estatus-correos/salida/
+06_CODIGO/estatus-correos/adjuntos/
+06_CODIGO/estatus-correos/demo/
+.env
+.env.*
+!.env.example
+
+# Entorno y caché
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+06_CODIGO/pruebas-robot/resultados/

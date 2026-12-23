@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block titulo %}Iniciar sesión{% endblock %}
+{% block contenido %}
+<div class="acceso">
+  <div class="tarjeta acceso-caja">
+    <img class="acceso-icono" src="{{ url_for('static', filename='img/sice-180.png') }}" alt="SICE" width="64" height="64">
+    <h1>Iniciar sesión</h1>
+    <p class="sub"><b>SICE</b> · Sistema de Coordinación de Estatus. Estatus semanal y avance de los proyectos de QA.</p>
+    {% if DEMO %}<div class="aviso" style="font-size:13px"><b>Demostración.</b> Entra con un clic o con usuario <code>demo.operativo</code> / <code>demo.jefe</code> y contraseña <code>{{ CLAVE_DEMO }}</code>.
+      <div class="acciones" style="margin-top:8px">
+        <a class="btn peq" href="{{ url_for('demostracion_perfil', rol='operativo') }}">Entrar como operativo</a>
+        <a class="btn sec peq" href="{{ url_for('demostracion_perfil', rol='jefe') }}">Entrar como jefe de área</a>
+      </div></div>{% endif %}
+    <form method="post" autocomplete="on">
+      <div class="campo"><label for="usuario">Usuario</label>
+        <input id="usuario" name="usuario" type="text" autocomplete="username" required autofocus></div>
+      <div class="campo"><label for="clave">Contraseña</label>
+        <input id="clave" name="clave" type="password" autocomplete="current-password" required></div>
+      <button class="btn" type="submit" style="width:100%">Entrar</button>
+      <p style="text-align:right;margin:10px 0 0;font-size:13px"><a href="{{ url_for('recuperar') }}">¿Olvidaste tu contraseña?</a></p>
+    </form>
+    <div class="sep-acceso"><span>¿No tienes cuenta?</span></div>
+    <a class="btn sec" href="{{ url_for('registro') }}" style="width:100%;text-align:center">Crear cuenta</a>
+
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,46 @@
+<section class="conexion" aria-labelledby="titulo-conexion">
+	<header>
+		<h1 id="titulo-conexion">Mi conexión a TFS y correo</h1>
+		<p class="conexion-sub">
+			SICE consulta los hallazgos en TFS y envía tu correo de estatus con tu cuenta del Instituto, la misma con la que entras a
+			la red. Como esa contraseña cambia cada mes, cuando la actualices en el Instituto escríbela aquí también.
+			Se guarda cifrada en el servidor del equipo y nadie la puede ver, ni el jefe de área.
+		</p>
+	</header>
+
+	@if (error(); as m) { <div class="alert alert-danger" role="alert">{{ m }}</div> }
+	@if (cargando()) { <p class="conexion-sub" role="status">Cargando…</p> }
+
+	@if (conexion.estado(); as e) {
+	<dl class="conexion-estado">
+		<div><dt>Estado</dt><dd id="conexion-estado">
+			@if (!e.ind_capturada) { Sin capturar }
+			@else if (e.stp_rechazo_tfs || e.stp_rechazo_correo) { Rechazada }
+			@else if (e.ind_vencida) { Por actualizar }
+			@else { Vigente }
+		</dd></div>
+		@if (e.stp_actualizada) { <div><dt>Última actualización</dt><dd>{{ fecha(e.stp_actualizada) }} (hace {{ e.num_dias }} días)</dd></div> }
+		@if (e.stp_rechazo_tfs) { <div><dt>TFS la rechazó</dt><dd>{{ fecha(e.stp_rechazo_tfs) }}</dd></div> }
+		@if (e.stp_rechazo_correo) { <div><dt>El correo la rechazó</dt><dd>{{ fecha(e.stp_rechazo_correo) }}</dd></div> }
+	</dl>
+	@if (e.ind_pedir && e.des_motivo) { <p class="conexion-motivo" role="alert" id="conexion-motivo">{{ e.des_motivo }}</p> }
+
+	<form class="card" (submit)="$event.preventDefault(); guardar()" autocomplete="off">
+		<div class="card-body">
+			<label class="form-label" for="conexion-usuario">Usuario del Instituto</label>
+			<input class="form-control" id="conexion-usuario" [value]="usuario()" (input)="usuario.set($any($event.target).value)"
+			       aria-describedby="conexion-usuario-ayuda" autocomplete="username" />
+			<p class="form-text" id="conexion-usuario-ayuda">Tu usuario de red, solo o como DOMINIO\usuario si así entras a TFS.</p>
+
+			<label class="form-label mt-3" for="conexion-password">{{ e.ind_capturada ? 'Contraseña nueva del Instituto' : 'Contraseña del Instituto' }}</label>
+			<input class="form-control" id="conexion-password" type="password" [value]="password()"
+			       (input)="password.set($any($event.target).value)" autocomplete="new-password" maxlength="256" />
+
+			<div class="conexion-botones">
+				<button type="submit" class="btn btn-primary" [disabled]="!password() || guardando()">Guardar contraseña</button>
+			</div>
+			@if (aviso(); as m) { <div class="alert alert-success mt-3" role="status">{{ m }}</div> }
+		</div>
+	</form>
+	}
+</section>

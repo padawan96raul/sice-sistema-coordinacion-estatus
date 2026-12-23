@@ -1,0 +1,59 @@
+{
+  "campos": {
+    "avance_json": "{\"titulo\": \"Receta Colectiva (Sprint 4)\", \"ejecucion\": {\"mostrar\": true, \"modo_total\": \"promedio\", \"filas\": [{\"nombre\": \"HU001 Solicitud de receta colectiva\", \"total\": 28, \"exitosos\": 24, \"fallidos\": 2, \"pendientes\": \"\", \"obs\": \"Fallidos: CP007, CP012\"}, {\"nombre\": \"HU002 Autorización por jefe de servicio\", \"total\": 22, \"exitosos\": 22, \"fallidos\": 0, \"pendientes\": \"\", \"obs\": \"\"}, {\"nombre\": \"HU003 Surtido en farmacia hospitalaria\", \"total\": 26, \"exitosos\": 15, \"fallidos\": 3, \"pendientes\": \"\", \"obs\": \"Pendientes por ambiente\"}, {\"nombre\": \"HU004 Reporte de consumo por servicio\", \"total\": 14, \"exitosos\": 6, \"fallidos\": 0, \"pendientes\": \"\", \"obs\": \"\"}], \"identificados\": \"96\"}, \"resumen\": {\"mostrar\": true, \"titulo\": \"Resumen Diario de Actividades y Avance (Estatus reportado al PM)\", \"actividades\": [{\"nombre\": \"Análisis de Prototipo/HU/CU/Requerimiento\", \"avance\": 100, \"peso\": 10, \"fuente\": \"manual\"}, {\"nombre\": \"Diseño de casos de prueba\", \"avance\": 0, \"peso\": 30, \"fuente\": \"diseno\"}, {\"nombre\": \"Ejecución de pruebas\", \"avance\": 0, \"peso\": 60, \"fuente\": \"ejecucion\"}]}, \"enlaces\": {\"mostrar\": true, \"recordatorio\": \"** Recuerda que para consultar en TFS:\\n* Debes contar con Usuario y Contraseña Metro\\n* Debes estar dado de alta en el Proyecto\\n* En caso de que no estés dado de alta, solicitar al Líder Técnico del Proyecto el alta en TFS\", \"lista\": [{\"texto\": \"Para mayor detalle de los issues y/o gráficas del Sprint actual, consultar el enlace:\", \"url\": \"http://tfs.ejemplo.local:8080/tfs/PM/Receta/_dashboards\"}, {\"texto\": \"Para el detalle de la documentación del proyecto (casos de prueba, evidencias y entregables), consultar el enlace de SharePoint:\", \"url\": \"https://sharepoint.ejemplo.mx/sites/QA/Receta\"}]}, \"diseno_auto_v48\": true}",
+    "nota": "Las pruebas de este ciclo se realizan en el ambiente de QA. Corte de la semana del 7 de diciembre."
+  },
+  "archivos": [],
+  "tareas": [
+    {
+      "id": 1,
+      "proyecto_id": 1,
+      "orden": 0,
+      "descripcion": "Asistencia a Dailys toda la semana",
+      "estado": "Concluido",
+      "observaciones": "{dias_daily}\nHorario de {horario}",
+      "origen": "manual",
+      "tfs_id": null,
+      "recurrente": 1
+    },
+    {
+      "id": 2,
+      "proyecto_id": 1,
+      "orden": 1,
+      "descripcion": "Diseño de casos de prueba de surtido colectivo",
+      "estado": "Concluido",
+      "observaciones": "",
+      "origen": "manual",
+      "tfs_id": null,
+      "recurrente": 0
+    },
+    {
+      "id": 3,
+      "proyecto_id": 1,
+      "orden": 2,
+      "descripcion": "Ejecución de pruebas funcionales Sprint 4",
+      "estado": "En proceso",
+      "observaciones": "Avance conforme a lo planeado",
+      "origen": "manual",
+      "tfs_id": null,
+      "recurrente": 0
+    },
+    {
+      "id": 4,
+      "proyecto_id": 1,
+      "orden": 3,
+      "descripcion": "Validación de correcciones de hallazgos",
+      "estado": "Pendiente",
+      "observaciones": "En espera de despliegue en QA",
+      "origen": "manual",
+      "tfs_id": null,
+      "recurrente": 0
+    }
+  ],
+  "casos": [],
+  "_meta": {
+    "proyecto_id": 1,
+    "tipo": "estatus",
+    "fecha": "2026-12-09 16:07:01"
+  }
+}

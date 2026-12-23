@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+{% from "_equipo_macros.html" import pct, dona_ley, barra_pct, estado_pub %}
+{% block titulo %}Dashboard{% endblock %}
+{% block contenido %}
+<div class="vista-equipo">
+<div class="grupo-cab">
+  <div><h1>Dashboard</h1>
+    <p class="sub" style="margin:0">{% if vista == 'general' %}Todo el equipo: avance, sprint o ciclo e incidencias.{% else %}Proyecto <b>{{ p.nombre }}</b> de {{ e.operativo.nombre }} con sus datos de TFS.{% endif %}</p></div>
+  <form method="get" class="selector-dash" role="search">
+    <label for="sel-proy">Ver</label>
+    <select id="sel-proy" name="p" onchange="this.form.requestSubmit()">
+      <option value="">Dashboard general del equipo</option>
+      {% for x in proyectos %}<option value="{{ x.clave }}:{{ x.pid }}" {{ 'selected' if sel == x.clave ~ ':' ~ x.pid }}>{{ x.nombre }} — {{ x.operativo }}</option>{% endfor %}
+    </select>
+  </form>
+</div>
+<nav class="tabs-proy" aria-label="Tipo de dashboard">
+  <a href="{{ url_for('equipo_dashboard') }}" class="{{ 'activo' if vista == 'general' }}">General</a>
+  {% if vista == 'proyecto' %}<a href="#" class="activo">Proyecto: {{ p.nombre }}</a>{% else %}<span class="tab-ayuda">Elige un proyecto arriba para ver su dashboard de TFS</span>{% endif %}
+</nav>
+
+{% if vista == 'general' %}
+<div class="kpis">
+  <div class="kpi"><div class="et">Avance promedio</div><div class="val">{{ r.kpi.avance }}%</div><div class="progreso" style="margin:6px 0 4px"><span style="width:{{ r.kpi.avance }}%"></span></div><div class="det">{{ r.kpi.proyectos }} proyectos activos</div></div>
+  <div class="kpi"><div class="et">Incidencias abiertas</div><div class="val" style="color:{{ 'var(--error)' if r.kpi.abiertas else 'inherit' }}">{{ r.kpi.abiertas }}</div><div class="det">{{ r.kpi.pct_cerradas }}% cerradas de {{ r.kpi.abiertas + r.kpi.cerradas }}</div></div>
+  <div class="kpi"><div class="et">Correos esta semana</div><div class="val">{{ r.kpi.envios_semana }}</div><div class="det">{% if r.kpi.errores %}<span style="color:var(--error)">{{ r.kpi.errores }} con error</span>{% else %}sin errores{% endif %}</div></div>
+  <div class="kpi"><div class="et">Operativos</div><div class="val">{{ r.kpi.operativos }}</div><div class="det">{% if r.kpi.desactualizados %}<span style="color:var(--error)">{{ r.kpi.desactualizados }} sin publicar</span>{% else %}todos al día{% endif %}</div></div>
+</div>
+
+<div class="rejilla-2">
+  <div class="tarjeta">
+    <h2>Avance por operativo</h2>
+    <div class="barras">
+    {% for o in operativos %}
+      <div class="bfila"><span class="bnom"><a href="{{ url_for('equipo_resumen', op=o.clave) }}">{{ o.nombre }}</a></span>
+        <span class="bpista"><span class="bbarra" style="width:{{ [o.avance or 0, 1.5 if o.avance else 0]|max }}%;background:{{ '#008a17' if (o.avance or 0) >= 100 else '#257de0' }}"></span></span>
+        <span class="bval">{{ pct(o.avance) }}<small> · {{ o.activos }} proy.</small></span></div>
+    {% endfor %}
+    </div>
+  </div>
+  <div class="tarjeta">
+    <h2>Avance por sprint o ciclo</h2>
+    <div class="barras">
+    {% for s in r.sprints %}
+      <div class="bfila" title="{{ s.sprint }}"><span class="bnom">{{ s.sprint }}</span>
+        <span class="bpista"><span class="bbarra" style="width:{{ [s.avance, 1.5 if s.avance else 0]|max }}%;background:{{ '#008a17' if s.avance >= 100 else '#257de0' }}"></span></span>
+        <span class="bval">{{ s.avance }}%<small> · {{ s.proyectos }} proy. · {{ s.abiertas }} inc.</small></span></div>
+    {% else %}<p class="muted" style="margin:0">Sin proyectos activos.</p>{% endfor %}
+    </div>
+  </div>
+</div>
+<div class="rejilla-2">
+  <div class="tarjeta"><h2>Incidencias por estado</h2>{{ dona_ley(r.dona) }}</div>
+  <div class="tarjeta">
+    <h2>Incidencias abiertas por criticidad</h2>{{ criticidad }}
+    {% if r.inc_resp %}<h3 class="h3-chico">Abiertas por responsable</h3>
+    <div class="barras">{% set tope = r.inc_resp[0][1] %}{% for nom, n in r.inc_resp %}
+      <div class="bfila"><span class="bnom">{{ nom }}</span><span class="bpista"><span class="bbarra" style="width:{{ n * 100 / tope }}%;background:#f47230"></span></span><span class="bval">{{ n }}</span></div>{% endfor %}</div>{% endif %}
+  </div>
+</div>
+
+<div class="tarjeta" id="incidencias">
+  <h2>Incidencias abiertas ({{ filas|length }})</h2>
+  <form class="filtros-inc" method="get">
+    {% set etiquetas = {'operativo':'Operativo','proyecto':'Proyecto','sprint':'Sprint / ciclo','estado':'Estado','severidad':'Criticidad','asignado':'Asignado a'} %}
+    {% for k, et in etiquetas.items() %}
+    <div class="campo"><label for="f-{{ k }}">{{ et }}</label>
+      <select id="f-{{ k }}" name="{{ k }}" onchange="this.form.requestSubmit()">
+        <option value="">Todos</option>
+        {% for v in opciones[k] %}<option value="{{ v }}" {{ 'selected' if f.get(k)==v }}>{{ v }}</option>{% endfor %}
+      </select></div>
+    {% endfor %}
+    <div class="campo" style="align-self:end"><a class="btn sec" href="{{ url_for('equipo_dashboard') }}#incidencias">Limpiar</a></div>
+  </form>
+  <table class="lista">
+    <thead><tr><th>ID</th><th>Título</th><th>Estado</th><th>Criticidad</th><th>Asignado a</th><th>Proyecto</th><th>Operativo</th><th>Creado</th></tr></thead>
+    <tbody>
+    {% for h in filas %}
+      <tr><td>{% if h.url %}<a href="{{ h.url }}" target="_blank" rel="noopener">{{ h.id }}</a>{% else %}{{ h.id }}{% endif %}</td>
+        <td>{{ h.titulo }}</td><td>{{ h.estado }}</td><td>{{ h.severidad or '—' }}</td><td>{{ h.asignado or 'Sin asignar' }}</td>
+        <td><a href="{{ url_for('equipo_dashboard', p=h.clave ~ ':' ~ h.pid) }}">{{ h.proyecto }}</a></td><td>{{ h.operativo }}</td><td style="white-space:nowrap">{{ h.creado|fecha }}</td></tr>
+    {% else %}<tr><td colspan="8" class="muted">Sin incidencias abiertas con estos filtros.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% else %}
+<div class="kpis">
+  <div class="kpi"><div class="et">Análisis</div><div class="val">{{ pct(est.analisis) }}</div></div>
+  <div class="kpi"><div class="et">Diseño</div><div class="val">{{ pct(est.diseno) }}</div></div>
+  <div class="kpi"><div class="et">Ejecución</div><div class="val">{{ pct(est.ejecucion) }}</div></div>
+  <div class="kpi kpi-total"><div class="et">Total reportado</div><div class="val">{{ pct(est.total) }}</div><div class="det"><a href="{{ url_for('equipo_proyecto', clave=clave, pid=p.id) }}">Ver resumen del proyecto →</a></div></div>
+</div>
+{% if not gr.hay %}<div class="tarjeta"><p class="muted" style="margin:0">Este proyecto no tiene datos de TFS cargados todavía.</p></div>{% endif %}
+{% if gr.hay %}
+<div class="rejilla-2">
+  <div class="tarjeta"><h2>Hallazgos por estado</h2>{{ dona_ley(gr.dona) }}</div>
+  <div class="tarjeta"><h2>Hallazgos por responsable</h2>{{ gr.responsables }}</div>
+</div>
+<div class="rejilla-2">
+  <div class="tarjeta"><h2>Hallazgos por criticidad</h2>{{ gr.criticidad }}</div>
+  <div class="tarjeta"><h2>Hallazgos por módulo</h2>{{ gr.modulos }}</div>
+</div>
+{% endif %}
+<div class="rejilla-2">
+  {% if gr.hus %}<div class="tarjeta"><h2>Historias de usuario</h2><div class="dona-caja">{{ gr.hus }}</div></div>{% endif %}
+  {% if gr.hay %}<div class="tarjeta"><h2>Hallazgos detectados por mes</h2><div class="desliza">{{ gr.meses }}</div></div>{% endif %}
+  {% if gr.semanas %}<div class="tarjeta"><h2>Avance de diseño por semana</h2><div class="desliza">{{ gr.semanas }}</div></div>{% endif %}
+  {% if gr.abiertas_sem %}<div class="tarjeta"><h2>Incidencias abiertas por semana</h2><div class="desliza">{{ gr.abiertas_sem }}</div></div>{% endif %}
+</div>
+{% if gr.hay %}
+<div class="tarjeta" id="abiertas">
+  <h2>Hallazgos abiertos ({{ gr.abiertos|length }})</h2>
+  <table class="lista"><thead><tr><th>ID</th><th>Título</th><th>Estado</th><th>Criticidad</th><th>Asignado a</th><th>Módulo</th><th>Creado</th></tr></thead><tbody>
+  {% for h in gr.abiertos %}
+    <tr><td>{% if h.url %}<a href="{{ h.url }}" target="_blank" rel="noopener">{{ h.id }}</a>{% else %}{{ h.id }}{% endif %}</td><td>{{ h.titulo }}</td><td>{{ h.estado }}</td><td>{{ h.severidad or '—' }}</td><td>{{ h.asignado or 'Sin asignar' }}</td><td>{{ h.area or '—' }}</td><td style="white-space:nowrap">{{ h.creado|fecha }}</td></tr>
+  {% else %}<tr><td colspan="7" class="muted">Sin hallazgos abiertos.</td></tr>{% endfor %}
+  </tbody></table>
+</div>
+{% endif %}
+{% if p.dashboards %}
+<div class="tarjeta">
+  <h2>Dashboards de TFS</h2>
+  {% for d in p.dashboards %}
+    <h3 class="h3-chico">{{ d.titulo }}{% if d.url %} · <a href="{{ d.url }}" target="_blank" rel="noopener">Ver en TFS ↗</a>{% endif %}</h3>
+    <img class="anexo-img" src="{{ url_for('equipo_img', clave=clave, archivo=d.imagen) }}" alt="Dashboard {{ d.titulo }}" loading="lazy">
+  {% endfor %}
+</div>
+{% endif %}
+{% endif %}
+</div>
+{% endblock %}

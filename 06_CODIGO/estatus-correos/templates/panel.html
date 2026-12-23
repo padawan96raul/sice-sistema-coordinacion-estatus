@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block titulo %}Panel{% endblock %}
+{% block contenido %}
+<div class="grupo-cab"><h1>Proyectos y envíos</h1><div class="acciones"><a class="btn sec" href="{{ url_for('usuario_form') }}">+ Nuevo usuario</a><a class="btn" href="{{ url_for('proyecto_form') }}">+ Nuevo proyecto</a></div></div>
+<p class="sub">Proyectos agrupados por usuario, con su próximo envío automático.</p>
+
+{% if cfg.modo_prueba == '1' %}
+<div class="aviso"><b>Modo prueba activo:</b> los correos se generan como archivos .eml en la carpeta <code>salida/</code> y no se envían.
+  Desactívalo en <a href="{{ url_for('configuracion') }}">Configuración</a> para enviar de verdad (por Outlook, con copia en Elementos enviados).</div>
+{% endif %}
+
+{% if not grupos %}
+<div class="tarjeta">
+  <h2>Empieza aquí</h2>
+  <p class="muted">1) Registra a la persona que envía los estatus. 2) Agrega sus proyectos con destinatarios, día y hora.
+     3) Cada semana actualiza el avance; el sistema lo envía solo.</p>
+  <a class="btn" href="{{ url_for('usuario_form') }}">Registrar primer usuario</a>
+</div>
+{% endif %}
+
+{% for g in grupos %}
+<div class="tarjeta">
+  <div class="grupo-cab">
+    <div>
+      <h2>{{ g.u.nombre }}</h2>
+      <span class="muted" style="font-size:13px">{{ g.u.correo }}</span>
+    </div>
+    <div class="acciones">
+      <a class="btn peq" href="{{ url_for('proyecto_form', usuario_id=g.u.id) }}">+ Agregar proyecto</a>
+      <a class="btn sec peq" href="{{ url_for('usuario_form', uid=g.u.id) }}">Editar usuario</a>
+      <form class="en-linea" method="post" action="{{ url_for('usuario_eliminar', uid=g.u.id) }}"
+            onsubmit="return confirm('¿Eliminar a {{ g.u.nombre }} y todos sus proyectos?')">
+        <button class="btn peligro peq">Eliminar</button>
+      </form>
+    </div>
+  </div>
+
+  {% if g.filas %}
+  <table class="lista">
+    <tr><th>Proyecto</th><th>Destinatario</th><th>Programación</th><th>Próximo envío</th><th>Último resultado</th><th></th></tr>
+    {% for it in g.filas %}{% set p = it.p %}
+    <tr>
+      <td><b>{{ p.nombre }}</b>{% if p.tfs_ultima_sync or p.tfs_error %} <span class="tag-origen" title="{{ p.tfs_error or ('Datos de TFS cargados ' ~ p.tfs_ultima_sync) }}">TFS{{ ' ⚠' if p.tfs_error }}</span>{% endif %}<br>
+        {% if p.activo %}<span class="chip ok">Activo</span>{% else %}<span class="chip">Pausado</span>{% endif %}</td>
+      <td>{{ p.destinatario_nombre or '—' }}<br><span class="muted" style="font-size:12px">{{ p.para }}</span></td>
+      <td>{% for d in lista_dias(p.dias_envio) %}{{ DIAS[d][:3] }}{% if not loop.last %}, {% endif %}{% else %}<span class="muted">Sin días</span>{% endfor %}
+          · {{ p.hora_envio }}</td>
+      <td>{% if it.proximo %}{{ it.proximo|fecha_hora }}{% else %}<span class="muted">—</span>{% endif %}</td>
+      <td>{% if it.ultimo %}
+            <span class="chip {{ 'ok' if it.ultimo.estado=='enviado' else ('error' if it.ultimo.estado=='error' else 'aviso') }}">{{ it.ultimo.estado }}</span><br>
+            <span class="muted" style="font-size:12px">{{ it.ultimo.fecha|fecha }}</span>
+          {% else %}<span class="muted">Sin envíos</span>{% endif %}</td>
+      <td>
+        <div class="acciones">
+          <a class="btn sec peq" href="{{ url_for('proyecto_form', pid=p.id) }}">Editar estatus</a>
+          <a class="btn sec peq" href="{{ url_for('vista_previa', pid=p.id) }}">Vista previa</a>
+          <a class="btn sec peq" href="{{ url_for('proyecto_importar', pid=p.id) }}">Importar TFS</a>
+          <a class="btn sec peq" href="{{ url_for('proyecto_dashboard', pid=p.id) }}">Dashboard</a>
+          <form class="en-linea" method="post" action="{{ url_for('proyecto_activar', pid=p.id) }}">
+            <button class="btn sec peq">{{ 'Pausar' if p.activo else 'Activar' }}</button></form>
+        </div>
+      </td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}
+  <p class="muted" style="margin:0">Este usuario aún no tiene proyectos.</p>
+  {% endif %}
+</div>
+{% endfor %}
+
+{% if grupos %}<a class="btn sec" href="{{ url_for('usuario_form') }}">+ Registrar otro usuario</a>{% endif %}
+{% endblock %}

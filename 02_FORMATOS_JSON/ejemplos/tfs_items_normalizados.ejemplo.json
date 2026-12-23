@@ -1,0 +1,72 @@
+{
+  "items": [
+    {
+      "tfs_id": 5001,
+      "ref": "5001",
+      "titulo": "Ejemplo: no guarda la solicitud sin folio",
+      "tipo": "Issue",
+      "estado": "Active",
+      "asignado": "Equipo Desarrollo A",
+      "severidad": "2 - Alta",
+      "prioridad": "",
+      "area": "Proyecto Ejemplo\\Captura",
+      "area_corta": "Captura",
+      "etiquetas": "Captura",
+      "iteracion": "Proyecto Ejemplo\\Release 1\\Sprint 2",
+      "creado": "2026-12-03T10:15:00",
+      "modificado": "",
+      "url": "http://tfs.ejemplo.mx:8080/tfs/PM/ProyectoEjemplo/_workitems/edit/5001"
+    },
+    {
+      "tfs_id": 5002,
+      "ref": "5002",
+      "titulo": "Ejemplo: el reporte omite el último día",
+      "tipo": "Issue",
+      "estado": "Resolved",
+      "asignado": "Equipo Desarrollo B",
+      "severidad": "3 - Media",
+      "prioridad": "",
+      "area": "Proyecto Ejemplo\\Reportes",
+      "area_corta": "Reportes",
+      "etiquetas": "Reportes",
+      "iteracion": "Proyecto Ejemplo\\Release 1\\Sprint 2",
+      "creado": "2026-12-04T09:00:00",
+      "modificado": "",
+      "url": "http://tfs.ejemplo.mx:8080/tfs/PM/ProyectoEjemplo/_workitems/edit/5002"
+    },
+    {
+      "tfs_id": 5003,
+      "ref": "5003",
+      "titulo": "Ejemplo: mensaje con ortografía incorrecta",
+      "tipo": "Bug",
+      "estado": "New",
+      "asignado": "",
+      "severidad": "4 - Baja",
+      "prioridad": "",
+      "area": "Proyecto Ejemplo\\Captura",
+      "area_corta": "Captura",
+      "etiquetas": "UX",
+      "iteracion": "Proyecto Ejemplo\\Release 1\\Sprint 2",
+      "creado": "2026-12-05T17:40:00",
+      "modificado": "",
+      "url": "http://tfs.ejemplo.mx:8080/tfs/PM/ProyectoEjemplo/_workitems/edit/5003"
+    }
+  ],
+  "resumen": {
+    "hoja": "datos",
+    "fila_encabezado": 1,
+    "columnas": {
+      "tfs_id": "ID",
+      "titulo": "Title",
+      "estado": "State",
+      "severidad": "Severity",
+      "asignado": "Assigned To",
+      "tipo": "Work Item Type",
+      "area": "Area Path",
+      "etiquetas": "Tags",
+      "iteracion": "Iteration Path",
+      "creado": "Created Date"
+    },
+    "registros": 3
+  }
+}

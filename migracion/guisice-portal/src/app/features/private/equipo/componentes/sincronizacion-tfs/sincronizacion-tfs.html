@@ -1,0 +1,37 @@
+<section class="card sync-tfs" aria-labelledby="titulo-sync-tfs">
+	<div class="card-body">
+		<div class="sync-tfs-cabecera">
+			<div>
+				<h2 id="titulo-sync-tfs">Sincronización automática de TFS</h2>
+				@if (vista(); as v) {
+				<p class="sync-tfs-sub">
+					@if (v.num_minutos > 0) { Cada <strong>{{ v.num_minutos }} minutos</strong> } @else { <strong>Solo antes de cada envío</strong> }
+					@if (!v.ind_configurado) { (valor por omisión)}.
+					Además, los proyectos con «sincronizar antes de enviar» se sincronizan en los 15 minutos previos a su envío.
+				</p>
+				@if (!v.ind_tfs_habilitado) {
+				<p class="sync-tfs-alerta" role="note">La conexión con TFS está apagada en este ambiente: nada se sincroniza solo.</p>
+				} @else if (!v.ind_programador) {
+				<p class="sync-tfs-alerta" role="note">El programador está apagado en este ambiente: el periodo se guarda, pero no corre hasta encenderlo.</p>
+				}
+				}
+			</div>
+			<button type="button" class="btn btn-outline-secondary" (click)="editar()" [disabled]="!vista() || editando()">Cambiar</button>
+		</div>
+		@if (editando()) {
+		<form class="sync-tfs-form" aria-labelledby="titulo-form-sync-tfs" (submit)="$event.preventDefault(); guardar()">
+			<h3 id="titulo-form-sync-tfs">Cada cuántos minutos</h3>
+			<label class="sync-tfs-campo" for="sync-tfs-minutos">Minutos (0 a {{ maximo() }}; 0 = solo antes de cada envío)
+				<input id="sync-tfs-minutos" class="form-control" type="number" inputmode="numeric" min="0" [max]="maximo()" step="1"
+					[value]="minutos()" (input)="minutos.set($any($event.target).value)" [attr.aria-invalid]="!minutosValidos()" />
+			</label>
+			@if (!minutosValidos()) { <p class="sync-tfs-error" role="alert">Escribe un número entero de 0 a {{ maximo() }}.</p> }
+			<div class="sync-tfs-botones">
+				<button type="button" class="btn btn-outline-secondary" (click)="editando.set(false)">Cancelar</button>
+				<button type="submit" class="btn btn-primary" [disabled]="!minutosValidos() || guardando()">Guardar</button>
+			</div>
+		</form>
+		}
+		@if (aviso(); as m) { <div class="alert alert-success" role="status">{{ m }}</div> }
+	</div>
+</section>

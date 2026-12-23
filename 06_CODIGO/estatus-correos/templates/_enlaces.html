@@ -1,0 +1,44 @@
+{# Bloque reutilizable: enlaces de TFS y SharePoint debajo de la nota (Editar, Actualización rápida y Avance de ejecución) #}
+{% macro bloque_enlaces(enl, suf='') %}
+<div class="bloque-enlaces">
+  <input type="hidden" name="l_presente{{ suf }}" value="1">
+  <label class="interruptor">
+    <input type="checkbox" class="sw" name="l_mostrar{{ suf }}" value="1" {{ 'checked' if enl.mostrar }}>
+    <span><b>Agregar enlaces de TFS y SharePoint debajo de la nota</b>
+      <small>Desmárcalo y el apartado no se envía (lo capturado se conserva).</small></span>
+  </label>
+  <div class="cuerpo">
+    <table class="tabla-enl">
+      <thead><tr><th style="width:28px">N°</th><th>Texto</th><th style="width:38%">Enlace (URL)</th><th style="width:30px"></th></tr></thead>
+      <tbody>
+      {% for l in enl.lista %}
+        <tr><td class="n">{{ loop.index }}</td>
+          <td><input type="text" name="l_texto{{ suf }}" aria-label="Texto del enlace" value="{{ l.texto }}"></td>
+          <td><input type="text" inputmode="url" name="l_url{{ suf }}" aria-label="Enlace (URL)" value="{{ l.url }}" placeholder="{{ 'Pega aquí el enlace de SharePoint' if 'sharepoint' in (l.texto or '')|lower else 'Pega aquí el enlace del dashboard de TFS' }}"></td>
+          <td><button type="button" class="quitar" title="Quitar" aria-label="Quitar enlace" onclick="enlQuitar(this)">×</button></td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    <button type="button" class="btn sec peq" onclick="enlAgregar(this, '{{ suf }}')">+ Agregar enlace</button>
+    <details class="record">
+      <summary>Recordatorio debajo de los enlaces</summary>
+      <textarea name="recordatorio{{ suf }}" rows="5">{{ enl.recordatorio }}</textarea>
+      <div class="ayuda">Las líneas que empiezan con <code>* </code> salen como viñetas. Si el texto lleva <code>{enlace}</code>, el enlace se coloca ahí.</div>
+    </details>
+  </div>
+</div>
+{% endmacro %}
+
+{% macro script_enlaces() %}
+<script>
+function enlRenum(tb){ [...tb.rows].forEach((r,i)=>{ const n=r.querySelector('.n'); if(n) n.textContent=i+1; }); }
+function enlQuitar(b){ const tb=b.closest('tbody'); b.closest('tr').remove(); enlRenum(tb); }
+function enlAgregar(b, suf){
+  const tb=b.closest('.bloque-enlaces').querySelector('tbody'), tr=document.createElement('tr');
+  tr.innerHTML='<td class="n"></td><td><input type="text" name="l_texto'+suf+'" aria-label="Texto del enlace"></td>'+
+    '<td><input type="text" inputmode="url" name="l_url'+suf+'" aria-label="Enlace (URL)" placeholder="Pega aquí el enlace del dashboard de TFS"></td>'+
+    '<td><button type="button" class="quitar" title="Quitar" aria-label="Quitar enlace" onclick="enlQuitar(this)">×</button></td>';
+  tb.appendChild(tr); enlRenum(tb); tr.querySelector('input').focus();
+}
+</script>
+{% endmacro %}

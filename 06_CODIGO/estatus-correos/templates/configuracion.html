@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% block titulo %}Configuración{% endblock %}
+
+{% block contenido %}
+<h1>Configuración</h1>
+<p class="sub">{% if es_jefe %}Envío del resumen del equipo y carpeta compartida desde la que ves a tus operativos.{% else %}Cómo salen tus correos, a quién llega copia y de dónde se leen los datos de TFS.{% endif %}</p>
+
+<form method="post" class="tarjeta">
+  <input type="hidden" name="_seccion" value="correo">
+  <h2>Envío de correos</h2>
+  <p class="ayuda" style="margin:6px 0 14px">Los correos salen por <b>Outlook</b> con tu cuenta institucional y la copia queda en <b>Elementos enviados</b>. Deja Outlook abierto a la hora de los envíos programados.</p>
+  <div class="campo" style="max-width:520px"><label>Al enviar</label>
+    <select aria-label="Al enviar" name="outlook_modo">
+      <option value="enviar" {{ 'selected' if cfg.outlook_modo != 'borrador' }}>Enviar directamente (queda en Elementos enviados)</option>
+      <option value="borrador" {{ 'selected' if cfg.outlook_modo == 'borrador' }}>Dejarlo en Borradores para revisarlo y enviarlo yo</option>
+    </select></div>
+  <label style="font-weight:500;margin:10px 0 14px"><input type="checkbox" name="modo_prueba" value="1" {{ 'checked' if cfg.modo_prueba=='1' }}>
+    Modo prueba: generar los correos como archivos en <code>salida/</code> sin enviarlos</label>
+  <div class="acciones">
+    <button class="btn">Guardar</button>
+    <button class="btn sec" formaction="{{ url_for('probar_outlook') }}" title="Verifica la conexión con Outlook. No envía nada.">Probar Outlook</button>
+  </div>
+</form>
+
+{% if es_jefe %}
+<form method="post" class="tarjeta" id="resumen">
+  <input type="hidden" name="_seccion" value="resumen">
+  <h2>Resumen automático del equipo</h2>
+  <p class="ayuda" style="margin:6px 0 14px">Un correo con el avance de todos tus operativos y proyectos (análisis, diseño, ejecución, total e incidencias). Llega a tu bandeja para que lo revises y respondas.</p>
+  <label style="font-weight:500;margin-bottom:12px"><input type="checkbox" name="resumen_activo" value="1" {{ 'checked' if cfg.resumen_activo=='1' }}> Enviarlo automáticamente</label>
+  <div class="fila">
+    <div class="campo" style="flex:2 1 280px"><label>Para</label>
+      <input aria-label="Para" type="text" name="resumen_para" value="{{ cfg.resumen_para or '' }}" placeholder="{{ cuenta.correo or 'tu.correo@ejemplo.mx' }}">
+      <div class="ayuda">Vacío = a tu correo de la cuenta.</div></div>
+    <div class="campo" style="flex:1 1 120px"><label>Hora</label><input aria-label="Hora" type="time" name="resumen_hora" value="{{ cfg.resumen_hora or '19:00' }}"></div>
+  </div>
+  <div class="campo"><label>Días</label>
+    <div class="dias">{% set dias_r = lista_dias(cfg.resumen_dias) %}{% for d in DIAS %}<label><input type="checkbox" name="resumen_dias" value="{{ loop.index0 }}" {{ 'checked' if loop.index0 in dias_r }}> {{ d[:3] }}</label>{% endfor %}</div></div>
+  <div class="acciones">
+    <button class="btn">Guardar</button>
+    <a class="btn sec" href="{{ url_for('resumen_vista') }}" target="_blank" rel="noopener">Ver cómo queda</a>
+  </div>
+  {% if cfg.resumen_ultimo %}<p class="ayuda" style="margin-top:10px">Último resumen: {{ cfg.resumen_ultimo|fecha }}</p>{% endif %}
+</form>
+{% else %}
+{% if remitente %}
+<form method="post" class="tarjeta">
+  <input type="hidden" name="_seccion" value="remitente">
+  <h2>Mis datos de envío</h2>
+  <div class="fila">
+    <div class="campo" style="flex:1"><label>Nombre</label><input aria-label="Nombre" type="text" name="nombre" value="{{ remitente.nombre }}"></div>
+    <div class="campo" style="flex:1"><label>Correo institucional</label><input aria-label="Correo institucional" type="email" name="correo" value="{{ remitente.correo }}"></div>
+  </div>
+  <div class="campo"><label>Firma</label><textarea aria-label="Firma" name="firma" rows="3">{{ remitente.firma or '' }}</textarea></div>
+  <button class="btn">Guardar</button>
+</form>
+{% endif %}
+<form method="post" class="tarjeta" id="copia-jefe">
+  <input type="hidden" name="_seccion" value="copia_jefe">
+  <h2>Copia a mi jefe de área</h2>
+  <p class="ayuda" style="margin:6px 0 14px">Cada correo de estatus que envíes le llega también a tu jefe de área (en copia), para que pueda responderlo.</p>
+  <div class="campo" style="max-width:520px"><label>Correo del jefe de área</label>
+    <input aria-label="Correo del jefe de área" type="text" name="copia_jefe" value="{{ cfg.copia_jefe or '' }}" placeholder="jefe.area@ejemplo.mx"></div>
+  <button class="btn">Guardar</button>
+</form>
+{% endif %}
+
+<form method="post" class="tarjeta" id="equipo">
+  <input type="hidden" name="_seccion" value="equipo">
+  <h2>Carpeta del equipo</h2>
+  <details class="explica" open>
+    <summary>¿Para qué sirve?</summary>
+    <p>Cada operativo usa este sistema <b>en su propio equipo de cómputo</b>, así que sus proyectos y correos solo existen ahí.
+      Esta carpeta compartida es el <b>puente</b> para que el jefe de área vea a todo el equipo sin pedir reportes:</p>
+    <ul>
+      <li><b>Operativo:</b> su sistema deja aquí, solo, su avance, sprint, incidencias y una copia de cada correo enviado (al enviar, al guardar cambios y cada 10 minutos).</li>
+      <li><b>Jefe de área:</b> su sistema lee esta carpeta y arma las pantallas «Equipo», «Dashboard» y «Correos».</li>
+    </ul>
+    <p class="ayuda" style="margin:0">Es necesaria solo si trabajan en equipo con un jefe de área. Si usas el sistema tú solo, déjala vacía: no afecta los envíos.</p>
+  </details>
+  <div class="campo"><label>Ruta de la carpeta</label>
+    <input aria-label="Ruta de la carpeta" type="text" name="equipo_carpeta" value="{{ cfg.equipo_carpeta or '' }}" placeholder="C:\Users\tu.usuario\OneDrive - institucion\Estatus QA equipo">
+    <div class="ayuda">En el Explorador de archivos, abre la carpeta compartida, haz clic en la barra de dirección y copia la ruta.</div></div>
+  <div class="acciones">
+    <button class="btn">Guardar carpeta</button>
+    {% if cfg.equipo_carpeta %}<button class="btn sec" formaction="{{ url_for('publicar_ahora') }}" title="Publica ahora el estatus de este equipo">Publicar mi estatus ahora</button>{% endif %}
+  </div>
+  {% if cfg.equipo_ultima_pub %}<p class="ayuda" style="margin-top:10px">Última publicación: {{ cfg.equipo_ultima_pub|fecha }}{{ cfg.equipo_ultima_pub[16:] }}</p>{% endif %}
+</form>
+
+{% if not es_jefe %}
+<form method="post" class="tarjeta" id="tfs">
+  <input type="hidden" name="_seccion" value="tfs">
+  <h2>TFS</h2>
+  <p class="ayuda" style="margin:6px 0 14px">El sistema entra a TFS con <b>tu usuario de Windows</b>, igual que tu navegador: no se necesita token ni contraseña. En cada proyecto (<i>Editar → Datos de TFS</i>) pones la URL de sus dashboards y de su consulta de hallazgos.</p>
+  <div class="fila">
+    <div class="campo" style="flex:3 1 360px"><label>URL de TFS (colección)</label>
+      <input aria-label="URL de TFS (colección)" type="text" name="tfs_url" value="{{ cfg.tfs_url }}" placeholder="http://tfs.ejemplo.mx:8080/tfs/PM">
+      <div class="ayuda">Se usa para que los IDs de los hallazgos sean enlaces a TFS.</div></div>
+    <div class="campo" style="flex:1 1 140px"><label>Leer la consulta cada (minutos)</label>
+      <input aria-label="Leer la consulta cada (minutos)" type="number" min="0" name="tfs_sync_minutos" value="{{ cfg.tfs_sync_minutos }}">
+      <div class="ayuda">0 = solo antes de cada envío.</div></div>
+  </div>
+  <button class="btn">Guardar TFS</button>
+</form>
+
+<form method="post" action="{{ url_for('probar_tfs') }}" class="tarjeta">
+  <h2>Probar acceso a TFS</h2>
+  <div class="fila" style="align-items:flex-end;margin-top:10px">
+    <div class="campo" style="flex:3 1 360px"><label>URL a probar <span class="muted">(un dashboard, una consulta o la colección)</span></label>
+      <input type="text" name="url" placeholder="{{ cfg.tfs_url or 'http://tfs.ejemplo.mx:8080/tfs/PM/SIREP/_dashboards' }}"></div>
+    <div class="campo" style="flex:0 0 auto"><button class="btn sec">Probar con mi usuario de Windows</button></div>
+  </div>
+  <p class="ayuda">Si es un dashboard, también se toma su imagen para que veas cómo se anexará al correo.</p>
+  {% if prueba_dash %}<p class="muted" style="font-size:12px;margin:8px 0 4px">Última imagen de prueba · {{ prueba_dash }}</p>
+  <img class="anexo-img" src="{{ url_for('prueba_dashboard_png', v=prueba_dash) }}" alt="Imagen de prueba del dashboard">{% endif %}
+</form>
+{% endif %}
+{% endblock %}

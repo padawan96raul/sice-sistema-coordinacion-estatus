@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block titulo %}Vista previa · {{ d.proyecto.nombre }}{% endblock %}
+{% block contenido %}
+{% set p = d.proyecto %}{% include "_tabs_proyecto.html" %}
+<p class="sub">Así se verá el correo si se enviara en este momento.</p>
+
+<div class="tarjeta">
+  <table class="lista">
+    <tr><td style="width:140px" class="muted">De</td><td>{{ d.usuario.nombre }} &lt;{{ d.usuario.correo }}&gt;</td></tr>
+    <tr><td class="muted">Para</td><td>{{ d.para|join(', ') }}</td></tr>
+    {% if d.cc %}<tr><td class="muted">CC</td><td>{{ d.cc|join(', ') }}</td></tr>{% endif %}
+    <tr><td class="muted">Asunto</td><td><b>{{ d.asunto }}</b></td></tr>
+    {% if d.proyecto.tfs_ultima_sync %}<tr><td class="muted">Datos de TFS</td><td>Cargados {{ d.proyecto.tfs_ultima_sync|fecha }}{% if d.proyecto.tfs_error %} · <span style="color:var(--error)">{{ d.proyecto.tfs_error }}</span>{% endif %}</td></tr>{% endif %}
+    <tr><td class="muted">Próximo envío</td><td>{% if proximo %}{{ proximo|fecha_hora }}{% else %}<span class="muted">Sin programar o pausado</span>{% endif %}</td></tr>
+  </table>
+</div>
+
+<div class="acciones" style="margin-bottom:16px">
+  {% if d.proyecto.import_carpeta %}<form class="en-linea" method="post" action="{{ url_for('proyecto_sincronizar', pid=pid) }}"><button class="btn sec">⟳ Leer carpeta</button></form>{% endif %}
+  <form class="en-linea" method="post" action="{{ url_for('enviar_ahora', pid=pid) }}">
+    <button class="btn sec" name="modo" value="a_mi">Enviarme una prueba</button></form>
+  <form class="en-linea" method="post" action="{{ url_for('enviar_ahora', pid=pid) }}"
+        onsubmit="return confirm('¿Enviar ahora el estatus a {{ d.para|join(', ') }}?')">
+    <button class="btn" name="modo" value="todos">Enviar ahora a los destinatarios</button></form>
+  <a class="btn sec" href="{{ url_for('descargar_eml', pid=pid) }}">Descargar .eml (abrir en Outlook)</a>
+  {% if cfg.modo_prueba == '1' %}<span class="chip aviso">Modo prueba: no se envía, se guarda en salida/</span>{% else %}<span class="chip ok">Se envía por Outlook{{ ' (queda en Borradores)' if cfg.outlook_modo == 'borrador' }}</span>{% endif %}
+</div>
+
+<div class="tarjeta" style="padding:0;overflow:hidden">
+  <iframe title="Vista previa del correo de estatus" src="{{ url_for('correo_crudo', pid=pid) }}" style="width:100%;height:900px;border:0;background:#fff"
+          onload="this.style.height=(this.contentWindow.document.body.scrollHeight+40)+'px'"></iframe>
+</div>
+{% endblock %}
