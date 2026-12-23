@@ -243,10 +243,10 @@ al stack institucional, decidida el 18/12/2026. Plan: `docs/migracion/plan-migra
 
 | Micro | Estado |
 |---|---|
-| `mssice-proyectos` | Vertical de proyectos y destinatarios: consultar, alta, edición, pausa y baja lógica. 21 pruebas en verde y probada contra PostgreSQL 16 |
-| `mssice-cuentas` | Login con Directorio Activo, emisión del JWT y administración de cuentas |
-| `mssice-tfs` | Datos de TFS: sincronizar la consulta de hallazgos con la cuenta de servicio, importar CSV/TSV/XLSX o texto pegado, consultar, sincronización automática (periódica y antes del envío, con su periodo editable por el jefe) y capturas para el correo (imagen de la consulta y dashboards, al NFS). 73 pruebas; probado con PostgreSQL 16 y un TFS simulado |
-| `mssice-envios` | Correo de estatus: captura del avance (actividades de la semana, ejecución, casos, resumen, enlaces y nota), vista previa, descarga del `.eml` para Outlook, envío por relay SMTP (apagado por variable), formato de Excel del avance (descargar y cargar), envío semanal programado, copia al jefe de área, frases sugeridas, anexo de TFS (gráfico de asignación, dona de hallazgos, imagen de la consulta y dashboards) e historial. 126 pruebas |
+| `mssice-proyectos` | Proyectos y destinatarios: consultar, alta, edición, pausa y baja lógica; días de la semana del envío semanal, integrantes del equipo en copia y plantillas de correo del equipo (V4). 27 pruebas; probado con PostgreSQL 16 |
+| `mssice-cuentas` | Login con Directorio Activo o con contraseñas propias (servidor del equipo), emisión del JWT, administración de cuentas y «Mi conexión»: la contraseña del Instituto de cada persona, cifrada, para TFS y el correo (V4). 52 pruebas; probado con PostgreSQL 16, un LDAP de prueba y el servidor del equipo |
+| `mssice-tfs` | Datos de TFS: sincronizar la consulta de hallazgos con la cuenta del Instituto de quien registró el proyecto («Mi conexión») o con la cuenta de servicio, importar CSV/TSV/XLSX o texto pegado, consultar, sincronización automática (periódica y antes del envío, con su periodo editable por el jefe) y capturas para el correo (imagen de la consulta y dashboards, al NFS). 81 pruebas; probado con PostgreSQL 16 y un TFS simulado que pide la cuenta |
+| `mssice-envios` | Correo de estatus: captura del avance (actividades de la semana, ejecución, casos, resumen, enlaces y nota), vista previa, descarga del `.eml` para Outlook, envío por SMTP desde el buzón de la persona («Mi conexión») o por el relay (apagado por variable), «Enviarme una prueba», formato de Excel del avance (descargar y cargar), envío semanal programado, copia al jefe de área y al equipo, frases sugeridas, anexo de TFS (gráfico de asignación, dona de hallazgos, imagen de la consulta y dashboards) e historial. 130 pruebas |
 | `mssice-equipo` | Tablero del equipo: KPI, avance por operativo, proyecto y sprint, alertas de estatus sin actualizar, hallazgos abiertos, tendencia semanal, evaluaciones de pantalla y resumen por correo al jefe (manual, programado y su configuración). 52 pruebas |
 | `guisice-portal` | Portal Angular 21: login, Proyectos, Equipo, Cuentas, Datos de TFS, Avance del correo (con su formato de Excel) y Correo de estatus |
 
@@ -279,11 +279,11 @@ guardar: solo el operativo dueño (400 `AVANCE_INVALIDO` con el renglón que no 
 
 **Variables propias** (además de las del arquetipo): `ENVIO_SMTP_HABILITADO`, `ENVIO_SMTP_HOST`, `ENVIO_SMTP_PUERTO`,
 `ENVIO_SMTP_USUARIO`, `ENVIO_SMTP_PASSWORD`, `ENVIO_SMTP_STARTTLS`, `ENVIO_TIMEOUT_MS`, `ENVIO_REMITENTE`,
-`ENVIO_DOMINIOS_PERMITIDOS`, `PROGRAMADOR_HABILITADO`, `NFS_RUTA` (carpeta montada del NFS, la misma que escribe `mssice-tfs`), `IMPORTACION_MAX_ARCHIVO` (tamaño máximo del Excel que se carga, p. ej. `10MB`). Usuario y contraseña del relay son credencial: Secret de OpenShift. Vacíos si el relay no
+`ENVIO_DOMINIOS_PERMITIDOS`, `PROGRAMADOR_HABILITADO`, `SICE_LLAVE_CREDENCIALES` (la llave de «Mi conexión», la misma de `mssice-cuentas`; Secret de OpenShift), `NFS_RUTA` (carpeta montada del NFS, la misma que escribe `mssice-tfs`), `IMPORTACION_MAX_ARCHIVO` (tamaño máximo del Excel que se carga, p. ej. `10MB`). Usuario y contraseña del relay son credencial: Secret de OpenShift. Vacíos si el relay no
 pide autenticación.
 
 **Decisiones tomadas**
-- Una base y un esquema compartidos por los micros de SICE. Las migraciones V1 y V2 son copia de las de
+- Una base y un esquema compartidos por los micros de SICE. Las migraciones V1 a V4 son copia de las de
   `mssice-proyectos` (mismo checksum): aquí corre con `FLYWAY_MODO=validar` — quién migra es `[POR DEFINIR]`.
 - HS256 con el secreto de `mssice-cuentas`; solo tokens `type=access`. Un proyecto de otro operativo responde 404.
 - **Canal principal: el `.eml`.** En un pod no hay Outlook (la 4.13 usaba COM en la PC de cada persona). El portal
@@ -293,6 +293,17 @@ pide autenticación.
   entregue el relay, sale de `ENVIO_REMITENTE` con el nombre «SICE · <persona>» y `Reply-To` de la persona. Solo a los
   dominios de `ENVIO_DOMINIOS_PERMITIDOS` (400 `DESTINATARIO_NO_PERMITIDO`), para que DS y QA no escriban a buzones reales
   (RN-22). Una falla del relay se guarda en el historial con estado `error` y responde 502 (`ERROR_SMTP`) o 504.
+- **Desde el buzón de la persona** («Mi conexión», decisión del 22/12/2026): todo envío SMTP pasa por `CanalSmtp`. Si quien envía
+  (el dueño del proyecto, también en el programado) guardó su contraseña del Instituto, `CanalSmtp` la descifra y arma un
+  `JavaMailSenderImpl` con el mismo host, puerto, STARTTLS y tiempos, `mail.smtp.auth=true` y su usuario: el correo sale con su
+  nombre en `From`. Si no la guardó, sale por el relay como arriba. El historial dice por cuál salió.
+  - El servidor la rechaza (`MailAuthenticationException`): se marca `stp_rechazo_correo`, el envío queda en el historial con estado
+    `error` y responde 409 `CONTRASENA_INSTITUCIONAL_RECHAZADA` (en el programado, el error queda en el historial). El portal pide la nueva.
+  - Si sale bien, se marca `stp_ultimo_uso`. La contraseña nunca va a un log ni a una respuesta.
+- **«Enviarme una prueba»** (`ind_solo_a_mi` en el envío): el mismo correo, solo a quien lo pide y sin CC, por el mismo canal. Queda
+  en el historial con disparo `prueba_propia` y no da por hecho el envío de la semana ni limpia las actividades concluidas.
+- **Copia al equipo** (`cc_con_integrantes` de la 4.13): los integrantes que el proyecto marca en `mssice-proyectos` (`sicet_integrante`)
+  van en CC, sin repetir y sin la persona que envía, antes de la copia al jefe de área.
 - El correo es un port de `correo.html`, `correo.txt`, `texto.py` y `avance.py` de la 4.13: estilos en línea (RN-23),
   semana «del 14 al 18 de diciembre», saludo por hora, porcentajes con redondeo half-even como `round()` de Python,
   hallazgos abiertos por severidad (máximo 10), solo enlaces http(s) y el HTML en ASCII con entidades.

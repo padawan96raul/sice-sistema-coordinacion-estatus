@@ -15,6 +15,8 @@ umask 077
   echo "SICE_NGINX_IMAGE=nginxinc/nginx-unprivileged:1.27-alpine"
   echo "SICE_POSTGRES_IMAGE=postgres:16-alpine"
   echo "JWT_SECRET=$(azar 48)"
+  # Llave de «Mi conexión» (AES-256): 32 bytes al azar en Base64.
+  echo "SICE_LLAVE_CREDENCIALES=$(head -c 32 /dev/urandom | base64 | tr -d '\n')"
   echo "SICE_DEMO_CLAVE=sice-$(azar 4)"
 } > .env
 echo "Listo: .env creado. La clave de los usuarios demo es SICE_DEMO_CLAVE dentro de .env."

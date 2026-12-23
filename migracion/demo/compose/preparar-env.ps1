@@ -9,6 +9,12 @@ function Azar([int]$n) {
     [System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
     -join ($bytes | ForEach-Object { $letras[$_ % $letras.Length] })
 }
+function Llave {
+    # PowerShell 5.1 (.NET Framework) no tiene RandomNumberGenerator.GetBytes(n): se llena un arreglo.
+    $bytes = New-Object byte[] 32
+    [System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
+    [Convert]::ToBase64String($bytes)
+}
 @(
     'TZ=America/Mexico_City'
     'SICE_BUILDER_IMAGE=maven:3.9-eclipse-temurin-21'
@@ -17,6 +23,8 @@ function Azar([int]$n) {
     'SICE_NGINX_IMAGE=nginxinc/nginx-unprivileged:1.27-alpine'
     'SICE_POSTGRES_IMAGE=postgres:16-alpine'
     "JWT_SECRET=$(Azar 48)"
+    # Llave de «Mi conexión» (AES-256): 32 bytes al azar en Base64.
+    "SICE_LLAVE_CREDENCIALES=$(Llave)"
     "SICE_DEMO_CLAVE=sice-$(Azar 4)"
 ) | Set-Content -Encoding ascii .env
 Write-Output 'Listo: .env creado. La clave de los usuarios demo es SICE_DEMO_CLAVE dentro de .env.'

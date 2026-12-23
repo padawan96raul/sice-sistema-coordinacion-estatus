@@ -63,7 +63,7 @@
   Infraestructura (`PENDIENTE`). En ese modo el correo se descarga como `.eml` salvo que se configure el servidor de correo.
 - **TFS y correo con la cuenta del Instituto de cada persona** («Mi conexión») — decidido por el responsable el 22/12/2026: cada
   persona (operativo y jefe) captura su contraseña del Instituto en SICE; se guarda cifrada (AES-256-GCM, `sicet_conexion_institucional`,
-  migración V4) con una llave que solo existe en la PC del jefe (`SICE_LLAVE_CREDENCIALES`; en el paquete, `datos/llave-credenciales.key`)
+  migración V4) con una llave que solo existe en la PC del jefe (`SICE_LLAVE_CREDENCIALES`; en el paquete, `datos-servidor/llave-credenciales.key`; la demo usa la suya en `datos/`)
   y nunca se muestra. Con ella SICE sincroniza los hallazgos de TFS y envía desde el buzón de la persona, también en automático.
   Cuando TFS o el servidor de correo la rechazan (cambio mensual), SICE avisa en todas las pantallas y la pide de nuevo; a los 30 días
   pide actualizarla. TFS se activa con `tfs.hosts` en `sice-servidor.properties`. Revoca para ese modo «no se consulta TFS».

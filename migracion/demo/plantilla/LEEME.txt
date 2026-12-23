@@ -54,11 +54,18 @@ SICE servidor (el equipo entra desde su navegador)
   Servicio / Infraestructura lo permita en la red del Instituto (es una excepción a la regla de
   escuchar solo en 127.0.0.1, RN-20). Para un administrador de la PC, el comando es:
        netsh advfirewall firewall add rule name="SICE servidor" dir=in action=allow protocol=TCP localport=8480 profile=domain,private
-- La configuración (puerto, dominios, relay de correo) está en datos-servidor\sice-servidor.properties
-  y se edita con el Bloc de notas. Ahí no van contraseñas.
-- El correo de estatus se descarga como .eml y cada persona lo envía con su Outlook. «Enviar desde
-  SICE» queda apagado hasta que Infraestructura dé el relay de correo.
-- SICE servidor no consulta TFS: los datos se cargan con archivo o pegando la tabla.
+- La configuración (puerto, dominios, servidor de correo, servidor de TFS) está en
+  datos-servidor\sice-servidor.properties y se edita con el Bloc de notas. Ahí no van contraseñas.
+- TFS y el correo se usan con la cuenta del Instituto de cada persona: cada quien la captura en
+  SICE, «Mi conexión» (el candado del menú). Se guarda cifrada con una llave que solo existe en esta
+  PC (datos-servidor\llave-credenciales.key) y nunca se muestra. Cuando la contraseña cambia en el
+  Instituto y TFS o el correo la rechazan, SICE avisa en todas las pantallas y la vuelve a pedir.
+  No copies ni compartas la llave; si se pierde, cada persona vuelve a capturar su contraseña.
+- TFS se enciende escribiendo el nombre del servidor de TFS en tfs.hosts. Mientras esté vacío, los
+  hallazgos se cargan con archivo o pegando la tabla.
+- El correo se enciende con correo.smtp.habilitado=true y los datos del servidor de correo que dé
+  Infraestructura. Mientras esté apagado, el correo de estatus se descarga como .eml, cada persona lo
+  envía con su Outlook, y no salen el envío semanal automático ni «Enviarme una prueba».
 - Respaldo: con SICE servidor cerrado, copia la carpeta datos-servidor completa.
 
 SICE demo (para mostrar el sistema)
@@ -79,10 +86,13 @@ no se guarda en ningún archivo.
 
 Qué no hace, a propósito (RN-22)
 --------------------------------
-- No envía correos reales. «Enviar desde SICE» y el resumen al jefe llegan a un buzón simulado:
-  la carpeta datos\buzon. Cada correo es un .eml que se abre con Outlook.
-- No consulta TFS. Los datos de TFS se cargan con un archivo (CSV, TSV o XLSX) o pegando la tabla
-  en la pantalla «Datos de TFS». Hay ejemplos en la carpeta ejemplos\.
+- No envía correos reales. «Enviar desde SICE», «Enviarme una prueba» y el resumen al jefe llegan a
+  un buzón simulado: la carpeta datos\buzon. Cada correo es un .eml que se abre con Outlook.
+- No consulta un TFS real: trae un TFS simulado en esta PC. Igual que el del Instituto, el TFS y el
+  buzón simulados piden la cuenta de cada persona: en «Mi conexión» se escribe la clave de esta
+  sesión. Al reabrir SICE demo la clave cambia, como la contraseña del Instituto cada mes, y SICE la
+  vuelve a pedir. También se puede cargar con un archivo (CSV, TSV o XLSX) o pegando la tabla en
+  «Datos de TFS». Hay ejemplos en la carpeta ejemplos\.
 - No usa el Directorio Activo: el inicio de sesión es contra un directorio de prueba.
 - Todo escucha solo en esta PC (127.0.0.1); nadie más en la red puede entrar.
 
@@ -91,8 +101,10 @@ Qué conviene mostrar
 - Como ana.demo: Proyectos → «Cartillas digitales (demo)» → Avance del correo, Datos de TFS (con la
   imagen de la consulta y un dashboard) y Correo de estatus: vista previa con la gráfica de
   hallazgos (dona y tabla de asignación), descarga del .eml para Outlook y «Enviar desde SICE».
+- Como ana.demo: Proyectos → Editar (días de la semana del envío, equipo en copia y «Llenar con
+  plantilla»), Mi conexión → Datos de TFS → «Sincronizar hallazgos», y «Enviarme una prueba».
 - Como jefa.demo: Equipo (tablero, alertas, resumen al jefe, copia al jefe de área,
-  sincronización de TFS), Cuentas y Frases.
+  sincronización de TFS), Cuentas, Frases y Plantillas.
 
 Para detenerlo
 --------------
