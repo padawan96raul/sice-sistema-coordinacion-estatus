@@ -146,3 +146,56 @@ seguridad. Se hizo [`sql/V5__sice_conexion_baja.sql`](sql/V5__sice_conexion_baja
   - al capturarla otra vez, TFS vuelve a leer.
 
 **Falta:** que el DBA humano revise la V5 y aplique V4-03.
+
+## Revisión previa de la V5 (29/12/2026)
+
+Revisión previa para el DBA, con la norma de `bd-estandares` (protocolo de auditoría y matriz de severidad).
+**No sustituye al DBA humano.**
+
+**Alcance:**
+- Archivos: `sql/V5__sice_conexion_baja.sql` y `sicet_conexion_institucional` como queda tras V4 + V5.
+- Base: PostgreSQL 16, siglas `sice`, esquema marcador `estatus`.
+- Estado de la tabla: nueva, aún no desplegada en QA ni en PR.
+
+| ID | Severidad | Objeto | Evidencia | Impacto | Corrección | Regla | Estado |
+|---|---|---|---|---|---|---|---|
+| V5-01 | MEDIA (probable) | Reactivación de la cuenta | Estática. El access token dura 15 min y los micros no consultan la lista de revocados. Si la persona guarda su contraseña en el mismo instante en que el jefe la da de baja, la fila puede quedar vigente con secreto bajo una cuenta de baja. El CHECK es por fila y no ve `sicet_cuenta`. TFS y el correo no la usan, porque filtran `c.stp_baja`, pero al reactivar la cuenta volvería a servir | La contraseña sobreviviría a la baja en una carrera de milisegundos | Al reactivar una cuenta, por el alta del jefe o por «Solicita tu cuenta», se da de baja cualquier conexión vigente en la misma transacción | Sin ID (escenario adverso «reactivación tras una baja» del protocolo) | **Corregido en `mssice-cuentas`** (3 pruebas) |
+| V5-02 | BAJA | `sice_ch_conexion_institucional_formato` | Estática. Al agregarse, el CHECK valida las filas existentes: un `ref_cifrado` fuera de formato detiene la migración y los micros no arrancan | Riesgo bajo: toda fila de V4 la escribió `CifradorConexion` (`v1:` + Base64 estándar) | Antes de aplicar V5 en un ambiente con datos, correr la consulta previa de abajo | Sin ID | Abierto, para el DBA |
+| V5-03 | INFORMATIVA | Tuplas muertas | Conocimiento de PostgreSQL: tras el UPDATE, la versión anterior de la fila, con el cifrado, sigue en disco hasta que pasa el VACUUM | Sin la llave no se descifra | Dejar el autovacuum. Tras una baja masiva, `VACUUM sicet_conexion_institucional` | Sin ID | Informativo |
+| V5-04 | INFORMATIVA | `stp_captura NOT NULL` sin `DEFAULT` | Estática | Es intencional: la escribe el servicio, y un INSERT que la omita falla en vez de iniciar 30 días falsos | — | — | Conforme |
+| V5-05 | INFORMATIVA | Carga inicial con `cve_usuario_baja = 'MIGRACION'` | Estática | Usa el mismo usuario que las semillas de V2 | — | — | Conforme |
+
+**Conformidades:**
+- BD-CTL-01: la tabla ya tiene los seis campos de control.
+- BD-BAJ-03: CHECK del par de baja y del de modificación.
+- BD-BAJ-04: reactivar vacía el par de baja y llena el de modificación (`ConexionServiceImpl.guardar` sobre la fila existente).
+- BD-NOM-14: nada en `public`.
+
+**Consulta previa (V5-02)**, de solo lectura. Debe dar 0:
+
+```sql
+SELECT count(*) FROM estatus.sicet_conexion_institucional WHERE ref_cifrado !~ '^v1:[A-Za-z0-9+/]+={0,2}$';
+```
+
+**V4-03 (permisos del rol de lectura):**
+- Script para el DBA en [`sql/mantenimiento/permisos-lectura-conexion.sql`](sql/mantenimiento/permisos-lectura-conexion.sql), con los marcadores `{{ESQUEMA}}` y `{{ROL_LECTURA}}`. Lo corre fuera de Flyway, después de la V5.
+- Probado en PostgreSQL 16 con los roles del arquetipo, corriéndolo dos veces:
+  - el rol de lectura lee las 13 columnas y se le niega `ref_cifrado`;
+  - para ese rol, `SELECT *` sobre esta tabla deja de funcionar: se nombran las columnas;
+  - el rol de la aplicación sigue leyendo el cifrado.
+
+**Pruebas:**
+- Hechas, por ejecución en PostgreSQL 16:
+  - V1 a V5 sobre datos;
+  - los tres CHECK;
+  - el script de permisos;
+  - la V5 aplicada por Flyway en la demo y en la PC del responsable.
+- No hechas:
+  - la V5 en una base del Instituto;
+  - la carrera de V5-01 con dos sesiones reales (se cubrió con pruebas unitarias del servicio).
+
+**Rollback:**
+- El esquema se revierte quitando los tres CHECK y las tres columnas.
+- **Las contraseñas borradas no se recuperan, y así se quiere.** Cada persona la vuelve a capturar.
+
+**Visto bueno propuesto: apto para pruebas.** «Apto para producción» lo da el DBA tras ejecutar en su base de prueba.

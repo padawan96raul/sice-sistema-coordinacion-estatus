@@ -241,7 +241,7 @@ al stack institucional, decidida el 18/12/2026. Plan: `docs/migracion/plan-migra
 
 | Micro | Estado |
 |---|---|
-| `mssice-cuentas` | Login con Directorio Activo o con contraseñas propias (servidor del equipo), emisión del JWT, administración de cuentas y «Mi conexión»: la contraseña del Instituto de cada persona, cifrada, para TFS y el correo (V4), que se borra al dar de baja la cuenta (V5). 57 pruebas; probado con PostgreSQL 16, un LDAP de prueba y el servidor del equipo |
+| `mssice-cuentas` | Login con Directorio Activo o con contraseñas propias (servidor del equipo), emisión del JWT, administración de cuentas y «Mi conexión»: la contraseña del Instituto de cada persona, cifrada, para TFS y el correo (V4), que se borra al dar de baja la cuenta (V5). 60 pruebas; probado con PostgreSQL 16, un LDAP de prueba y el servidor del equipo |
 | `mssice-proyectos` | Proyectos y destinatarios: consultar, alta, edición, pausa y baja lógica; días de la semana del envío semanal, integrantes del equipo en copia y plantillas de correo del equipo (V4). 27 pruebas; probado con PostgreSQL 16 |
 | `mssice-tfs` | Datos de TFS: sincronizar la consulta de hallazgos con la cuenta del Instituto de quien registró el proyecto («Mi conexión») o con la cuenta de servicio, importar CSV/TSV/XLSX o texto pegado, consultar, sincronización automática (periódica y antes del envío, con su periodo editable por el jefe) y capturas para el correo (imagen de la consulta y dashboards, al NFS). 82 pruebas; probado con PostgreSQL 16 y un TFS simulado que pide la cuenta |
 | `mssice-envios` | Correo de estatus: captura del avance (actividades de la semana, ejecución, casos, resumen, enlaces y nota), vista previa, descarga del `.eml` para Outlook, envío por SMTP desde el buzón de la persona («Mi conexión») o por el relay (apagado por variable), «Enviarme una prueba», formato de Excel del avance (descargar y cargar), envío semanal programado, copia al jefe de área y al equipo, frases sugeridas, anexo de TFS (gráfico de asignación, dona de hallazgos, imagen de la consulta y dashboards) e historial. 131 pruebas |
@@ -269,7 +269,8 @@ OpenShift va en un Secret. `CifradorConexion` es copia idéntica en los tres mic
   en la misma transacción, llama a `ConexionRepository.darDeBajaPorCuenta`, que da de baja la conexión y deja `ref_cifrado` en NULL
   (el usuario `app` no borra filas, BD-USR-02). El CHECK `sice_ch_conexion_institucional_secreto` de V5 impide una conexión de baja con
   secreto, y `sice_ch_conexion_institucional_formato` una contraseña en claro. Si la cuenta se reactiva, `GET /v1/mi-conexion` la da por
-  no capturada y guardarla reactiva la misma fila. `mssice-tfs` y `mssice-envios` filtran `ci.stp_baja IS NULL`. La V5 aplicó el mismo
+  no capturada y guardarla reactiva la misma fila. Reactivar la cuenta (alta del jefe o «Solicita tu cuenta») también llama a
+  `darDeBajaPorCuenta`: así no hereda una contraseña guardada en el mismo instante de la baja (V5-01). `mssice-tfs` y `mssice-envios` filtran `ci.stp_baja IS NULL`. La V5 aplicó el mismo
   protocolo a las cuentas que ya estaban de baja (`cve_usuario_baja = 'MIGRACION'`).
 - `ind_pedir` se enciende si no está capturada, si TFS o el correo la rechazaron después de guardarla (`stp_rechazo_*`, que marcan
   `mssice-tfs` y `mssice-envios`) o si tiene más de 30 días desde `stp_captura` (V5; no desde `stp_modifica`) (la contraseña del Instituto cambia cada mes). El portal muestra el aviso.
