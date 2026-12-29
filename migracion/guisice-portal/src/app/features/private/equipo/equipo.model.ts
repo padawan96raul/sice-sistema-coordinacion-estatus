@@ -74,6 +74,18 @@ export interface AlertaEquipo {
 }
 
 /** Persona con proyectos activos cuya contraseña del Instituto no sirve: su TFS y su envío automático no salen. */
+/** Estatus que no salió (29/12/2026): el último intento quedó en error o el programado de hoy no quedó registrado. */
+export interface AlertaNoSalio {
+    id_proyecto: number;
+    nom_proyecto: string;
+    cve_cuenta: string;
+    nom_cuenta: string;
+    cve_motivo: 'error' | 'sin_registro';
+    stp_intento: string | null;
+    ref_hora_envio: string | null;
+    des_detalle: string | null;
+}
+
 export interface AlertaConexion {
     cve_cuenta: string;
     nom_cuenta: string;
@@ -87,7 +99,7 @@ export interface ResumenEquipo {
     operativos: OperativoEquipo[];
     proyectos: ProyectoEquipo[];
     sprints: SprintEquipo[];
-    alertas: { sin_cambios: AlertaEquipo[]; por_enviar: AlertaEquipo[]; conexion: AlertaConexion[] };
+    alertas: { sin_cambios: AlertaEquipo[]; por_enviar: AlertaEquipo[]; conexion: AlertaConexion[]; no_salieron: AlertaNoSalio[] };
     num_aviso_horas: number;
 }
 

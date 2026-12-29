@@ -188,6 +188,45 @@ class EquipoServiceImplTest {
     }
 
     @Test
+    void elJefeVeLosEstatusQueNoSalieronConHoyDiaYHoraLimite() {
+        sesion("jefa.demo", "ROLE_JEFE");
+        equipoDemo(null);
+        mx.gob.imss.mssice.equipo.projection.EnvioNoSalioProjection n = mock(mx.gob.imss.mssice.equipo.projection.EnvioNoSalioProjection.class);
+        org.mockito.BDDMockito.given(n.getIdProyecto()).willReturn(5L);
+        org.mockito.BDDMockito.given(n.getNomProyecto()).willReturn("Portal (demo)");
+        org.mockito.BDDMockito.given(n.getNomCuenta()).willReturn("Ana (demo)");
+        org.mockito.BDDMockito.given(n.getCveMotivo()).willReturn("error");
+        org.mockito.BDDMockito.given(n.getStpIntento()).willReturn(Instant.parse("2026-12-18T16:00:00Z"));
+        org.mockito.BDDMockito.given(repo.enviosNoSalieron(isNull(), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any(),
+                anyString(), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any())).willReturn(List.of(n));
+
+        ResumenEquipoDto d = (ResumenEquipoDto) servicio.resumen().getData();
+
+        assertThat(d.alertas().noSalieron()).singleElement().satisfies(a -> {
+            assertThat(a.idProyecto()).isEqualTo(5L);
+            assertThat(a.cveMotivo()).isEqualTo("error");
+        });
+        assertThat(d.kpi().numAlertas()).as("2 de estatus + 1 que no salió").isEqualTo(3);
+        // RELOJ: lunes 21/12/2026 10:00 en la Ciudad de México.
+        verify(repo).enviosNoSalieron(isNull(), org.mockito.ArgumentMatchers.eq(RELOJ.instant().minus(java.time.Duration.ofDays(7))),
+                org.mockito.ArgumentMatchers.eq(java.time.LocalDate.of(2026, 12, 21)), org.mockito.ArgumentMatchers.eq("0"),
+                org.mockito.ArgumentMatchers.eq("09:45"), org.mockito.ArgumentMatchers.eq(ZonedDateTime.of(2026, 12, 21, 0, 0, 0, 0, ZONA).toInstant()));
+    }
+
+    @Test
+    void cercaDeLaMedianocheNoSeDaPorPerdidoNingunProgramado() {
+        sesion("jefa.demo", "ROLE_JEFE");
+        Clock casiMedianoche = Clock.fixed(ZonedDateTime.of(2026, 12, 21, 0, 10, 0, 0, ZONA).toInstant(), ZONA);
+        servicio = new EquipoServiceImpl(repo, new HelpersResponseService(), casiMedianoche);
+        equipoDemo(null);
+
+        servicio.resumen();
+
+        verify(repo).enviosNoSalieron(isNull(), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.eq(java.time.LocalDate.of(2026, 12, 21)),
+                org.mockito.ArgumentMatchers.eq("0"), isNull(), org.mockito.ArgumentMatchers.any());
+    }
+
+    @Test
     void elOperativoSoloConsultaLoSuyo() {
         sesion("ana.demo", "ROLE_OPERATIVO");
         equipoDemo("ana.demo");

@@ -7,6 +7,7 @@ import mx.gob.imss.mssice.equipo.entity.EvaluacionEntity;
 import mx.gob.imss.mssice.equipo.projection.FiltroProjection;
 import mx.gob.imss.mssice.equipo.projection.IncidenciaProjection;
 import mx.gob.imss.mssice.equipo.projection.ConexionPendienteProjection;
+import mx.gob.imss.mssice.equipo.projection.EnvioNoSalioProjection;
 import mx.gob.imss.mssice.equipo.projection.OperativoProjection;
 import mx.gob.imss.mssice.equipo.projection.ProyectoEquipoProjection;
 import mx.gob.imss.mssice.equipo.projection.SemanaProjection;
@@ -181,6 +182,51 @@ public interface EquipoRepository extends Repository<EvaluacionEntity, Long> {
                            WHEN ci.id_conexion_institucional IS NULL OR ci.stp_baja IS NOT NULL THEN 2 ELSE 3 END, c.nom_cuenta
             """)
     List<ConexionPendienteProjection> conexionesPendientes(@Param("usuario") String usuario, @Param("vence") java.time.Instant vence);
+
+    /**
+     * Proyectos activos (no pausados, de cuenta vigente) cuyo estatus no salió (29/12/2026):
+     * {@code sin_registro} si el programador tomó el día de hoy ({@code fec_ultimo_envio = hoy}), hoy le toca, su hora ya pasó
+     * hace 15 minutos o más ({@code horaLimite}, nulo cerca de medianoche) y no hay ningún envío registrado hoy — el pod murió
+     * a medio envío; o {@code error} si su último intento desde {@code desde} (7 días, sin contar «prueba a mí») quedó en
+     * error y nada salió después. Un envío manual o el siguiente programado que salga bien quita el aviso.
+     */
+    @Query(nativeQuery = true, value = """
+            WITH ult AS (
+                SELECT DISTINCT ON (e.id_proyecto) e.id_proyecto, e.stp_envio, s.cve_estado_envio AS estado, e.des_detalle
+                  FROM sicet_envio e
+                  JOIN sicec_estado_envio s  ON s.id_estado_envio = e.id_estado_envio
+                  JOIN sicec_disparo_envio d ON d.id_disparo_envio = e.id_disparo_envio AND d.cve_disparo_envio <> 'prueba_propia'
+                 WHERE e.stp_baja IS NULL AND e.id_proyecto IS NOT NULL AND e.stp_envio >= :desde
+                 ORDER BY e.id_proyecto, e.stp_envio DESC, e.id_envio DESC),
+            x AS (
+                SELECT p.id_proyecto, p.nom_proyecto, c.cve_cuenta, c.nom_cuenta, p.ref_hora_envio, ult.stp_envio, ult.estado,
+                       ult.des_detalle,
+                       (p.fec_ultimo_envio = :hoy AND CAST(:horaLimite AS varchar) IS NOT NULL AND p.ref_hora_envio <= :horaLimite
+                        AND EXISTS (SELECT 1
+                                      FROM sicet_dia_envio de
+                                      JOIN sicec_tipo_envio te ON te.id_tipo_envio = de.id_tipo_envio AND te.cve_tipo_envio = 'semanal'
+                                      JOIN sicec_dia_semana ds ON ds.id_dia_semana = de.id_dia_semana
+                                     WHERE de.id_proyecto = p.id_proyecto AND de.stp_baja IS NULL AND ds.cve_dia_semana = :dia)
+                        AND NOT EXISTS (SELECT 1 FROM sicet_envio e
+                                         WHERE e.id_proyecto = p.id_proyecto AND e.stp_baja IS NULL AND e.stp_envio >= :inicioHoy))
+                       AS perdido
+                  FROM sicet_proyecto p
+                  JOIN sicet_cuenta c ON c.id_cuenta = p.id_cuenta
+                  LEFT JOIN ult ON ult.id_proyecto = p.id_proyecto
+                 WHERE p.stp_baja IS NULL AND NOT p.ind_pausado AND c.stp_baja IS NULL
+                   AND (CAST(:usuario AS varchar) IS NULL OR c.cve_cuenta = :usuario))
+            SELECT id_proyecto AS "idProyecto", nom_proyecto AS "nomProyecto", cve_cuenta AS "cveCuenta", nom_cuenta AS "nomCuenta",
+                   CASE WHEN perdido THEN 'sin_registro' ELSE 'error' END AS "cveMotivo",
+                   CASE WHEN perdido THEN NULL ELSE stp_envio END AS "stpIntento",
+                   ref_hora_envio AS "refHoraEnvio",
+                   CASE WHEN perdido THEN NULL ELSE left(des_detalle, 300) END AS "desDetalle"
+              FROM x
+             WHERE perdido OR estado = 'error'
+             ORDER BY CASE WHEN perdido THEN 1 ELSE 2 END, nom_cuenta, nom_proyecto
+            """)
+    List<EnvioNoSalioProjection> enviosNoSalieron(@Param("usuario") String usuario, @Param("desde") java.time.Instant desde,
+                                                 @Param("hoy") java.time.LocalDate hoy, @Param("dia") String dia,
+                                                 @Param("horaLimite") String horaLimite, @Param("inicioHoy") java.time.Instant inicioHoy);
 
     /** Tareas manuales en el orden de mssice-envios: entran a la huella del estatus. */
     @Query(nativeQuery = true, value = """

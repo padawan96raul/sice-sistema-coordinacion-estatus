@@ -67,6 +67,10 @@ SICE servidor (el equipo entra desde su navegador)
   la contraseña de SICE. Cada persona también puede borrarla con «Quitar mi contraseña».
 - En «Equipo», el jefe ve quién no tiene su contraseña del Instituto vigente (sin capturar, rechazada
   o por actualizar): de esas personas no salen TFS ni el envío automático. También va en su resumen.
+- También ve en «Equipo» los estatus que no salieron: el último intento quedó en error (por ejemplo,
+  el servidor de correo no respondió) o el envío automático de hoy no quedó registrado. Se envían a
+  mano desde «Correo de estatus»; el aviso se quita cuando uno sale bien. También va en su resumen.
+- Dar de baja un proyecto también da de baja sus destinatarios, su equipo en copia y sus días de envío.
 - TFS se enciende escribiendo el nombre del servidor de TFS en tfs.hosts. Mientras esté vacío, los
   hallazgos se cargan con archivo o pegando la tabla.
 - El correo se enciende con correo.smtp.habilitado=true y los datos del servidor de correo que dé
@@ -85,6 +89,15 @@ SICE servidor (el equipo entra desde su navegador)
   con SICE cerrado copia la carpeta datos-servidor entera: esa copia sí lleva la llave junto con las
   contraseñas cifradas; guárdala donde solo entre el jefe, nunca en una carpeta compartida ni en una
   USB que circule.
+- Cargar los datos de la versión 4.13 (la que corría en cada PC): cierra SICE servidor, copia de esa
+  PC su archivo estatus.db y su carpeta adjuntos (juntos, en una misma carpeta) y arrastra el
+  estatus.db sobre «Cargar datos de la 4.13.cmd». Pregunta qué hacer con los datos sin dueño, simula y
+  muestra un reporte; solo carga si confirmas, y antes guarda un respaldo («antes-de-cargar-4-13»).
+  Se carga una PC tras otra; las cuentas con el mismo usuario se unen. La misma copia no se carga dos
+  veces. Las cuentas llegan sin contraseña: en «Cuentas», «Restablecer contraseña» le da a cada
+  persona una temporal. Si en la 4.13 alguien usaba otro usuario, pon junto al estatus.db un archivo
+  mapa-cuentas.csv con un renglón por persona: usuario_de_la_4.13,usuario_en_SICE. Usa el mismo para
+  todas las PC.
 
 SICE demo (para mostrar el sistema)
 -----------------------------------

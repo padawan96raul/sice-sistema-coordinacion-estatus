@@ -84,7 +84,21 @@ public final class EquipoDtos {
             /** Saldrá pronto (dentro de num_aviso_horas) y el estatus no se ha actualizado. */
             @JsonProperty("por_enviar") List<AlertaDto> porEnviar,
             /** Su contraseña del Instituto no sirve: su TFS y su envío semanal automático no salen hasta que la capture. */
-            @JsonProperty("conexion") List<AlertaConexionDto> conexion) {
+            @JsonProperty("conexion") List<AlertaConexionDto> conexion,
+            /** Su estatus no salió: el último intento quedó en error o el envío programado de hoy se perdió (29/12/2026). */
+            @JsonProperty("no_salieron") List<AlertaNoSalioDto> noSalieron) {
+    }
+
+    public record AlertaNoSalioDto(
+            @JsonProperty("id_proyecto") Long idProyecto,
+            @JsonProperty("nom_proyecto") String nomProyecto,
+            @JsonProperty("cve_cuenta") String cveCuenta,
+            @JsonProperty("nom_cuenta") String nomCuenta,
+            /** error o sin_registro. */
+            @JsonProperty("cve_motivo") String cveMotivo,
+            @JsonProperty("stp_intento") Instant stpIntento,
+            @JsonProperty("ref_hora_envio") String refHoraEnvio,
+            @JsonProperty("des_detalle") String desDetalle) {
     }
 
     public record AlertaConexionDto(

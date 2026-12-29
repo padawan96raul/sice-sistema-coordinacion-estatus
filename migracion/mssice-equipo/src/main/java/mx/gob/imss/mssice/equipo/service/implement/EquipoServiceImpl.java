@@ -23,6 +23,7 @@ import mx.gob.imss.mssice.equipo.calculo.HuellaEstatus;
 import mx.gob.imss.mssice.equipo.calculo.Porcentaje;
 import mx.gob.imss.mssice.equipo.calculo.ProximoEnvio;
 import mx.gob.imss.mssice.equipo.dto.EquipoDtos.AlertaConexionDto;
+import mx.gob.imss.mssice.equipo.dto.EquipoDtos.AlertaNoSalioDto;
 import mx.gob.imss.mssice.equipo.dto.EquipoDtos.AlertaDto;
 import mx.gob.imss.mssice.equipo.dto.EquipoDtos.AlertasDto;
 import mx.gob.imss.mssice.equipo.dto.EquipoDtos.FiltrosIncidenciaDto;
@@ -66,6 +67,23 @@ public class EquipoServiceImpl implements mx.gob.imss.mssice.equipo.service.Equi
     static final String ALERTA_POR_ENVIAR = "por_enviar_sin_cambios";
     /** La contraseña del Instituto cambia cada mes: los mismos 30 días que pide mssice-cuentas. */
     static final int DIAS_VIGENCIA_CONEXION = 30;
+    /** Un intento fallido deja de avisar después de esto: para entonces ya hubo otra semana. */
+    static final int DIAS_AVISO_ERROR = 7;
+    /** Margen después de la hora del envío programado antes de darlo por perdido (el programador revisa cada minuto). */
+    static final int MINUTOS_GRACIA_ENVIO = 15;
+
+    /** Envíos que no salieron. La regla está en {@link EquipoRepository#enviosNoSalieron}; aquí solo se arman hoy, el día y la hora. */
+    private List<AlertaNoSalioDto> noSalieron(String usuario, LocalDateTime ahora) {
+        java.time.LocalDate hoy = ahora.toLocalDate();
+        LocalDateTime limite = ahora.minusMinutes(MINUTOS_GRACIA_ENVIO);
+        // Antes de las 00:15 ningún envío de hoy lleva 15 minutos de atraso; la comparación HH:MM como texto no cruza la medianoche.
+        String horaLimite = limite.toLocalDate().equals(hoy) ? String.format("%02d:%02d", limite.getHour(), limite.getMinute()) : null;
+        String dia = String.valueOf(hoy.getDayOfWeek().getValue() - 1);
+        return repositorio.enviosNoSalieron(usuario, reloj.instant().minus(Duration.ofDays(DIAS_AVISO_ERROR)), hoy, dia, horaLimite,
+                        hoy.atStartOfDay(reloj.getZone()).toInstant())
+                .stream().map(n -> new AlertaNoSalioDto(n.getIdProyecto(), n.getNomProyecto(), n.getCveCuenta(), n.getNomCuenta(),
+                        n.getCveMotivo(), n.getStpIntento(), n.getRefHoraEnvio(), n.getDesDetalle())).toList();
+    }
 
     private final EquipoRepository repositorio;
     private final HelpersResponseService helpers;
@@ -134,8 +152,10 @@ public class EquipoServiceImpl implements mx.gob.imss.mssice.equipo.service.Equi
         List<AlertaConexionDto> conexion = repositorio.conexionesPendientes(usuario, reloj.instant().minus(Duration.ofDays(DIAS_VIGENCIA_CONEXION)))
                 .stream().map(c -> new AlertaConexionDto(c.getCveCuenta(), c.getNomCuenta(), c.getCveEstado(), c.getStpDesde(),
                         nz(c.getNumProyectosActivos()))).toList();
-        ResumenEquipoDto resumen = new ResumenEquipoDto(kpi(operativos, proyectos, filas, sinCambios.size() + porEnviar.size() + conexion.size()),
-                operativos, proyectos, sprints(proyectos), new AlertasDto(sinCambios, porEnviar, conexion), avisoHoras);
+        List<AlertaNoSalioDto> noSalieron = noSalieron(usuario, ahora);
+        ResumenEquipoDto resumen = new ResumenEquipoDto(kpi(operativos, proyectos, filas,
+                sinCambios.size() + porEnviar.size() + conexion.size() + noSalieron.size()),
+                operativos, proyectos, sprints(proyectos), new AlertasDto(sinCambios, porEnviar, conexion, noSalieron), avisoHoras);
         return resumen;
     }
 

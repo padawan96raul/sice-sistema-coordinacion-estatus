@@ -97,7 +97,7 @@ export class Equipo implements OnInit {
 
     protected readonly totalAlertas = computed(() => {
         const r = this.resumen();
-        return r ? r.alertas.por_enviar.length + r.alertas.sin_cambios.length + (r.alertas.conexion?.length ?? 0) : 0;
+        return r ? r.alertas.por_enviar.length + r.alertas.sin_cambios.length + (r.alertas.conexion?.length ?? 0) + (r.alertas.no_salieron?.length ?? 0) : 0;
     });
     protected readonly hayFiltro = computed(() => Object.values(this.filtro()).some(v => v !== undefined && v !== ''));
 

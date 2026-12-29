@@ -243,11 +243,11 @@ al stack institucional, decidida el 18/12/2026. Plan: `docs/migracion/plan-migra
 
 | Micro | Estado |
 |---|---|
-| `mssice-proyectos` | Proyectos y destinatarios: consultar, alta, edición, pausa y baja lógica; días de la semana del envío semanal, integrantes del equipo en copia y plantillas de correo del equipo (V4). 31 pruebas; probado con PostgreSQL 16 |
+| `mssice-proyectos` | Proyectos y destinatarios: consultar, alta, edición, pausa y baja lógica (que también da de baja sus destinatarios, integrantes y días de envío, V6); días de la semana del envío semanal, integrantes del equipo en copia y plantillas de correo del equipo (V4). 33 pruebas; probado con PostgreSQL 16 |
 | `mssice-cuentas` | Login con Directorio Activo o con contraseñas propias (servidor del equipo), emisión del JWT, administración de cuentas y «Mi conexión»: la contraseña del Instituto de cada persona, cifrada, para TFS y el correo (V4), que se borra al dar de baja la cuenta (V5), cuando el jefe restablece su contraseña de SICE o cuando la persona la quita. 68 pruebas; probado con PostgreSQL 16, un LDAP de prueba y el servidor del equipo |
 | `mssice-tfs` | Datos de TFS: sincronizar la consulta de hallazgos con la cuenta del Instituto de quien registró el proyecto («Mi conexión») o con la cuenta de servicio, importar CSV/TSV/XLSX o texto pegado, consultar, sincronización automática (periódica y antes del envío, con su periodo editable por el jefe) y capturas para el correo (imagen de la consulta y dashboards, al NFS). 86 pruebas; probado con PostgreSQL 16 y un TFS simulado que pide la cuenta |
 | `mssice-envios` | Correo de estatus: captura del avance (actividades de la semana, ejecución, casos, resumen, enlaces y nota), vista previa, descarga del `.eml` para Outlook, envío por SMTP desde el buzón de la persona («Mi conexión») o por el relay (apagado por variable), «Enviarme una prueba», formato de Excel del avance (descargar y cargar), envío semanal programado, copia al jefe de área y al equipo, frases sugeridas, anexo de TFS (gráfico de asignación, dona de hallazgos, imagen de la consulta y dashboards) e historial. 135 pruebas |
-| `mssice-equipo` | Tablero del equipo: KPI, avance por operativo, proyecto y sprint, alertas de estatus sin actualizar y de contraseñas del Instituto sin capturar, rechazadas o por actualizar, hallazgos abiertos, tendencia semanal, evaluaciones de pantalla y resumen por correo al jefe (manual, programado y su configuración). 58 pruebas |
+| `mssice-equipo` | Tablero del equipo: KPI, avance por operativo, proyecto y sprint, alertas de estatus sin actualizar, de estatus que no salieron y de contraseñas del Instituto sin capturar, rechazadas o por actualizar, hallazgos abiertos, tendencia semanal, evaluaciones de pantalla y resumen por correo al jefe (manual, programado y su configuración). 61 pruebas |
 | `guisice-portal` | Portal Angular 21: login, Proyectos, Equipo, Cuentas, Datos de TFS, Avance del correo (con su formato de Excel) y Correo de estatus |
 
 **Prefijos de tabla**: `sicec_` catálogos, `sicet_` transaccionales, `sicep_` parámetros; secuencias
@@ -283,7 +283,7 @@ guardar: solo el operativo dueño (400 `AVANCE_INVALIDO` con el renglón que no 
 pide autenticación.
 
 **Decisiones tomadas**
-- Una base y un esquema compartidos por los micros de SICE. Las migraciones V1 a V5 son copia de las de
+- Una base y un esquema compartidos por los micros de SICE. Las migraciones V1 a V6 son copia de las de
   `mssice-proyectos` (mismo checksum): aquí corre con `FLYWAY_MODO=validar` — quién migra es `[POR DEFINIR]`.
 - HS256 con el secreto de `mssice-cuentas`; solo tokens `type=access`. Un proyecto de otro operativo responde 404.
 - **Canal principal: el `.eml`.** En un pod no hay Outlook (la 4.13 usaba COM en la PC de cada persona). El portal
@@ -421,7 +421,8 @@ cuenta reactivada entra al momento. Sin base, o si la consulta falla, el token n
 - **CronJob de OpenShift o `@Scheduled` dentro del micro**: hoy es `@Scheduled` con candado en la base, para no depender de un
   objeto nuevo en el namespace. Qué prefiere la plataforma es `[POR DEFINIR]` con Arquitectura (`plan-migracion.md`, sección 4).
 - Si un pod muere entre tomar el día y entregar el correo, ese proyecto no se envía ese día (hueco conocido; queda sin fila en el
-  historial). La persona lo ve en Equipo y puede enviarlo a mano.
+  historial). Desde el 29/12/2026 Equipo lo avisa («No salieron», motivo `sin_registro`, a los 15 minutos de su hora), igual que un
+  envío que quedó en `error`, y la persona lo envía a mano.
 - La sincronización automática de TFS (`revisar_sincronizaciones` de la 4.13) vive en `mssice-tfs`: sincroniza en los 15 minutos
   previos al envío de los proyectos con `ind_sync_antes`, así que este micro no lo llama. Si TFS falla, el correo sale con los
   últimos datos cargados (la 4.13 agregaba un aviso al mensaje; aquí el error queda en Datos de TFS).

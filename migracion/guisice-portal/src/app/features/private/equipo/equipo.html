@@ -48,6 +48,25 @@
 			</ul>
 		</div>
 		}
+		@if (r.alertas.no_salieron.length) {
+		<div class="alerta-grupo" id="alertas-no-salieron">
+			<h3><span class="marca marca-por-enviar" aria-hidden="true">!</span> No salieron: revisa y envía a mano</h3>
+			<ul>
+				@for (n of r.alertas.no_salieron; track n.id_proyecto) {
+				<li>
+					<a [routerLink]="rutaCorreo(n.id_proyecto)">{{ n.nom_proyecto }}</a>
+					@if (isJefe) { <span class="alerta-quien"> · {{ n.nom_cuenta }}</span> }
+					@if (n.cve_motivo === 'sin_registro') {
+					<span class="alerta-cuando"> · el envío programado de hoy {{ n.ref_hora_envio }} no quedó registrado</span>
+					} @else {
+					<span class="alerta-cuando"> · falló el {{ n.stp_intento | date: 'dd/MM HH:mm' }}</span>
+					@if (n.des_detalle) { <span class="alerta-detalle"> · {{ n.des_detalle }}</span> }
+					}
+				</li>
+				}
+			</ul>
+		</div>
+		}
 		@if (r.alertas.por_enviar.length) {
 		<div class="alerta-grupo">
 			<h3><span class="marca marca-por-enviar" aria-hidden="true">!</span> Saldrían sin cambios (próximas {{ r.num_aviso_horas }} h)</h3>
