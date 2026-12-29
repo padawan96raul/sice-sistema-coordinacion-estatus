@@ -6,6 +6,7 @@ import java.util.Optional;
 import mx.gob.imss.mssice.equipo.entity.EvaluacionEntity;
 import mx.gob.imss.mssice.equipo.projection.FiltroProjection;
 import mx.gob.imss.mssice.equipo.projection.IncidenciaProjection;
+import mx.gob.imss.mssice.equipo.projection.ConexionPendienteProjection;
 import mx.gob.imss.mssice.equipo.projection.OperativoProjection;
 import mx.gob.imss.mssice.equipo.projection.ProyectoEquipoProjection;
 import mx.gob.imss.mssice.equipo.projection.SemanaProjection;
@@ -149,6 +150,37 @@ public interface EquipoRepository extends Repository<EvaluacionEntity, Long> {
              ORDER BY c.nom_cuenta
             """)
     List<OperativoProjection> operativos(@Param("usuario") String usuario);
+
+    /**
+     * Personas con proyectos activos cuya contraseña del Instituto no sirve: sin capturar (o quitada), rechazada por TFS o el
+     * correo, o capturada antes de {@code vence} (30 días: cambia cada mes). Sin ella, su sincronización y su envío semanal
+     * automático no salen. La contraseña cifrada no se lee: solo si existe.
+     */
+    @Query(nativeQuery = true, value = """
+            SELECT c.cve_cuenta AS "cveCuenta", c.nom_cuenta AS "nomCuenta",
+                   CASE WHEN ci.id_conexion_institucional IS NULL OR ci.stp_baja IS NOT NULL THEN 'sin_capturar'
+                        WHEN ci.stp_rechazo_tfs IS NOT NULL OR ci.stp_rechazo_correo IS NOT NULL THEN 'rechazada'
+                        ELSE 'vencida' END AS "cveEstado",
+                   CASE WHEN ci.id_conexion_institucional IS NULL OR ci.stp_baja IS NOT NULL THEN NULL
+                        WHEN ci.stp_rechazo_tfs IS NOT NULL OR ci.stp_rechazo_correo IS NOT NULL
+                             THEN LEAST(ci.stp_rechazo_tfs, ci.stp_rechazo_correo)
+                        ELSE ci.stp_captura END AS "stpDesde",
+                   CAST(count(p.id_proyecto) AS integer) AS "numProyectosActivos"
+              FROM sicet_cuenta c
+              JOIN sicet_proyecto p ON p.id_cuenta = c.id_cuenta AND p.stp_baja IS NULL AND NOT p.ind_pausado
+              LEFT JOIN sicet_conexion_institucional ci ON ci.id_cuenta = c.id_cuenta
+             WHERE c.stp_baja IS NULL AND NOT c.ind_pendiente
+               AND (CAST(:usuario AS varchar) IS NULL OR c.cve_cuenta = :usuario)
+               AND (ci.id_conexion_institucional IS NULL OR ci.stp_baja IS NOT NULL
+                    OR ci.stp_rechazo_tfs IS NOT NULL OR ci.stp_rechazo_correo IS NOT NULL
+                    OR ci.stp_captura < :vence)
+             GROUP BY c.cve_cuenta, c.nom_cuenta, ci.id_conexion_institucional, ci.stp_baja, ci.stp_rechazo_tfs,
+                      ci.stp_rechazo_correo, ci.stp_captura
+             ORDER BY CASE WHEN ci.id_conexion_institucional IS NOT NULL AND ci.stp_baja IS NULL
+                                AND (ci.stp_rechazo_tfs IS NOT NULL OR ci.stp_rechazo_correo IS NOT NULL) THEN 1
+                           WHEN ci.id_conexion_institucional IS NULL OR ci.stp_baja IS NOT NULL THEN 2 ELSE 3 END, c.nom_cuenta
+            """)
+    List<ConexionPendienteProjection> conexionesPendientes(@Param("usuario") String usuario, @Param("vence") java.time.Instant vence);
 
     /** Tareas manuales en el orden de mssice-envios: entran a la huella del estatus. */
     @Query(nativeQuery = true, value = """

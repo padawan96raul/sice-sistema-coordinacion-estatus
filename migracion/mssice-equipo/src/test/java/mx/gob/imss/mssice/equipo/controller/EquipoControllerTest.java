@@ -54,7 +54,7 @@ class EquipoControllerTest {
     @Test
     void elResumenRespondeEnElSobreYEnSnakeCase() throws Exception {
         given(equipoService.resumen()).willReturn(helpers.buildExito("Consulta exitosa.", new ResumenEquipoDto(
-                new KpiEquipoDto(3, 2, 50, 6, 10, 62, 1, 0, 2), List.of(), List.of(), List.of(), new AlertasDto(List.of(), List.of()), 48)));
+                new KpiEquipoDto(3, 2, 50, 6, 10, 62, 1, 0, 2), List.of(), List.of(), List.of(), new AlertasDto(List.of(), List.of(), List.of()), 48)));
         mockMvc.perform(get("/v1/equipo/resumen").with(tokenCon("ROLE_JEFE")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))

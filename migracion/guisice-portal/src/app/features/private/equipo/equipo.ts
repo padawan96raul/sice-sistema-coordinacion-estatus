@@ -8,7 +8,7 @@ import { ModalDialogModel, TIPO_MODAL } from '../../../shared/components/modal-d
 import { ModalDialogService } from '../../../shared/components/modal-dialog/modal-dialog.service';
 import { Paginador } from '../../../shared/components/paginador/paginador';
 import { ROL } from '../../../shared/constants/roles';
-import { rutaCorreo } from '../../../shared/constants/rutas';
+import { RUTA, rutaCorreo } from '../../../shared/constants/rutas';
 import { CopiaJefeTarjeta } from './componentes/copia-jefe/copia-jefe';
 import { SincronizacionTfsTarjeta } from './componentes/sincronizacion-tfs/sincronizacion-tfs';
 import { EquipoApiService } from './equipo-api.service';
@@ -46,6 +46,8 @@ export class Equipo implements OnInit {
     protected readonly tamanoIncidencias = TAMANO_INCIDENCIAS;
     protected readonly tamanoEvaluaciones = TAMANO_EVALUACIONES;
     protected readonly rutaCorreo = rutaCorreo;
+    protected readonly rutaConexion = ['/', RUTA.PRIVADO.RAIZ, RUTA.PRIVADO.MI_CONEXION];
+    protected readonly estadoConexion: Record<string, string> = { rechazada: 'rechazada', sin_capturar: 'sin capturar', vencida: 'por actualizar' };
 
     protected readonly resumen = signal<ResumenEquipo | null>(null);
     protected readonly error = signal<string | null>(null);
@@ -95,7 +97,7 @@ export class Equipo implements OnInit {
 
     protected readonly totalAlertas = computed(() => {
         const r = this.resumen();
-        return r ? r.alertas.por_enviar.length + r.alertas.sin_cambios.length : 0;
+        return r ? r.alertas.por_enviar.length + r.alertas.sin_cambios.length + (r.alertas.conexion?.length ?? 0) : 0;
     });
     protected readonly hayFiltro = computed(() => Object.values(this.filtro()).some(v => v !== undefined && v !== ''));
 

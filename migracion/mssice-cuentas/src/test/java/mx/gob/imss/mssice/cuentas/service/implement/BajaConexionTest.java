@@ -160,6 +160,56 @@ class BajaConexionTest {
     }
 
     @Test
+    void quitarMiContrasenaLaBorraYLaPideDeNuevo() {
+        comoUsuario("ana.demo");
+        cuentaDeAna();
+        given(conexiones.darDeBajaPorCuenta(eq(5L), eq("ana.demo"), eq(ahora))).willReturn(1);
+
+        ResponseServiceDto r = servicioConexion().quitar();
+
+        assertThat(r.getCode()).isEqualTo(200);
+        assertThat(r.getBusinessMessage()).startsWith("Se quitó tu contraseña");
+        ConexionDto dto = (ConexionDto) r.getData();
+        assertThat(dto.isIndCapturada()).isFalse();
+        assertThat(dto.isIndPedir()).isTrue();
+        verify(conexiones).darDeBajaPorCuenta(5L, "ana.demo", ahora);
+    }
+
+    @Test
+    void quitarSinContrasenaGuardadaNoEsError() {
+        comoUsuario("ana.demo");
+        cuentaDeAna();
+
+        ResponseServiceDto r = servicioConexion().quitar();
+
+        assertThat(r.getCode()).isEqualTo(200);
+        assertThat(r.getBusinessMessage()).isEqualTo("No tenías una contraseña del Instituto guardada.");
+    }
+
+    @Test
+    void elJefeAlRestablecerLaContrasenaDeSiceTambienQuitaLaDelInstituto() {
+        comoUsuario("jefa.demo");
+        CuentaEntity ana = new CuentaEntity();
+        ana.setIdCuenta(5L);
+        ana.setCveCuenta("ana.demo");
+        given(cuentas.findById(5L)).willReturn(Optional.of(ana));
+        given(cuentas.consultarVigente(5L)).willReturn(Optional.of(mock(CuentaProjection.class)));
+        given(conexiones.darDeBajaPorCuenta(eq(5L), eq("jefa.demo"), any())).willReturn(1);
+        ModoAutenticacion local = mock(ModoAutenticacion.class);
+        given(local.isLocal()).willReturn(true);
+        CuentaMapper mapper = mock(CuentaMapper.class);
+        given(mapper.toCuentaDto(any())).willReturn(new mx.gob.imss.mssice.cuentas.dto.CuentaDto());
+        CuentaServiceImpl servicio = new CuentaServiceImpl(cuentas, mapper, new HelpersResponseService(), local,
+                mock(ContrasenasLocales.class), conexiones);
+
+        ResponseServiceDto r = servicio.restablecerContrasena(5L);
+
+        assertThat(r.getCode()).isEqualTo(200);
+        assertThat(r.getBusinessMessage()).contains("también se quitó su contraseña del Instituto");
+        verify(conexiones).darDeBajaPorCuenta(eq(5L), eq("jefa.demo"), any(Instant.class));
+    }
+
+    @Test
     void unaConexionDadaDeBajaSePideComoSiNuncaSeHubieraCapturado() {
         comoUsuario("ana.demo");
         cuentaDeAna();

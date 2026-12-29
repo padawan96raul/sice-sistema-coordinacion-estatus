@@ -3,6 +3,8 @@ package mx.gob.imss.sice.demo;
 import java.io.IOException;
 import java.net.InetAddress;
 import java.net.ServerSocket;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.security.SecureRandom;
 import java.time.Duration;
 import java.time.ZoneId;
@@ -60,6 +62,13 @@ public final class SiceDemo {
         boolean servidor = java.util.Arrays.asList(args).contains("--servidor");
         boolean restablecerJefe = java.util.Arrays.asList(args).contains("--restablecer-jefe");
         boolean ventana = java.util.Arrays.asList(args).contains("--ventana");
+        int iRestaurar = java.util.Arrays.asList(args).indexOf("--restaurar");
+        Path restaurar = iRestaurar >= 0 && iRestaurar + 1 < args.length ? Path.of(args[iRestaurar + 1]).toAbsolutePath() : null;
+        if (iRestaurar >= 0 && (restaurar == null || !servidor)) {
+            Consola.error("Uso: --servidor --restaurar <archivo sice-respaldo-....zip>");
+            System.exit(2);
+            return;
+        }
         if (ventana)
             Ventana.abrir(servidor ? "SICE servidor del equipo" : "SICE demo",
                     servidor ? "Mientras esta ventana esté abierta, el equipo puede entrar a SICE." : "Para detener SICE demo, cierra esta ventana.");
@@ -80,6 +89,10 @@ public final class SiceDemo {
             rutas = Rutas.resolver(servidor ? "datos-servidor" : "datos");
             config = servidor ? ConfigServidor.cargar(rutas.datos()) : null;
             puertoPortal = servidor ? config.puerto() : PUERTO_PORTAL;
+            // Restaurar con SICE servidor abierto lo detendría a media jornada: se exige que esté cerrado.
+            if (restaurar != null && alguienEscucha(puertoPortal))
+                throw new IOException("SICE servidor está abierto. Ciérralo (el equipo deja de poder entrar) y vuelve a restaurar.");
+            if (restaurar != null && !Files.isRegularFile(restaurar)) throw new IOException("No existe el respaldo " + restaurar + ".");
             if (!ventana) System.setProperty("java.awt.headless", "true");
             Micros.detenerAnteriores(rutas);
             BaseDatos.detenerAnterior(rutas);
@@ -121,6 +134,17 @@ public final class SiceDemo {
             Consola.paso("Arrancando PostgreSQL 16 (la primera vez prepara la base, tarda un poco)…");
             BaseDatos bd = BaseDatos.arrancar(rutas, PUERTO_BD, claves);
             abiertos.add(bd);
+            if (restaurar != null) {
+                Consola.paso("Comprobando el respaldo y restaurándolo (puede tardar un poco)…");
+                Respaldo.Hecho r = Respaldo.restaurar(() -> bd.conectar(BaseDatos.BASE, "postgres"), restaurar, config.respaldoCarpeta(), config.respaldoConservar());
+                Consola.linea("");
+                Consola.linea("  Respaldo restaurado: " + r.tablas() + " tablas, " + r.renglones() + " renglones.");
+                Consola.linea("  Abre SICE servidor como siempre. Si alguien no puede entrar con su contraseña, el jefe la restablece en Cuentas.");
+                Consola.linea("");
+                cerrar(abiertos);
+                System.exit(0);
+                return;
+            }
             if (!servidor) {
                 Consola.paso("Directorio de prueba y buzón simulado…");
                 abiertos.add(Directorio.arrancar(InetAddress.getLoopbackAddress(), PUERTO_LDAP, Semilla.PERSONAS.stream().map(Semilla.Persona::usuario).toList(), claveDemo));
@@ -177,6 +201,7 @@ public final class SiceDemo {
                 Consola.linea("   Para detener SICE, cierra esta ventana (el equipo deja de poder entrar).");
                 Consola.linea("  ===============================================================");
                 Consola.linea("");
+                programarRespaldo(config, conexion);
                 Ventana.listo(url);
                 if (!Boolean.getBoolean("sice.sinNavegador")) abrirNavegador(url);
                 new CountDownLatch(1).await();
@@ -328,6 +353,44 @@ public final class SiceDemo {
                 throw new IOException("El puerto " + p + " ya está en uso. ¿Hay otra ventana de SICE (demo o servidor) abierta? Ciérrala y vuelve a intentar.");
             }
         }
+    }
+
+    private static boolean alguienEscucha(int puerto) {
+        try (java.net.Socket s = new java.net.Socket()) {
+            s.connect(new java.net.InetSocketAddress(InetAddress.getLoopbackAddress(), puerto), 1500);
+            return true;
+        } catch (IOException e) {
+            return false;
+        }
+    }
+
+    /**
+     * Un respaldo al día: cada 5 minutos revisa si ya pasó la hora y no hay uno de hoy en la carpeta. Si la PC estaba apagada a esa
+     * hora, sale poco después de abrir SICE servidor. Un error se anota y se reintenta en una hora, sin detener SICE.
+     */
+    private static void programarRespaldo(ConfigServidor config, Semilla.Conexion conexion) {
+        if (!config.respaldoActivo()) {
+            Consola.paso("Respaldo automático apagado (respaldo.activo=false en sice-servidor.properties).");
+            return;
+        }
+        Consola.paso("Respaldo automático diario a las " + config.respaldoHora() + " en " + config.respaldoCarpeta());
+        java.util.concurrent.ScheduledExecutorService reloj = Executors.newSingleThreadScheduledExecutor(r -> {
+            Thread t = new Thread(r, "respaldo-sice");
+            t.setDaemon(true);
+            return t;
+        });
+        java.util.concurrent.atomic.AtomicReference<java.time.Instant> esperarHasta = new java.util.concurrent.atomic.AtomicReference<>(java.time.Instant.EPOCH);
+        reloj.scheduleWithFixedDelay(() -> {
+            try {
+                if (java.time.Instant.now().isBefore(esperarHasta.get())) return;
+                if (java.time.LocalTime.now().isBefore(config.respaldoHora()) || Respaldo.hayDeHoy(config.respaldoCarpeta())) return;
+                Respaldo.Hecho h = Respaldo.respaldar(conexion, config.respaldoCarpeta(), null, config.respaldoConservar());
+                Consola.paso("Respaldo listo: " + h.archivo() + " (" + h.tablas() + " tablas, " + h.renglones() + " renglones, SHA-256 verificado).");
+            } catch (Exception e) {
+                esperarHasta.set(java.time.Instant.now().plus(Duration.ofHours(1)));
+                Consola.error("No se pudo hacer el respaldo automático (se reintenta en una hora): " + e.getMessage());
+            }
+        }, Long.getLong("sice.respaldo.primeraEspera", 120), 300, java.util.concurrent.TimeUnit.SECONDS);
     }
 
     static void abrirNavegador(String url) {

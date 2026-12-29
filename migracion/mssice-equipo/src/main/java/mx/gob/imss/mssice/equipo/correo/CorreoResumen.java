@@ -105,6 +105,9 @@ public final class CorreoResumen {
             h.append("  <p style=\"margin:6px 0 0;color:#8a5a00\"><b>Se enviarán sin cambios si no se actualizan:</b> ")
                     .append(porEnviar.stream().map(a -> escapar(a.nomProyecto() + " (" + a.nomCuenta() + ", " + proximo(a.stpProximoEnvio(), zona) + ")"))
                             .collect(Collectors.joining("; "))).append(".</p>\n");
+        if (!r.alertas().conexion().isEmpty())
+            h.append("  <p style=\"margin:6px 0 0;color:#a4262c\"><b>Sin contraseña del Instituto vigente (su TFS y su envío automático no salen):</b> ")
+                    .append(escapar(conexiones(r))).append(".</p>\n");
         h.append("  <p style=\"margin:16px 0 0;color:").append(GRIS)
                 .append(";font-size:12px\">Generado automáticamente por el Sistema de Coordinación de Estatus (SICE).</p>\n")
                 .append("</div>\n</body></html>\n");
@@ -142,10 +145,21 @@ public final class CorreoResumen {
         if (!r.alertas().porEnviar().isEmpty())
             t.append("\nSe enviarán sin cambios si no se actualizan: ").append(r.alertas().porEnviar().stream()
                     .map(a -> a.nomProyecto() + " (" + a.nomCuenta() + ", " + proximo(a.stpProximoEnvio(), zona) + ")").collect(Collectors.joining("; "))).append(".\n");
+        if (!r.alertas().conexion().isEmpty())
+            t.append("\nSin contraseña del Instituto vigente (su TFS y su envío automático no salen): ").append(conexiones(r)).append(".\n");
         return t.append("\nGenerado automáticamente por el Sistema de Coordinación de Estatus (SICE).\n").toString();
     }
 
     // ------------------------------------------------------------------ apoyo
+
+    /** «Ana (demo): rechazada; Luis (demo): sin capturar». Nunca dice nada de la contraseña misma. */
+    private static String conexiones(ResumenEquipoDto r) {
+        return r.alertas().conexion().stream().map(c -> c.nomCuenta() + ": " + switch (c.cveEstado()) {
+            case "rechazada" -> "rechazada";
+            case "vencida" -> "por actualizar";
+            default -> "sin capturar";
+        }).collect(Collectors.joining("; "));
+    }
 
     /** «3 de 4 HU cerradas»; sin elementos, «sin datos». */
     static String fuente(ProyectoEquipoDto p) {

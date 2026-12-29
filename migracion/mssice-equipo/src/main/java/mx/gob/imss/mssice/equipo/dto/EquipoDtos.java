@@ -82,7 +82,18 @@ public final class EquipoDtos {
             /** El último correo salió sin cambios respecto al anterior. */
             @JsonProperty("sin_cambios") List<AlertaDto> sinCambios,
             /** Saldrá pronto (dentro de num_aviso_horas) y el estatus no se ha actualizado. */
-            @JsonProperty("por_enviar") List<AlertaDto> porEnviar) {
+            @JsonProperty("por_enviar") List<AlertaDto> porEnviar,
+            /** Su contraseña del Instituto no sirve: su TFS y su envío semanal automático no salen hasta que la capture. */
+            @JsonProperty("conexion") List<AlertaConexionDto> conexion) {
+    }
+
+    public record AlertaConexionDto(
+            @JsonProperty("cve_cuenta") String cveCuenta,
+            @JsonProperty("nom_cuenta") String nomCuenta,
+            /** sin_capturar, rechazada o vencida. */
+            @JsonProperty("cve_estado") String cveEstado,
+            @JsonProperty("stp_desde") Instant stpDesde,
+            @JsonProperty("num_proyectos_activos") int numProyectosActivos) {
     }
 
     public record AlertaDto(

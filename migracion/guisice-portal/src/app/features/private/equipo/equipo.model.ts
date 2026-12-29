@@ -73,12 +73,21 @@ export interface AlertaEquipo {
     fec_ultimo_envio: string | null;
 }
 
+/** Persona con proyectos activos cuya contraseña del Instituto no sirve: su TFS y su envío automático no salen. */
+export interface AlertaConexion {
+    cve_cuenta: string;
+    nom_cuenta: string;
+    cve_estado: 'sin_capturar' | 'rechazada' | 'vencida';
+    stp_desde: string | null;
+    num_proyectos_activos: number;
+}
+
 export interface ResumenEquipo {
     kpi: KpiEquipo;
     operativos: OperativoEquipo[];
     proyectos: ProyectoEquipo[];
     sprints: SprintEquipo[];
-    alertas: { sin_cambios: AlertaEquipo[]; por_enviar: AlertaEquipo[] };
+    alertas: { sin_cambios: AlertaEquipo[]; por_enviar: AlertaEquipo[]; conexion: AlertaConexion[] };
     num_aviso_horas: number;
 }
 

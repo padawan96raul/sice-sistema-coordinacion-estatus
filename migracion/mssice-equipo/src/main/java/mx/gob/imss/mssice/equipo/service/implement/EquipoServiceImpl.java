@@ -22,6 +22,7 @@ import lombok.extern.slf4j.Slf4j;
 import mx.gob.imss.mssice.equipo.calculo.HuellaEstatus;
 import mx.gob.imss.mssice.equipo.calculo.Porcentaje;
 import mx.gob.imss.mssice.equipo.calculo.ProximoEnvio;
+import mx.gob.imss.mssice.equipo.dto.EquipoDtos.AlertaConexionDto;
 import mx.gob.imss.mssice.equipo.dto.EquipoDtos.AlertaDto;
 import mx.gob.imss.mssice.equipo.dto.EquipoDtos.AlertasDto;
 import mx.gob.imss.mssice.equipo.dto.EquipoDtos.FiltrosIncidenciaDto;
@@ -63,6 +64,8 @@ public class EquipoServiceImpl implements mx.gob.imss.mssice.equipo.service.Equi
             + "Atendido, Corregido, Solucionado, Validado, Concluido, Rechazado";
     static final String ALERTA_SIN_CAMBIOS = "enviado_sin_cambios";
     static final String ALERTA_POR_ENVIAR = "por_enviar_sin_cambios";
+    /** La contraseña del Instituto cambia cada mes: los mismos 30 días que pide mssice-cuentas. */
+    static final int DIAS_VIGENCIA_CONEXION = 30;
 
     private final EquipoRepository repositorio;
     private final HelpersResponseService helpers;
@@ -128,8 +131,11 @@ public class EquipoServiceImpl implements mx.gob.imss.mssice.equipo.service.Equi
         porEnviar.sort(Comparator.comparing(AlertaDto::stpProximoEnvio));
 
         List<OperativoEquipoDto> operativos = operativos(repositorio.operativos(usuario), proyectos, filas);
-        ResumenEquipoDto resumen = new ResumenEquipoDto(kpi(operativos, proyectos, filas, sinCambios.size() + porEnviar.size()),
-                operativos, proyectos, sprints(proyectos), new AlertasDto(sinCambios, porEnviar), avisoHoras);
+        List<AlertaConexionDto> conexion = repositorio.conexionesPendientes(usuario, reloj.instant().minus(Duration.ofDays(DIAS_VIGENCIA_CONEXION)))
+                .stream().map(c -> new AlertaConexionDto(c.getCveCuenta(), c.getNomCuenta(), c.getCveEstado(), c.getStpDesde(),
+                        nz(c.getNumProyectosActivos()))).toList();
+        ResumenEquipoDto resumen = new ResumenEquipoDto(kpi(operativos, proyectos, filas, sinCambios.size() + porEnviar.size() + conexion.size()),
+                operativos, proyectos, sprints(proyectos), new AlertasDto(sinCambios, porEnviar, conexion), avisoHoras);
         return resumen;
     }
 

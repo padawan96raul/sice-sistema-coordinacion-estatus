@@ -28,7 +28,7 @@ const resumen = (cambios: Partial<ResumenEquipo> = {}): ResumenEquipo => ({
     proyectos: [proyecto()],
     sprints: [{ nom_sprint: 'Sprint 1', num_proyectos: 1, por_avance: 62, num_hallazgos_abiertos: 4, num_hallazgos_cerrados: 6 }],
     alertas: { por_enviar: [{ id_proyecto: 3, nom_proyecto: 'Cartillas (demo)', cve_cuenta: 'ana.demo', nom_cuenta: 'Ana (demo)', stp_envio: null,
-        des_asunto: null, stp_proximo_envio: '2026-12-22T17:30:00-06:00', fec_ultimo_envio: null }], sin_cambios: [] },
+        des_asunto: null, stp_proximo_envio: '2026-12-22T17:30:00-06:00', fec_ultimo_envio: null }], sin_cambios: [], conexion: [] },
     num_aviso_horas: 48,
     ...cambios,
 });
@@ -111,9 +111,31 @@ describe('Equipo', () => {
     });
 
     it('sin alertas lo dice con las horas del aviso', () => {
-        api.resumen.and.returnValue(of(resumen({ alertas: { por_enviar: [], sin_cambios: [] }, proyectos: [proyecto({ cve_alerta: null })] })));
+        api.resumen.and.returnValue(of(resumen({ alertas: { por_enviar: [], sin_cambios: [], conexion: [] }, proyectos: [proyecto({ cve_alerta: null })] })));
         const f = crear(ROL.JEFE);
         expect(texto(f)).toContain('Sin alertas: ningún estatus saldrá igual que el anterior en las próximas 48 horas.');
+    });
+
+    it('el jefe ve quién no tiene contraseña del Instituto vigente; el operativo, un enlace a la suya', () => {
+        const conexion = [
+            { cve_cuenta: 'ana.demo', nom_cuenta: 'Ana (demo)', cve_estado: 'rechazada' as const, stp_desde: '2026-12-28T10:00:00-06:00', num_proyectos_activos: 2 },
+            { cve_cuenta: 'luis.demo', nom_cuenta: 'Luis (demo)', cve_estado: 'sin_capturar' as const, stp_desde: null, num_proyectos_activos: 1 },
+        ];
+        api.resumen.and.returnValue(of(resumen({ alertas: { por_enviar: [], sin_cambios: [], conexion } })));
+        const f = crear(ROL.JEFE);
+        const grupo = (f.nativeElement as HTMLElement).querySelector('#alertas-conexion')!;
+        const t = (grupo.textContent ?? '').replace(/\s+/g, ' ');
+        expect(t).toContain('Sin contraseña del Instituto vigente');
+        expect(t).toMatch(/Ana \(demo\) · rechazada · desde 28\/12 \d\d:\d\d · 2 proyectos activos/);
+        expect(t).toContain('Luis (demo) · sin capturar · 1 proyecto activo');
+        expect(texto(f)).not.toContain('Sin alertas');
+
+        TestBed.resetTestingModule();
+        api.resumen.and.returnValue(of(resumen({ alertas: { por_enviar: [], sin_cambios: [], conexion: [conexion[0]] } })));
+        const g = crear(ROL.OPERATIVO);
+        const enlace = (g.nativeElement as HTMLElement).querySelector('#alertas-conexion a') as HTMLAnchorElement;
+        expect(enlace.textContent).toContain('Tu contraseña');
+        expect(enlace.getAttribute('href')).toContain('mi-conexion');
     });
 
     it('filtrar por severidad vuelve a la primera página con el filtro, y se puede quitar', () => {

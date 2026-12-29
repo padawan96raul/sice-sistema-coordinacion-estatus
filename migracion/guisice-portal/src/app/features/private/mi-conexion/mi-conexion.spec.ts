@@ -9,6 +9,7 @@ import { Private } from '../private';
 import { MiConexion } from './mi-conexion';
 import { ConexionApi } from './mi-conexion.model';
 import { MiConexionService } from './mi-conexion.service';
+import { ModalDialogService } from '../../../shared/components/modal-dialog/modal-dialog.service';
 
 const SIN_CAPTURAR: ConexionApi = {
     ref_usuario: 'ana.demo', ind_capturada: false, stp_actualizada: null, num_dias: null, ind_vencida: false,
@@ -49,6 +50,16 @@ describe('MiConexionService', () => {
         expect(servicio.estado()?.ind_pedir).toBeFalse();
     });
 
+    it('quitar mi contraseña va con DELETE y deja el estado sin capturar', () => {
+        let mensaje = '';
+        servicio.quitar().subscribe(m => (mensaje = m));
+        const del = http.expectOne(API.MI_CONEXION);
+        expect(del.request.method).toBe('DELETE');
+        del.flush({ success: true, code: 200, businessMessage: 'Se quitó tu contraseña del Instituto.', data: SIN_CAPTURAR });
+        expect(mensaje).toBe('Se quitó tu contraseña del Instituto.');
+        expect(servicio.estado()?.ind_capturada).toBeFalse();
+    });
+
     it('un success:false se convierte en ErrorApi', () => {
         let error: ErrorApi | undefined;
         servicio.guardar('ana.demo', '').subscribe({ error: e => (error = e) });
@@ -59,12 +70,18 @@ describe('MiConexionService', () => {
 
 describe('MiConexion', () => {
     let api: jasmine.SpyObj<MiConexionService>;
+    let modal: jasmine.SpyObj<ModalDialogService>;
     const raiz = (f: ComponentFixture<unknown>) => f.nativeElement as HTMLElement;
     const texto = (f: ComponentFixture<unknown>) => (raiz(f).textContent ?? '').replace(/\s+/g, ' ');
 
     function crear(estado: ConexionApi): ComponentFixture<MiConexion> {
-        TestBed.configureTestingModule({ imports: [MiConexion], providers: [provideHttpClient(), provideHttpClientTesting()] });
+        modal = jasmine.createSpyObj<ModalDialogService>('ModalDialogService', ['showDialog']);
+        TestBed.configureTestingModule({
+            imports: [MiConexion],
+            providers: [provideHttpClient(), provideHttpClientTesting(), { provide: ModalDialogService, useValue: modal }],
+        });
         const servicio = TestBed.inject(MiConexionService);
+        spyOn(servicio, 'quitar').and.callFake(() => { servicio.estado.set(SIN_CAPTURAR); return of('Se quitó tu contraseña del Instituto.'); });
         spyOn(servicio, 'consultar').and.callFake(() => { servicio.estado.set(estado); return of(estado); });
         spyOn(servicio, 'guardar').and.callFake(() => {
             servicio.estado.set({ ...estado, ind_capturada: true, ind_pedir: false, stp_rechazo_tfs: null, des_motivo: null });
@@ -82,6 +99,26 @@ describe('MiConexion', () => {
         expect(texto(f)).toContain('Sin capturar');
         const boton = raiz(f).querySelector('button[type=submit]') as HTMLButtonElement;
         expect(boton.disabled).toBeTrue();
+    });
+
+    it('sin capturar no ofrece quitarla', () => {
+        const f = crear(SIN_CAPTURAR);
+        expect(raiz(f).querySelector('#conexion-quitar')).toBeNull();
+    });
+
+    it('quitar mi contraseña pide confirmación y solo al aceptar la quita', () => {
+        const f = crear(RECHAZADA);
+        (raiz(f).querySelector('#conexion-quitar') as HTMLButtonElement).click();
+        expect(modal.showDialog).toHaveBeenCalled();
+        const responder = modal.showDialog.calls.mostRecent().args[1]!;
+        responder(false);
+        expect(api.quitar).not.toHaveBeenCalled();
+        responder(true);
+        f.detectChanges();
+        expect(api.quitar).toHaveBeenCalled();
+        expect(texto(f)).toContain('Se quitó tu contraseña del Instituto.');
+        expect(texto(f)).toContain('Sin capturar');
+        expect(raiz(f).querySelector('#conexion-quitar')).toBeNull();
     });
 
     it('rechazada por TFS dice por qué, guarda la nueva y vacía el campo', () => {

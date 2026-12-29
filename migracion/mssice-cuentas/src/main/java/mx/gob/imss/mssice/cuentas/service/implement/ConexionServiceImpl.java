@@ -64,8 +64,7 @@ public class ConexionServiceImpl implements ConexionService {
             CuentaProjection c = cuenta();
             // Una conexión dada de baja (cuenta reactivada) ya no tiene contraseña: se pide como si nunca la hubiera capturado.
             ConexionDto dto = conexiones.findByIdCuenta(c.getIdCuenta()).filter(e -> e.getStpBaja() == null).map(this::estado)
-                    .orElseGet(() -> ConexionDto.builder().refUsuario(c.getCveCuenta()).indCapturada(false).indPedir(true)
-                            .desMotivo("Captura tu contraseña del Instituto para que SICE consulte TFS y envíe tu correo.").build());
+                    .orElseGet(() -> sinCapturar(c));
             return helpers.buildExito("Consulta exitosa.", dto);
         } catch (IntentionalException ie) {
             return helpers.buildIntentionalException(ie);
@@ -122,6 +121,32 @@ public class ConexionServiceImpl implements ConexionService {
             TransactionAspectSupport.currentTransactionStatus().setRollbackOnly();
             return helpers.buildError("No se pudo guardar tu contraseña.");
         }
+    }
+
+    @Override
+    @Transactional
+    public ResponseServiceDto quitar() {
+        try {
+            CuentaProjection c = cuenta();
+            // Mismo protocolo que la baja de la cuenta: la conexión se da de baja y el secreto queda en NULL (V5, CHECK).
+            int quitadas = conexiones.darDeBajaPorCuenta(c.getIdCuenta(), c.getCveCuenta(), reloj.instant());
+            ConexionDto dto = sinCapturar(c);
+            return helpers.buildExito(quitadas > 0
+                    ? "Se quitó tu contraseña del Instituto. SICE ya no consultará TFS ni enviará tu correo hasta que la vuelvas a capturar."
+                    : "No tenías una contraseña del Instituto guardada.", dto);
+        } catch (IntentionalException ie) {
+            TransactionAspectSupport.currentTransactionStatus().setRollbackOnly();
+            return helpers.buildIntentionalException(ie);
+        } catch (Exception e) {
+            log.error("No se pudo quitar la conexión ({})", e.getClass().getSimpleName());
+            TransactionAspectSupport.currentTransactionStatus().setRollbackOnly();
+            return helpers.buildError("No se pudo quitar tu contraseña.");
+        }
+    }
+
+    private static ConexionDto sinCapturar(CuentaProjection c) {
+        return ConexionDto.builder().refUsuario(c.getCveCuenta()).indCapturada(false).indPedir(true)
+                .desMotivo("Captura tu contraseña del Instituto para que SICE consulte TFS y envíe tu correo.").build();
     }
 
     ConexionDto estado(ConexionEntity e) {

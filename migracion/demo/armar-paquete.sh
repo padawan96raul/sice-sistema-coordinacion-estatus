@@ -58,7 +58,7 @@ cp "$REPO/06_CODIGO/estatus-correos/static/img/sice.ico" "$DEST/app/sice.ico"
 cp -r "$JRE/." "$DEST/jre/"
 cp -r "$AQUI/plantilla/ejemplos" "$DEST/ejemplos"
 # Windows espera CRLF en .cmd y .txt.
-for f in "SICE demo.cmd" "SICE servidor.cmd" "Restablecer contrasena del jefe.cmd" "Crear acceso directo.cmd" "LEEME.txt"; do sed 's/\r\{0,1\}$/\r/' "$AQUI/plantilla/$f" > "$DEST/$f"; done
+for f in "SICE demo.cmd" "SICE servidor.cmd" "Restablecer contrasena del jefe.cmd" "Restaurar respaldo.cmd" "Crear acceso directo.cmd" "LEEME.txt"; do sed 's/\r\{0,1\}$/\r/' "$AQUI/plantilla/$f" > "$DEST/$f"; done
 for f in "$DEST"/ejemplos/*; do sed -i 's/\r\{0,1\}$/\r/' "$f"; done
 
 (cd "$SALIDA" && rm -f SICE-demo.zip && zip -q -r -9 SICE-demo.zip SICE-demo)
