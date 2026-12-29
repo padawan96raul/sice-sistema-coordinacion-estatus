@@ -18,10 +18,11 @@ import org.springframework.transaction.annotation.Transactional;
 public interface ConexionCorreoRepository extends Repository<EnvioEntity, Long> {
 
     @Query(nativeQuery = true, value = """
-            SELECT ci.ref_usuario AS "refUsuario", ci.ref_cifrado AS "refCifrado"
+            SELECT ci.ref_usuario AS "refUsuario", ci.ref_cifrado AS "refCifrado",
+                   (ci.stp_rechazo_tfs IS NOT NULL OR ci.stp_rechazo_correo IS NOT NULL) AS "indRechazada"
             FROM sicet_conexion_institucional ci
             JOIN sicet_cuenta c ON c.id_cuenta = ci.id_cuenta
-            WHERE c.cve_cuenta = :cveCuenta AND c.stp_baja IS NULL
+            WHERE c.cve_cuenta = :cveCuenta AND c.stp_baja IS NULL AND ci.stp_baja IS NULL
             """)
     Optional<ConexionCorreoProjection> deCuenta(@Param("cveCuenta") String cveCuenta);
 
@@ -30,8 +31,9 @@ public interface ConexionCorreoRepository extends Repository<EnvioEntity, Long> 
     @Query(nativeQuery = true, value = """
             UPDATE sicet_conexion_institucional SET stp_rechazo_correo = :ahora
              WHERE id_cuenta = (SELECT id_cuenta FROM sicet_cuenta WHERE cve_cuenta = :cveCuenta)
+               AND ref_cifrado = :refCifrado
             """)
-    int marcarRechazo(@Param("cveCuenta") String cveCuenta, @Param("ahora") Instant ahora);
+    int marcarRechazo(@Param("cveCuenta") String cveCuenta, @Param("refCifrado") String refCifrado, @Param("ahora") Instant ahora);
 
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     @Modifying

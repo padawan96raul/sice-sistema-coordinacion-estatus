@@ -165,7 +165,7 @@ export class Cuentas implements OnInit {
         this.modal.showDialog(new ModalDialogModel({
             tipoModal: TIPO_MODAL.CONFIRMACION,
             titulo: 'Dar de baja la cuenta',
-            mensajeModel: { mensaje: `${cuenta.nombre} (${cuenta.usuario}) ya no podrá entrar a SICE. Sus proyectos no se borran. ¿La das de baja?` },
+            mensajeModel: { mensaje: `${cuenta.nombre} (${cuenta.usuario}) ya no podrá entrar a SICE y, por seguridad, se borra su contraseña del Instituto guardada en «Mi conexión». Sus proyectos no se borran. ¿La das de baja?` },
             textoAceptar: 'Dar de baja',
         }), (confirmado: boolean) => {
             // showDialog reemplaza funcionConfirmar del modelo: la acción va en este callback.

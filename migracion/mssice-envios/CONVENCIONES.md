@@ -244,9 +244,9 @@ al stack institucional, decidida el 18/12/2026. Plan: `docs/migracion/plan-migra
 | Micro | Estado |
 |---|---|
 | `mssice-proyectos` | Proyectos y destinatarios: consultar, alta, edición, pausa y baja lógica; días de la semana del envío semanal, integrantes del equipo en copia y plantillas de correo del equipo (V4). 27 pruebas; probado con PostgreSQL 16 |
-| `mssice-cuentas` | Login con Directorio Activo o con contraseñas propias (servidor del equipo), emisión del JWT, administración de cuentas y «Mi conexión»: la contraseña del Instituto de cada persona, cifrada, para TFS y el correo (V4). 52 pruebas; probado con PostgreSQL 16, un LDAP de prueba y el servidor del equipo |
-| `mssice-tfs` | Datos de TFS: sincronizar la consulta de hallazgos con la cuenta del Instituto de quien registró el proyecto («Mi conexión») o con la cuenta de servicio, importar CSV/TSV/XLSX o texto pegado, consultar, sincronización automática (periódica y antes del envío, con su periodo editable por el jefe) y capturas para el correo (imagen de la consulta y dashboards, al NFS). 81 pruebas; probado con PostgreSQL 16 y un TFS simulado que pide la cuenta |
-| `mssice-envios` | Correo de estatus: captura del avance (actividades de la semana, ejecución, casos, resumen, enlaces y nota), vista previa, descarga del `.eml` para Outlook, envío por SMTP desde el buzón de la persona («Mi conexión») o por el relay (apagado por variable), «Enviarme una prueba», formato de Excel del avance (descargar y cargar), envío semanal programado, copia al jefe de área y al equipo, frases sugeridas, anexo de TFS (gráfico de asignación, dona de hallazgos, imagen de la consulta y dashboards) e historial. 130 pruebas |
+| `mssice-cuentas` | Login con Directorio Activo o con contraseñas propias (servidor del equipo), emisión del JWT, administración de cuentas y «Mi conexión»: la contraseña del Instituto de cada persona, cifrada, para TFS y el correo (V4), que se borra al dar de baja la cuenta (V5). 57 pruebas; probado con PostgreSQL 16, un LDAP de prueba y el servidor del equipo |
+| `mssice-tfs` | Datos de TFS: sincronizar la consulta de hallazgos con la cuenta del Instituto de quien registró el proyecto («Mi conexión») o con la cuenta de servicio, importar CSV/TSV/XLSX o texto pegado, consultar, sincronización automática (periódica y antes del envío, con su periodo editable por el jefe) y capturas para el correo (imagen de la consulta y dashboards, al NFS). 82 pruebas; probado con PostgreSQL 16 y un TFS simulado que pide la cuenta |
+| `mssice-envios` | Correo de estatus: captura del avance (actividades de la semana, ejecución, casos, resumen, enlaces y nota), vista previa, descarga del `.eml` para Outlook, envío por SMTP desde el buzón de la persona («Mi conexión») o por el relay (apagado por variable), «Enviarme una prueba», formato de Excel del avance (descargar y cargar), envío semanal programado, copia al jefe de área y al equipo, frases sugeridas, anexo de TFS (gráfico de asignación, dona de hallazgos, imagen de la consulta y dashboards) e historial. 131 pruebas |
 | `mssice-equipo` | Tablero del equipo: KPI, avance por operativo, proyecto y sprint, alertas de estatus sin actualizar, hallazgos abiertos, tendencia semanal, evaluaciones de pantalla y resumen por correo al jefe (manual, programado y su configuración). 52 pruebas |
 | `guisice-portal` | Portal Angular 21: login, Proyectos, Equipo, Cuentas, Datos de TFS, Avance del correo (con su formato de Excel) y Correo de estatus |
 
@@ -283,7 +283,7 @@ guardar: solo el operativo dueño (400 `AVANCE_INVALIDO` con el renglón que no 
 pide autenticación.
 
 **Decisiones tomadas**
-- Una base y un esquema compartidos por los micros de SICE. Las migraciones V1 a V4 son copia de las de
+- Una base y un esquema compartidos por los micros de SICE. Las migraciones V1 a V5 son copia de las de
   `mssice-proyectos` (mismo checksum): aquí corre con `FLYWAY_MODO=validar` — quién migra es `[POR DEFINIR]`.
 - HS256 con el secreto de `mssice-cuentas`; solo tokens `type=access`. Un proyecto de otro operativo responde 404.
 - **Canal principal: el `.eml`.** En un pod no hay Outlook (la 4.13 usaba COM en la PC de cada persona). El portal
@@ -300,6 +300,9 @@ pide autenticación.
   - El servidor la rechaza (`MailAuthenticationException`): se marca `stp_rechazo_correo`, el envío queda en el historial con estado
     `error` y responde 409 `CONTRASENA_INSTITUCIONAL_RECHAZADA` (en el programado, el error queda en el historial). El portal pide la nueva.
   - Si sale bien, se marca `stp_ultimo_uso`. La contraseña nunca va a un log ni a una respuesta.
+  - **Una contraseña ya rechazada** (por el correo o por TFS: `ind_rechazada` de `deCuenta`) no se vuelve a probar: mismo 409, sin
+    conectar y sin caer al relay, hasta que la persona la guarde otra vez — **por qué:** el envío semanal la probaría cada semana y el
+    Directorio Activo bloquea la cuenta tras unos intentos fallidos. La marca solo se pone si sigue guardada la contraseña que se probó.
 - **«Enviarme una prueba»** (`ind_solo_a_mi` en el envío): el mismo correo, solo a quien lo pide y sin CC, por el mismo canal. Queda
   en el historial con disparo `prueba_propia` y no da por hecho el envío de la semana ni limpia las actividades concluidas.
 - **Copia al equipo** (`cc_con_integrantes` de la 4.13): los integrantes que el proyecto marca en `mssice-proyectos` (`sicet_integrante`)

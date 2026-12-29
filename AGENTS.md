@@ -68,6 +68,10 @@
   Cuando TFS o el servidor de correo la rechazan (cambio mensual), SICE avisa en todas las pantallas y la pide de nuevo; a los 30 días
   pide actualizarla. TFS se activa con `tfs.hosts` en `sice-servidor.properties`. Revoca para ese modo «no se consulta TFS».
   La demostración sigue sin tocar sistemas reales (RN-22): usa un TFS y un buzón simulados que piden la cuenta igual.
+- **Al dar de baja una cuenta se borra su contraseña del Instituto guardada** — decidido por el responsable el 28/12/2026 como
+  protocolo de seguridad: la conexión se da de baja y el secreto queda en NULL en la misma operación (migración V5, con CHECK).
+  Si la cuenta se reactiva, la persona la vuelve a capturar. Los respaldos de `datos-servidor` hechos antes de la baja aún la
+  contienen cifrada junto con su llave: se guardan con el mismo cuidado y caducan con el cambio mensual de contraseña.
 
 - **Nombre: SICE, Sistema de Coordinación de Estatus** (antes «Sistema de correos de estatus», siglas SCE). Aplica dentro
   del sistema (pantallas, correos, ventanas) y fuera (documentos, siglas de BD `sice`, micros `mssice-*`, portal

@@ -244,9 +244,9 @@ al stack institucional, decidida el 18/12/2026. Plan: `docs/migracion/plan-migra
 | Micro | Estado |
 |---|---|
 | `mssice-proyectos` | Proyectos y destinatarios: consultar, alta, edición, pausa y baja lógica; días de la semana del envío semanal, integrantes del equipo en copia y plantillas de correo del equipo (V4). 27 pruebas; probado con PostgreSQL 16 |
-| `mssice-cuentas` | Login con Directorio Activo o con contraseñas propias (servidor del equipo), emisión del JWT, administración de cuentas y «Mi conexión»: la contraseña del Instituto de cada persona, cifrada, para TFS y el correo (V4). 52 pruebas; probado con PostgreSQL 16, un LDAP de prueba y el servidor del equipo |
-| `mssice-tfs` | Datos de TFS: sincronizar la consulta de hallazgos con la cuenta del Instituto de quien registró el proyecto («Mi conexión») o con la cuenta de servicio, importar CSV/TSV/XLSX o texto pegado, consultar, sincronización automática (periódica y antes del envío, con su periodo editable por el jefe) y capturas para el correo (imagen de la consulta y dashboards, al NFS). 81 pruebas; probado con PostgreSQL 16 y un TFS simulado que pide la cuenta |
-| `mssice-envios` | Correo de estatus: captura del avance (actividades de la semana, ejecución, casos, resumen, enlaces y nota), vista previa, descarga del `.eml` para Outlook, envío por SMTP desde el buzón de la persona («Mi conexión») o por el relay (apagado por variable), «Enviarme una prueba», formato de Excel del avance (descargar y cargar), envío semanal programado, copia al jefe de área y al equipo, frases sugeridas, anexo de TFS (gráfico de asignación, dona de hallazgos, imagen de la consulta y dashboards) e historial. 130 pruebas |
+| `mssice-cuentas` | Login con Directorio Activo o con contraseñas propias (servidor del equipo), emisión del JWT, administración de cuentas y «Mi conexión»: la contraseña del Instituto de cada persona, cifrada, para TFS y el correo (V4), que se borra al dar de baja la cuenta (V5). 57 pruebas; probado con PostgreSQL 16, un LDAP de prueba y el servidor del equipo |
+| `mssice-tfs` | Datos de TFS: sincronizar la consulta de hallazgos con la cuenta del Instituto de quien registró el proyecto («Mi conexión») o con la cuenta de servicio, importar CSV/TSV/XLSX o texto pegado, consultar, sincronización automática (periódica y antes del envío, con su periodo editable por el jefe) y capturas para el correo (imagen de la consulta y dashboards, al NFS). 82 pruebas; probado con PostgreSQL 16 y un TFS simulado que pide la cuenta |
+| `mssice-envios` | Correo de estatus: captura del avance (actividades de la semana, ejecución, casos, resumen, enlaces y nota), vista previa, descarga del `.eml` para Outlook, envío por SMTP desde el buzón de la persona («Mi conexión») o por el relay (apagado por variable), «Enviarme una prueba», formato de Excel del avance (descargar y cargar), envío semanal programado, copia al jefe de área y al equipo, frases sugeridas, anexo de TFS (gráfico de asignación, dona de hallazgos, imagen de la consulta y dashboards) e historial. 131 pruebas |
 | `mssice-equipo` | Tablero del equipo: KPI, avance por operativo, proyecto y sprint, alertas de estatus sin actualizar, hallazgos abiertos, tendencia semanal, evaluaciones de pantalla y resumen por correo al jefe (manual, programado y su configuración). 52 pruebas |
 | `guisice-portal` | Portal Angular 21: login, Proyectos, Equipo, Cuentas, Datos de TFS, Avance del correo (con su formato de Excel) y Correo de estatus |
 
@@ -288,12 +288,18 @@ redirecciones ni caché, igual que con el token.
 - Sin conexión guardada y sin `TFS_TOKEN`: 409 `CONEXION_INSTITUCIONAL_REQUERIDA`. Con token y sin conexión: la cuenta de servicio.
 - TFS responde 401 con la contraseña de la persona: 409 `CONTRASENA_INSTITUCIONAL_RECHAZADA`, se marca `stp_rechazo_tfs` (en su propia
   transacción) y el portal pide la nueva. Un descifrado que falla se trata igual. Si sale bien, se marca `stp_ultimo_uso`.
+- **Una contraseña rechazada no se vuelve a probar** (`ind_rechazada` de `deCuenta`, calculado en el SQL: `stp_rechazo_tfs` o
+  `stp_rechazo_correo`): mismo 409, sin llamar a TFS, hasta que la persona la guarde otra vez en «Mi conexión» (eso limpia las dos
+  marcas) — **por qué:** el programador la probaría cada periodo y el Directorio Activo bloquea la cuenta tras unos intentos fallidos;
+  como TFS y el correo usan la misma contraseña, el rechazo de uno detiene a los dos. La marca solo se pone si sigue guardada la misma
+  contraseña que se probó (`AND ref_cifrado = :refCifrado`): si la persona la cambió mientras TFS contestaba, la nueva no queda rechazada.
+  Un tiempo agotado (`TFS_TIEMPO_AGOTADO`) no la marca.
 - El origen de la carga dice con qué cuenta se leyó: «TFS (cuenta de X)» o «TFS (cuenta de servicio)».
 - El programador usa la misma regla: cada proyecto con la cuenta de su dueño. Un rechazo queda en `des_error_sync`.
 `tfs_sync_minutos` sale de `sicep_parametro`.
 
 **Decisiones tomadas**
-- Una base y un esquema compartidos por los micros de SICE. Las migraciones V1 a V4 son copia de las de
+- Una base y un esquema compartidos por los micros de SICE. Las migraciones V1 a V5 son copia de las de
   `mssice-proyectos` (mismo checksum): aquí corre con `FLYWAY_MODO=validar` — quién migra es `[POR DEFINIR]`.
 - HS256 con el secreto de `mssice-cuentas`; solo tokens `type=access`. Sin lista de revocados (deuda, como GPIA).
 - Un proyecto de otro operativo responde 404, no 403, para no revelar que existe.
