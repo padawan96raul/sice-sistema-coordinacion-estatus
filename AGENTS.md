@@ -76,6 +76,9 @@
   restablecer la contraseña de SICE también borra la del Instituto; aviso al jefe en Equipo y en su resumen de quién no tiene la
   contraseña del Instituto vigente; una baja de cuenta cierra la sesión en los cinco micros en ≤ 30 s (`CuentaVigente`); y respaldo
   automático diario de SICE servidor (zip con SHA-256, retención con `_to_delete`, restauración con SICE cerrado), sin la llave.
+  Después («Hacer las tres», mismo día): la baja de un proyecto da de baja sus destinatarios, integrantes y días de envío (V6);
+  Equipo y el resumen al jefe avisan los estatus que no salieron; y SICE servidor carga los datos de la 4.13 desde el paquete
+  («Cargar datos de la 4.13.cmd»: simula, el jefe confirma, respalda antes; las cuentas llegan sin contraseña).
 
 - **Nombre: SICE, Sistema de Coordinación de Estatus** (antes «Sistema de correos de estatus», siglas SCE). Aplica dentro
   del sistema (pantallas, correos, ventanas) y fuera (documentos, siglas de BD `sice`, micros `mssice-*`, portal

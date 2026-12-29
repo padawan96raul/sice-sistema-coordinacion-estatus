@@ -54,6 +54,54 @@ public final class SiceDemo {
     private SiceDemo() {
     }
 
+    /** El argumento que sigue a {@code nombre}, o null. */
+    static String valor(String[] args, String nombre) {
+        int i = java.util.Arrays.asList(args).indexOf(nombre);
+        return i >= 0 && i + 1 < args.length && !args[i + 1].startsWith("--") ? args[i + 1] : null;
+    }
+
+    /**
+     * «Cargar datos de la 4.13»: sin {@code --ejecutar} es simulación (reporte, nada se guarda). Con {@code --ejecutar} primero
+     * respalda la base («antes-de-cargar-4-13») y después carga en una transacción. La carpeta {@code adjuntos} y el
+     * {@code mapa-cuentas.csv} junto al {@code estatus.db} se usan solos si existen.
+     */
+    private static void cargar413(BaseDatos bd, Rutas rutas, ConfigServidor config, Path sqlite, String huerfanos, String[] args) throws Exception {
+        boolean ejecutar = java.util.Arrays.asList(args).contains("--ejecutar");
+        Path adjuntos = valor(args, "--adjuntos") != null ? Path.of(valor(args, "--adjuntos")).toAbsolutePath()
+                : sqlite.resolveSibling("adjuntos");
+        if (!Files.isDirectory(adjuntos)) adjuntos = null;
+        Path mapa = valor(args, "--mapa-cuentas") != null ? Path.of(valor(args, "--mapa-cuentas")).toAbsolutePath()
+                : sqlite.resolveSibling("mapa-cuentas.csv");
+        if (!Files.isRegularFile(mapa)) mapa = null;
+        else Consola.paso("Usuarios cambiados según " + mapa.getFileName() + ".");
+        Semilla.Conexion conexion = () -> bd.conectar(BaseDatos.BASE, "postgres");
+        // Los nativos de SQLite se extraen junto a los datos de SICE y no en la carpeta temporal de Windows.
+        Path tmp = rutas.datos().resolve("tmp");
+        Files.createDirectories(tmp);
+        System.setProperty("org.sqlite.tmpdir", tmp.toString());
+        String repetida = Carga413.yaCargada(conexion, sqlite);
+        if (repetida != null) throw new IOException(repetida);
+        if (ejecutar) {
+            Consola.paso("Respaldando la base antes de cargar…");
+            Respaldo.Hecho h = Respaldo.respaldar(conexion, config.respaldoCarpeta(), "antes-de-cargar-4-13", config.respaldoConservar());
+            Consola.linea("  Respaldo: " + h.archivo());
+        }
+        Consola.paso((ejecutar ? "Cargando" : "Simulando la carga de") + " " + sqlite.getFileName()
+                + (adjuntos == null ? " (sin carpeta adjuntos)" : " con la carpeta " + adjuntos) + "…");
+        Carga413.Reporte r = Carga413.cargar(conexion, new Carga413.Opciones(sqlite, adjuntos, rutas.nfs(), "cuenta-migracion".equals(huerfanos),
+                Carga413.leerMapa(mapa), ejecutar), tmp);
+        Consola.linea("");
+        for (String l : r.lineas()) Consola.linea("  " + l);
+        Consola.linea("");
+        if (ejecutar) {
+            Consola.linea("  Datos de la 4.13 cargados. Abre SICE servidor como siempre.");
+            Consola.linea("  Las cuentas llegan sin contraseña: en Cuentas, «Restablecer contraseña» le da a cada persona una temporal.");
+        } else {
+            Consola.linea("  Fue una simulación: no se guardó nada. Si el reporte está bien, carga de verdad.");
+        }
+        Consola.linea("");
+    }
+
     public static void main(String[] args) throws Exception {
         if (args.length > 0 && args[0].equals("--apoyo")) {
             Apoyo.main();
@@ -66,6 +114,15 @@ public final class SiceDemo {
         Path restaurar = iRestaurar >= 0 && iRestaurar + 1 < args.length ? Path.of(args[iRestaurar + 1]).toAbsolutePath() : null;
         if (iRestaurar >= 0 && (restaurar == null || !servidor)) {
             Consola.error("Uso: --servidor --restaurar <archivo sice-respaldo-....zip>");
+            System.exit(2);
+            return;
+        }
+        // Carga de la 4.13: los huérfanos (H-10) los decide la persona, sin valor por omisión.
+        Path cargar413 = valor(args, "--cargar-413") == null ? null : Path.of(valor(args, "--cargar-413")).toAbsolutePath();
+        String huerfanos = valor(args, "--huerfanos");
+        if (java.util.Arrays.asList(args).contains("--cargar-413")
+                && (cargar413 == null || !servidor || huerfanos == null || !List.of("omitir", "cuenta-migracion").contains(huerfanos))) {
+            Consola.error("Uso: --servidor --cargar-413 <estatus.db> --huerfanos omitir|cuenta-migracion [--adjuntos <carpeta>] [--mapa-cuentas <csv>] [--ejecutar]");
             System.exit(2);
             return;
         }
@@ -92,6 +149,9 @@ public final class SiceDemo {
             // Restaurar con SICE servidor abierto lo detendría a media jornada: se exige que esté cerrado.
             if (restaurar != null && alguienEscucha(puertoPortal))
                 throw new IOException("SICE servidor está abierto. Ciérralo (el equipo deja de poder entrar) y vuelve a restaurar.");
+            if (cargar413 != null && alguienEscucha(puertoPortal))
+                throw new IOException("SICE servidor está abierto. Ciérralo (el equipo deja de poder entrar) y vuelve a cargar.");
+            if (cargar413 != null && !Files.isRegularFile(cargar413)) throw new IOException("No existe " + cargar413 + ".");
             if (restaurar != null && !Files.isRegularFile(restaurar)) throw new IOException("No existe el respaldo " + restaurar + ".");
             if (!ventana) System.setProperty("java.awt.headless", "true");
             Micros.detenerAnteriores(rutas);
@@ -141,6 +201,12 @@ public final class SiceDemo {
                 Consola.linea("  Respaldo restaurado: " + r.tablas() + " tablas, " + r.renglones() + " renglones.");
                 Consola.linea("  Abre SICE servidor como siempre. Si alguien no puede entrar con su contraseña, el jefe la restablece en Cuentas.");
                 Consola.linea("");
+                cerrar(abiertos);
+                System.exit(0);
+                return;
+            }
+            if (cargar413 != null) {
+                cargar413(bd, rutas, config, cargar413, huerfanos, args);
                 cerrar(abiertos);
                 System.exit(0);
                 return;

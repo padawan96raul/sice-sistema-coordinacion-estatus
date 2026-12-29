@@ -28,7 +28,7 @@ const resumen = (cambios: Partial<ResumenEquipo> = {}): ResumenEquipo => ({
     proyectos: [proyecto()],
     sprints: [{ nom_sprint: 'Sprint 1', num_proyectos: 1, por_avance: 62, num_hallazgos_abiertos: 4, num_hallazgos_cerrados: 6 }],
     alertas: { por_enviar: [{ id_proyecto: 3, nom_proyecto: 'Cartillas (demo)', cve_cuenta: 'ana.demo', nom_cuenta: 'Ana (demo)', stp_envio: null,
-        des_asunto: null, stp_proximo_envio: '2026-12-22T17:30:00-06:00', fec_ultimo_envio: null }], sin_cambios: [], conexion: [] },
+        des_asunto: null, stp_proximo_envio: '2026-12-22T17:30:00-06:00', fec_ultimo_envio: null }], sin_cambios: [], conexion: [], no_salieron: [] },
     num_aviso_horas: 48,
     ...cambios,
 });
@@ -111,7 +111,7 @@ describe('Equipo', () => {
     });
 
     it('sin alertas lo dice con las horas del aviso', () => {
-        api.resumen.and.returnValue(of(resumen({ alertas: { por_enviar: [], sin_cambios: [], conexion: [] }, proyectos: [proyecto({ cve_alerta: null })] })));
+        api.resumen.and.returnValue(of(resumen({ alertas: { por_enviar: [], sin_cambios: [], conexion: [], no_salieron: [] }, proyectos: [proyecto({ cve_alerta: null })] })));
         const f = crear(ROL.JEFE);
         expect(texto(f)).toContain('Sin alertas: ningún estatus saldrá igual que el anterior en las próximas 48 horas.');
     });
@@ -121,7 +121,7 @@ describe('Equipo', () => {
             { cve_cuenta: 'ana.demo', nom_cuenta: 'Ana (demo)', cve_estado: 'rechazada' as const, stp_desde: '2026-12-28T10:00:00-06:00', num_proyectos_activos: 2 },
             { cve_cuenta: 'luis.demo', nom_cuenta: 'Luis (demo)', cve_estado: 'sin_capturar' as const, stp_desde: null, num_proyectos_activos: 1 },
         ];
-        api.resumen.and.returnValue(of(resumen({ alertas: { por_enviar: [], sin_cambios: [], conexion } })));
+        api.resumen.and.returnValue(of(resumen({ alertas: { por_enviar: [], sin_cambios: [], conexion, no_salieron: [] } })));
         const f = crear(ROL.JEFE);
         const grupo = (f.nativeElement as HTMLElement).querySelector('#alertas-conexion')!;
         const t = (grupo.textContent ?? '').replace(/\s+/g, ' ');
@@ -131,11 +131,29 @@ describe('Equipo', () => {
         expect(texto(f)).not.toContain('Sin alertas');
 
         TestBed.resetTestingModule();
-        api.resumen.and.returnValue(of(resumen({ alertas: { por_enviar: [], sin_cambios: [], conexion: [conexion[0]] } })));
+        api.resumen.and.returnValue(of(resumen({ alertas: { por_enviar: [], sin_cambios: [], conexion: [conexion[0]], no_salieron: [] } })));
         const g = crear(ROL.OPERATIVO);
         const enlace = (g.nativeElement as HTMLElement).querySelector('#alertas-conexion a') as HTMLAnchorElement;
         expect(enlace.textContent).toContain('Tu contraseña');
         expect(enlace.getAttribute('href')).toContain('mi-conexion');
+    });
+
+    it('avisa los estatus que no salieron: el que falló con su detalle y el programado que no quedó registrado', () => {
+        const no_salieron = [
+            { id_proyecto: 3, nom_proyecto: 'Cartillas (demo)', cve_cuenta: 'ana.demo', nom_cuenta: 'Ana (demo)', cve_motivo: 'sin_registro' as const,
+              stp_intento: null, ref_hora_envio: '10:00', des_detalle: null },
+            { id_proyecto: 4, nom_proyecto: 'Portal (demo)', cve_cuenta: 'luis.demo', nom_cuenta: 'Luis (demo)', cve_motivo: 'error' as const,
+              stp_intento: '2026-12-28T10:00:00-06:00', ref_hora_envio: '09:00', des_detalle: 'El servidor de correo no respondió.' },
+        ];
+        api.resumen.and.returnValue(of(resumen({ alertas: { por_enviar: [], sin_cambios: [], conexion: [], no_salieron } })));
+        const f = crear(ROL.JEFE);
+        const grupo = (f.nativeElement as HTMLElement).querySelector('#alertas-no-salieron')!;
+        const t = (grupo.textContent ?? '').replace(/\s+/g, ' ');
+        expect(t).toContain('No salieron: revisa y envía a mano');
+        expect(t).toContain('Cartillas (demo) · Ana (demo) · el envío programado de hoy 10:00 no quedó registrado');
+        expect(t).toMatch(/Portal \(demo\) · Luis \(demo\) · falló el 28\/12 \d\d:\d\d · El servidor de correo no respondió\./);
+        expect(grupo.querySelectorAll('a').length).toBe(2);
+        expect(texto(f)).not.toContain('Sin alertas');
     });
 
     it('filtrar por severidad vuelve a la primera página con el filtro, y se puede quitar', () => {

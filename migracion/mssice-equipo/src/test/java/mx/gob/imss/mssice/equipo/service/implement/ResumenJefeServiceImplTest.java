@@ -88,7 +88,7 @@ class ResumenJefeServiceImplTest {
         AlertaDto alerta = new AlertaDto(3L, "Cartillas <digitales> (demo)", "ana.demo", "Ana (demo)", null, null,
                 OffsetDateTime.parse("2026-12-29T17:30:00-06:00"), null);
         return new ResumenEquipoDto(new KpiEquipoDto(2, activos, activos == 0 ? 0 : 75, 2, 3, 60, 1, 0, 1), List.of(), proyectos, List.of(),
-                new AlertasDto(List.of(), activos == 0 ? List.of() : List.of(alerta), List.of()), 48);
+                new AlertasDto(List.of(), activos == 0 ? List.of() : List.of(alerta), List.of(), List.of()), 48);
     }
 
     private static void sesionJefe() {
@@ -239,13 +239,30 @@ class ResumenJefeServiceImplTest {
     }
 
     @Test
+    void elCorreoAvisaLosEstatusQueNoSalieronSinElDetalleTecnico() {
+        ResumenEquipoDto base = resumen(1);
+        ResumenEquipoDto r = new ResumenEquipoDto(base.kpi(), base.operativos(), base.proyectos(), base.sprints(),
+                new AlertasDto(base.alertas().sinCambios(), base.alertas().porEnviar(), List.of(), List.of(
+                        new mx.gob.imss.mssice.equipo.dto.EquipoDtos.AlertaNoSalioDto(5L, "Portal (demo)", "ana.demo", "Ana (demo)", "error",
+                                Instant.parse("2026-12-24T16:00:00Z"), "10:00", "Connection refused: smtp.ejemplo.mx"),
+                        new mx.gob.imss.mssice.equipo.dto.EquipoDtos.AlertaNoSalioDto(6L, "App (demo)", "luis.demo", "Luis (demo)", "sin_registro",
+                                null, "18:30", null))),
+                base.numAvisoHoras());
+        CorreoResumen.Armado c = CorreoResumen.armar(r, ZonedDateTime.of(2026, 12, 25, 19, 5, 0, 0, ZONA).toLocalDateTime(), ZONA);
+        String linea = "Portal (demo) (Ana (demo)): falló el 24/12 10:00; App (demo) (Luis (demo)): el programado de hoy 18:30 no quedó registrado";
+        assertThat(c.texto()).contains("Estatus que no salieron (revisar y enviar a mano): " + linea + ".");
+        assertThat(c.html()).matches("\\A\\p{ASCII}*\\z").contains("Estatus que no salieron").doesNotContain("Connection refused");
+        assertThat(c.texto()).doesNotContain("Connection refused");
+    }
+
+    @Test
     void elCorreoAvisaQuienNoTieneContrasenaDelInstitutoVigente() {
         ResumenEquipoDto base = resumen(1);
         ResumenEquipoDto r = new ResumenEquipoDto(base.kpi(), base.operativos(), base.proyectos(), base.sprints(),
                 new AlertasDto(base.alertas().sinCambios(), base.alertas().porEnviar(), List.of(
                         new mx.gob.imss.mssice.equipo.dto.EquipoDtos.AlertaConexionDto("ana.demo", "Ana (demo)", "rechazada",
                                 Instant.parse("2026-12-20T15:00:00Z"), 1),
-                        new mx.gob.imss.mssice.equipo.dto.EquipoDtos.AlertaConexionDto("luis.demo", "Luis (demo)", "sin_capturar", null, 2))),
+                        new mx.gob.imss.mssice.equipo.dto.EquipoDtos.AlertaConexionDto("luis.demo", "Luis (demo)", "sin_capturar", null, 2)), List.of()),
                 base.numAvisoHoras());
         CorreoResumen.Armado c = CorreoResumen.armar(r, ZonedDateTime.of(2026, 12, 25, 19, 5, 0, 0, ZONA).toLocalDateTime(), ZONA);
         assertThat(c.html()).matches("\\A\\p{ASCII}*\\z").contains("Ana (demo): rechazada; Luis (demo): sin capturar");

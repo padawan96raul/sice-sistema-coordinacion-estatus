@@ -192,16 +192,24 @@ public class ProyectoServiceImpl implements ProyectoService {
         }
     }
 
-    /** Baja logica (stp_baja). Los destinatarios se quedan: cuelgan de un proyecto dado de baja. */
+    /**
+     * Baja lógica (stp_baja). En la misma transacción se dan de baja sus destinatarios, sus integrantes en copia y sus días de
+     * envío (29/12/2026): así nada vigente cuelga de un proyecto dado de baja (consultas del DBA, reportes, el rol de lectura).
+     * La baja no tiene vuelta desde la API; un proyecto nuevo trae sus propios destinatarios.
+     */
     @Override
     @Transactional
     public ResponseServiceDto darDeBaja(Long idProyecto) {
         try {
             String usuario = usuarioActual();
             ProyectoEntity p = propio(idProyecto, usuario);
-            p.setStpBaja(Instant.now());
+            Instant ahora = Instant.now();
+            p.setStpBaja(ahora);
             p.setCveUsuarioBaja(usuario);
             proyectoRepository.saveAndFlush(p);
+            destinatarioRepository.darDeBajaPorProyecto(idProyecto, usuario, ahora);
+            integranteRepository.darDeBajaPorProyecto(idProyecto, usuario, ahora);
+            diaEnvioRepository.darDeBajaPorProyecto(idProyecto, usuario, ahora);
             return helpersResponseService.buildExito(MSG_EXITO_ELIMINACION, null);
         } catch (IntentionalException ie) {
             return helpersResponseService.buildIntentionalException(ie);

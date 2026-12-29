@@ -140,6 +140,9 @@ Cosas que alguien va a querer "arreglar" y no hay que tocar. Anota el por qué:
   que redacta el back y la liga «Capturar mi contraseña» o «Actualizar mi contraseña». Se vuelve a consultar en cada navegación y
   cuando Datos de TFS o Correo reciben `CONTRASENA_INSTITUCIONAL_RECHAZADA` — **por qué:** la contraseña del Instituto cambia cada
   mes y la persona se entera aunque no esté en la pantalla que falló. `MiConexionService` consulta sin caché ni spinner.
+- **«No salieron»** es un grupo de alertas de Equipo (`#alertas-no-salieron`, `alertas.no_salieron` de `mssice-equipo`): el estatus
+  que falló (con su fecha y el detalle que guardó el historial) o el envío programado de hoy que no quedó registrado, con enlace a
+  Correo de estatus para enviarlo a mano. El jefe ve de quién es; la regla vive en el SQL del micro.
 - El campo de la contraseña en Mi conexión se vacía al guardar y nunca se llena con lo guardado: el back no la devuelve.
 - `guardarArchivo` (`shared/utils/descarga.utils.ts`) guarda un Blob con su nombre; lo usan el `.eml` de Correo y el `.xlsx` del avance.
 - La letra va en `.portal` con respaldo `'Noto Sans', Arial, sans-serif` — **por qué:** si Google Fonts no carga, el navegador caía a una letra con remates.

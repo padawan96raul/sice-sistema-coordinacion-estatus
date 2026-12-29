@@ -100,7 +100,8 @@
 }
 
 .alerta-quien,
-.alerta-cuando {
+.alerta-cuando,
+.alerta-detalle {
 	color: #545454;
 }
 

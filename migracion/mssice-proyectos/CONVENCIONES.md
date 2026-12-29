@@ -243,11 +243,11 @@ al stack institucional, decidida el 18/12/2026. Plan: `docs/migracion/plan-migra
 
 | Micro | Estado |
 |---|---|
-| `mssice-proyectos` | Proyectos y destinatarios: consultar, alta, edición, pausa y baja lógica; días de la semana del envío semanal, integrantes del equipo en copia y plantillas de correo del equipo (V4). 31 pruebas; probado con PostgreSQL 16 |
+| `mssice-proyectos` | Proyectos y destinatarios: consultar, alta, edición, pausa y baja lógica (que también da de baja sus destinatarios, integrantes y días de envío, V6); días de la semana del envío semanal, integrantes del equipo en copia y plantillas de correo del equipo (V4). 33 pruebas; probado con PostgreSQL 16 |
 | `mssice-cuentas` | Login con Directorio Activo o con contraseñas propias (servidor del equipo), emisión del JWT, administración de cuentas y «Mi conexión»: la contraseña del Instituto de cada persona, cifrada, para TFS y el correo (V4), que se borra al dar de baja la cuenta (V5), cuando el jefe restablece su contraseña de SICE o cuando la persona la quita. 68 pruebas; probado con PostgreSQL 16, un LDAP de prueba y el servidor del equipo |
 | `mssice-tfs` | Datos de TFS: sincronizar la consulta de hallazgos con la cuenta del Instituto de quien registró el proyecto («Mi conexión») o con la cuenta de servicio, importar CSV/TSV/XLSX o texto pegado, consultar, sincronización automática (periódica y antes del envío, con su periodo editable por el jefe) y capturas para el correo (imagen de la consulta y dashboards, al NFS). 86 pruebas; probado con PostgreSQL 16 y un TFS simulado que pide la cuenta |
 | `mssice-envios` | Correo de estatus: captura del avance (actividades de la semana, ejecución, casos, resumen, enlaces y nota), vista previa, descarga del `.eml` para Outlook, envío por SMTP desde el buzón de la persona («Mi conexión») o por el relay (apagado por variable), «Enviarme una prueba», formato de Excel del avance (descargar y cargar), envío semanal programado, copia al jefe de área y al equipo, frases sugeridas, anexo de TFS (gráfico de asignación, dona de hallazgos, imagen de la consulta y dashboards) e historial. 135 pruebas |
-| `mssice-equipo` | Tablero del equipo: KPI, avance por operativo, proyecto y sprint, alertas de estatus sin actualizar y de contraseñas del Instituto sin capturar, rechazadas o por actualizar, hallazgos abiertos, tendencia semanal, evaluaciones de pantalla y resumen por correo al jefe (manual, programado y su configuración). 58 pruebas |
+| `mssice-equipo` | Tablero del equipo: KPI, avance por operativo, proyecto y sprint, alertas de estatus sin actualizar, de estatus que no salieron y de contraseñas del Instituto sin capturar, rechazadas o por actualizar, hallazgos abiertos, tendencia semanal, evaluaciones de pantalla y resumen por correo al jefe (manual, programado y su configuración). 61 pruebas |
 | `guisice-portal` | Portal Angular 21: login, Proyectos, Equipo, Cuentas, Datos de TFS, Avance del correo (con su formato de Excel) y Correo de estatus |
 
 **Prefijos de tabla**: `sicec_` catálogos, `sicet_` transaccionales, `sicep_` parámetros; secuencias
@@ -269,6 +269,11 @@ el código Flask como oráculo.
 - Este micro no consulta la lista de revocados de `mssice-cuentas`: un access cerrado con logout sigue sirviendo hasta
   que vence (15 min). Deuda conocida, la misma de GPIA.
 - Un proyecto de otro operativo responde 404, no 403, para no revelar que existe.
+- **La baja de un proyecto da de baja lo que cuelga de él** (decisión del responsable del 29/12/2026): en la misma transacción,
+  `darDeBaja` da de baja sus destinatarios, integrantes en copia y días de envío vigentes, con la misma hora y el mismo usuario
+  (`darDeBajaPorProyecto` en los tres repositorios). Así nada vigente cuelga de un proyecto de baja (consultas del DBA, reportes,
+  el rol de lectura). La baja no tiene vuelta desde la API. La V6 (solo datos, idempotente) aplicó la regla a los proyectos que ya
+  estaban de baja, con `cve_usuario_baja = 'MIGRACION'`. Probada en PostgreSQL 16.
 - `PUT` reemplaza el proyecto completo y sus destinatarios: lo que no se manda toma su valor por omisión
   (hora 18:00, saludo `auto`, agrupación `area`), como el formulario de la 4.13.
 - **Días del envío semanal** (`dias_envio`, claves de `sicec_dia_semana`, 0 = lunes): se guardan en `sicet_dia_envio`. Sin el campo,

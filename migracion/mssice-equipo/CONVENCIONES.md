@@ -243,11 +243,11 @@ al stack institucional, decidida el 18/12/2026. Plan: `docs/migracion/plan-migra
 
 | Micro | Estado |
 |---|---|
-| `mssice-proyectos` | Proyectos y destinatarios: consultar, alta, edición, pausa y baja lógica; días de la semana del envío semanal, integrantes del equipo en copia y plantillas de correo del equipo (V4). 31 pruebas; probado con PostgreSQL 16 |
+| `mssice-proyectos` | Proyectos y destinatarios: consultar, alta, edición, pausa y baja lógica (que también da de baja sus destinatarios, integrantes y días de envío, V6); días de la semana del envío semanal, integrantes del equipo en copia y plantillas de correo del equipo (V4). 33 pruebas; probado con PostgreSQL 16 |
 | `mssice-cuentas` | Login con Directorio Activo o con contraseñas propias (servidor del equipo), emisión del JWT, administración de cuentas y «Mi conexión»: la contraseña del Instituto de cada persona, cifrada, para TFS y el correo (V4), que se borra al dar de baja la cuenta (V5), cuando el jefe restablece su contraseña de SICE o cuando la persona la quita. 68 pruebas; probado con PostgreSQL 16, un LDAP de prueba y el servidor del equipo |
 | `mssice-tfs` | Datos de TFS: sincronizar la consulta de hallazgos con la cuenta del Instituto de quien registró el proyecto («Mi conexión») o con la cuenta de servicio, importar CSV/TSV/XLSX o texto pegado, consultar, sincronización automática (periódica y antes del envío, con su periodo editable por el jefe) y capturas para el correo (imagen de la consulta y dashboards, al NFS). 86 pruebas; probado con PostgreSQL 16 y un TFS simulado que pide la cuenta |
 | `mssice-envios` | Correo de estatus: captura del avance (actividades de la semana, ejecución, casos, resumen, enlaces y nota), vista previa, descarga del `.eml` para Outlook, envío por SMTP desde el buzón de la persona («Mi conexión») o por el relay (apagado por variable), «Enviarme una prueba», formato de Excel del avance (descargar y cargar), envío semanal programado, copia al jefe de área y al equipo, frases sugeridas, anexo de TFS (gráfico de asignación, dona de hallazgos, imagen de la consulta y dashboards) e historial. 135 pruebas |
-| `mssice-equipo` | Tablero del equipo: KPI, avance por operativo, proyecto y sprint, alertas de estatus sin actualizar y de contraseñas del Instituto sin capturar, rechazadas o por actualizar, hallazgos abiertos, tendencia semanal, evaluaciones de pantalla y resumen por correo al jefe (manual, programado y su configuración). 58 pruebas |
+| `mssice-equipo` | Tablero del equipo: KPI, avance por operativo, proyecto y sprint, alertas de estatus sin actualizar, de estatus que no salieron y de contraseñas del Instituto sin capturar, rechazadas o por actualizar, hallazgos abiertos, tendencia semanal, evaluaciones de pantalla y resumen por correo al jefe (manual, programado y su configuración). 61 pruebas |
 | `guisice-portal` | Portal Angular 21: login, Proyectos, Equipo, Cuentas, Datos de TFS, Avance del correo (con su formato de Excel) y Correo de estatus |
 
 **Prefijos de tabla**: `sicec_` catálogos, `sicet_` transaccionales, `sicep_` parámetros; secuencias
@@ -276,7 +276,7 @@ Leer las opiniones: solo el jefe. `GET /equipo/resumen-jefe` (vista previa del r
 de `sicep_parametro`.
 
 **Decisiones tomadas**
-- Una base y un esquema compartidos por los micros de SICE. Las migraciones V1 a V5 son copia de las de
+- Una base y un esquema compartidos por los micros de SICE. Las migraciones V1 a V6 son copia de las de
   `mssice-proyectos` (mismo checksum): aquí corre con `FLYWAY_MODO=validar` — quién migra es `[POR DEFINIR]`.
 - HS256 con el secreto de `mssice-cuentas`; solo tokens `type=access`. Un proyecto de otro operativo responde 404.
 - **Una sola pantalla para los dos roles**: el jefe ve a todo el equipo y el operativo ve lo suyo con los mismos cálculos.
@@ -297,6 +297,14 @@ de `sicep_parametro`.
   `rechazada` (TFS o el correo la rechazaron después de capturarla) o `vencida` (más de 30 días desde `stp_captura`, como `ind_pedir`
   de `mssice-cuentas`). Una sola consulta nativa (`EquipoRepository.conexionesPendientes`, probada en PostgreSQL 16), primero las
   rechazadas. Cuenta en `num_alertas`; el operativo solo ve la suya. El resumen por correo al jefe la incluye. Nunca expone la contraseña.
+- **Estatus que no salieron** (29/12/2026, `alertas.no_salieron`): proyectos activos (no pausados, cuenta vigente) cuyo estatus no
+  salió, en una sola consulta nativa (`EquipoRepository.enviosNoSalieron`, probada en PostgreSQL 16):
+  - `error`: su último intento de los últimos 7 días (sin contar «prueba a mí») quedó en `error` y nada salió después;
+  - `sin_registro`: el programador tomó el día (`fec_ultimo_envio` = hoy), hoy le toca, su hora pasó hace 15 minutos o más y no hay
+    ningún envío registrado hoy — el hueco conocido de un pod que muere a medio envío. Antes de las 00:15 no se evalúa (la hora
+    HH:MM se compara como texto).
+  Un envío que sale bien quita el aviso. Cuenta en `num_alertas`; el operativo solo ve los suyos. El resumen por correo al jefe la
+  incluye sin el detalle técnico del error (se ve en el historial).
 - **La huella se calcula igual que en `mssice-envios`**, con los casos manuales (`casosManuales`) desde el 21/12/2026, (`HuellaEstatus` aquí, `PreparadorCorreo.huella` allá). No se puede
   calcular en SQL porque los separadores son caracteres de control. OJO: las dos copias se prueban con el mismo vector
   (`CalculoTest` y `HuellaVectorTest`); si se cambia una, se cambia la otra en el mismo cambio.
