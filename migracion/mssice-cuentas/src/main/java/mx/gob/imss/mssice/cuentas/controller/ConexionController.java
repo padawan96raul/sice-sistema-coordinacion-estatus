@@ -13,6 +13,7 @@ import mx.gob.imss.mssice.cuentas.service.ConexionService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.CrossOrigin;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -47,6 +48,15 @@ public class ConexionController {
     @PutMapping
     public ResponseEntity<ResponseServiceDto> guardar(@RequestBody ConexionSolicitudDto solicitud) {
         return responder(conexionService.guardar(solicitud));
+    }
+
+    @Operation(summary = "Quitar mi contraseña: SICE la borra y deja de usarla para TFS y el correo hasta que se vuelva a capturar.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Quitada (o no había ninguna)"),
+            @ApiResponse(responseCode = "401", description = "Sin token o token inválido", content = @Content)})
+    @DeleteMapping
+    public ResponseEntity<ResponseServiceDto> quitar() {
+        return responder(conexionService.quitar());
     }
 
     private static ResponseEntity<ResponseServiceDto> responder(ResponseServiceDto r) {

@@ -33,6 +33,21 @@
 	<p class="equipo-mensaje">Sin alertas: ningún estatus saldrá igual que el anterior en las próximas {{ r.num_aviso_horas }} horas.</p>
 	} @else {
 	<div class="alertas">
+		@if (r.alertas.conexion.length) {
+		<div class="alerta-grupo" id="alertas-conexion">
+			<h3><span class="marca marca-por-enviar" aria-hidden="true">!</span> Sin contraseña del Instituto vigente: su TFS y su envío automático no salen</h3>
+			<ul>
+				@for (c of r.alertas.conexion; track c.cve_cuenta) {
+				<li>
+					@if (isJefe) { {{ c.nom_cuenta }} } @else { <a [routerLink]="rutaConexion">Tu contraseña</a> }
+					<span class="alerta-quien"> · {{ estadoConexion[c.cve_estado] }}</span>
+					@if (c.stp_desde) { <span class="alerta-cuando"> · desde {{ c.stp_desde | date: 'dd/MM HH:mm' }}</span> }
+					<span class="alerta-cuando"> · {{ c.num_proyectos_activos }} {{ c.num_proyectos_activos === 1 ? 'proyecto activo' : 'proyectos activos' }}</span>
+				</li>
+				}
+			</ul>
+		</div>
+		}
 		@if (r.alertas.por_enviar.length) {
 		<div class="alerta-grupo">
 			<h3><span class="marca marca-por-enviar" aria-hidden="true">!</span> Saldrían sin cambios (próximas {{ r.num_aviso_horas }} h)</h3>

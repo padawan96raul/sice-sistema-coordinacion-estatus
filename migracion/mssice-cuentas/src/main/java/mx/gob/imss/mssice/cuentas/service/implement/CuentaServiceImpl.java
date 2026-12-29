@@ -197,11 +197,15 @@ public class CuentaServiceImpl implements CuentaService {
                 throw IntentionalException.conflict("Tu propia contraseña la cambias desde «Cambiar contraseña», con la actual.");
             String temporal = ContrasenasLocales.generarTemporal();
             contrasenas.establecer(idCuenta, temporal, true, yo);
+            // Quien pierde el control de su cuenta de SICE tampoco debe dejar guardada su contraseña del Instituto
+            // (protocolo del 28/12/2026): se borra y la persona la vuelve a capturar al entrar.
+            boolean conexionQuitada = conexionRepository.darDeBajaPorCuenta(idCuenta, yo, Instant.now()) > 0;
             CuentaDto dto = mapper.toCuentaDto(cuentaRepository.consultarVigente(idCuenta).orElseThrow(() -> noExiste(idCuenta)));
             dto.setIndTieneContrasena(true);
             dto.setContrasenaTemporal(temporal);
             log.info("{} restablecio la contrasena de {}", yo, c.getCveCuenta());
-            return helpersResponseService.buildExito("Contraseña restablecida. Entrégala a la persona: la cambiará al entrar.", dto);
+            return helpersResponseService.buildExito("Contraseña restablecida. Entrégala a la persona: la cambiará al entrar."
+                    + (conexionQuitada ? " Por seguridad también se quitó su contraseña del Instituto guardada: la capturará de nuevo." : ""), dto);
         } catch (IntentionalException ie) {
             TransactionAspectSupport.currentTransactionStatus().setRollbackOnly();
             return helpersResponseService.buildIntentionalException(ie);

@@ -25,4 +25,11 @@ export class MiConexionService {
             tap(r => { if (r.data) this.estado.set(r.data); }),
             map(r => r.businessMessage));
     }
+
+    /** «Quitar mi contraseña»: el micro la borra (misma baja que al dar de baja la cuenta) y la vuelve a pedir. */
+    public quitar(): Observable<string> {
+        return this.api.mutar<ConexionApi>('DELETE', API.MI_CONEXION).pipe(
+            tap(r => { if (r.data) this.estado.set(r.data); }),
+            map(r => r.businessMessage));
+    }
 }

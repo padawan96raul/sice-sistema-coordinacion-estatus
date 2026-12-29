@@ -241,11 +241,11 @@ al stack institucional, decidida el 18/12/2026. Plan: `docs/migracion/plan-migra
 
 | Micro | Estado |
 |---|---|
-| `mssice-cuentas` | Login con Directorio Activo o con contraseñas propias (servidor del equipo), emisión del JWT, administración de cuentas y «Mi conexión»: la contraseña del Instituto de cada persona, cifrada, para TFS y el correo (V4), que se borra al dar de baja la cuenta (V5). 60 pruebas; probado con PostgreSQL 16, un LDAP de prueba y el servidor del equipo |
-| `mssice-proyectos` | Proyectos y destinatarios: consultar, alta, edición, pausa y baja lógica; días de la semana del envío semanal, integrantes del equipo en copia y plantillas de correo del equipo (V4). 27 pruebas; probado con PostgreSQL 16 |
-| `mssice-tfs` | Datos de TFS: sincronizar la consulta de hallazgos con la cuenta del Instituto de quien registró el proyecto («Mi conexión») o con la cuenta de servicio, importar CSV/TSV/XLSX o texto pegado, consultar, sincronización automática (periódica y antes del envío, con su periodo editable por el jefe) y capturas para el correo (imagen de la consulta y dashboards, al NFS). 82 pruebas; probado con PostgreSQL 16 y un TFS simulado que pide la cuenta |
-| `mssice-envios` | Correo de estatus: captura del avance (actividades de la semana, ejecución, casos, resumen, enlaces y nota), vista previa, descarga del `.eml` para Outlook, envío por SMTP desde el buzón de la persona («Mi conexión») o por el relay (apagado por variable), «Enviarme una prueba», formato de Excel del avance (descargar y cargar), envío semanal programado, copia al jefe de área y al equipo, frases sugeridas, anexo de TFS (gráfico de asignación, dona de hallazgos, imagen de la consulta y dashboards) e historial. 131 pruebas |
-| `mssice-equipo` | Tablero del equipo: KPI, avance por operativo, proyecto y sprint, alertas de estatus sin actualizar, hallazgos abiertos, tendencia semanal, evaluaciones de pantalla y resumen por correo al jefe (manual, programado y su configuración). 52 pruebas |
+| `mssice-cuentas` | Login con Directorio Activo o con contraseñas propias (servidor del equipo), emisión del JWT, administración de cuentas y «Mi conexión»: la contraseña del Instituto de cada persona, cifrada, para TFS y el correo (V4), que se borra al dar de baja la cuenta (V5), cuando el jefe restablece su contraseña de SICE o cuando la persona la quita. 68 pruebas; probado con PostgreSQL 16, un LDAP de prueba y el servidor del equipo |
+| `mssice-proyectos` | Proyectos y destinatarios: consultar, alta, edición, pausa y baja lógica; días de la semana del envío semanal, integrantes del equipo en copia y plantillas de correo del equipo (V4). 31 pruebas; probado con PostgreSQL 16 |
+| `mssice-tfs` | Datos de TFS: sincronizar la consulta de hallazgos con la cuenta del Instituto de quien registró el proyecto («Mi conexión») o con la cuenta de servicio, importar CSV/TSV/XLSX o texto pegado, consultar, sincronización automática (periódica y antes del envío, con su periodo editable por el jefe) y capturas para el correo (imagen de la consulta y dashboards, al NFS). 86 pruebas; probado con PostgreSQL 16 y un TFS simulado que pide la cuenta |
+| `mssice-envios` | Correo de estatus: captura del avance (actividades de la semana, ejecución, casos, resumen, enlaces y nota), vista previa, descarga del `.eml` para Outlook, envío por SMTP desde el buzón de la persona («Mi conexión») o por el relay (apagado por variable), «Enviarme una prueba», formato de Excel del avance (descargar y cargar), envío semanal programado, copia al jefe de área y al equipo, frases sugeridas, anexo de TFS (gráfico de asignación, dona de hallazgos, imagen de la consulta y dashboards) e historial. 135 pruebas |
+| `mssice-equipo` | Tablero del equipo: KPI, avance por operativo, proyecto y sprint, alertas de estatus sin actualizar y de contraseñas del Instituto sin capturar, rechazadas o por actualizar, hallazgos abiertos, tendencia semanal, evaluaciones de pantalla y resumen por correo al jefe (manual, programado y su configuración). 58 pruebas |
 
 **API**
 - `/v1/auth` (sobre `mensaje / respuesta / estatus / code`, camelCase, el que espera el portal del arquetipo):
@@ -253,10 +253,12 @@ al stack institucional, decidida el 18/12/2026. Plan: `docs/migracion/plan-migra
   Solo con `SICE_AUTENTICACION=local` (en `directorio` responden 404 `NO_DISPONIBLE`): `POST registro {usuario, nombreCompleto, correo, password}`
   (público; crea la cuenta pendiente de aprobación) y `POST contrasena {passwordActual, passwordNueva}` (con token; devuelve un par nuevo).
 - `/v1/cuentas` (sobre `ResponseServiceDto`, snake_case, solo `ROLE_JEFE`): `GET`, `GET/{id}`, `POST`, `PUT/{id}`, `DELETE/{id}` y, en modo local,
-  `POST/{id}/contrasena` (restablecer: genera una temporal). En modo local el alta y el restablecimiento devuelven `contrasena_temporal` una sola vez.
+  `POST/{id}/contrasena` (restablecer: genera una temporal y, por seguridad, también quita la contraseña del Instituto guardada de esa
+  persona, que la captura de nuevo). En modo local el alta y el restablecimiento devuelven `contrasena_temporal` una sola vez.
 - `/v1/mi-conexion` (sobre `ResponseServiceDto`, snake_case, cualquier rol con sesión; siempre la cuenta del token): `GET` el estado
   (`ref_usuario`, `ind_capturada`, `stp_actualizada`, `num_dias`, `ind_vencida`, `stp_rechazo_tfs`, `stp_rechazo_correo`, `ind_pedir`,
-  `des_motivo`) y `PUT {ref_usuario, password}`. La contraseña nunca vuelve en ninguna respuesta.
+  `des_motivo`), `PUT {ref_usuario, password}` y `DELETE` («Quitar mi contraseña»: la da de baja y deja el secreto en NULL, como la
+  baja de la cuenta; sin una guardada responde 200 igual). La contraseña nunca vuelve en ninguna respuesta.
 
 **Mi conexión** (decisión del 22/12/2026, AGENTS.md): cada persona guarda su contraseña del Instituto para que `mssice-tfs` lea TFS y
 `mssice-envios` envíe desde su buzón. Va cifrada con AES-256-GCM en `sicet_conexion_institucional.ref_cifrado` (V4), con el formato
@@ -311,11 +313,17 @@ contraseña. Host y dominio `[POR DEFINIR]` con infraestructura.
 - Las migraciones V1 a V5 son copia idéntica de las de `mssice-proyectos`; aquí se corre con `FLYWAY_MODO=validar`
   mientras se decide qué micro migra `[POR DEFINIR]`.
 
+**Una baja cierra la sesión** (29/12/2026): además de firma, emisor y `type=access`, el decodificador valida con `CuentaVigente`
+(copia idéntica en los cinco micros) que el `sub` tenga una cuenta vigente en `sicet_cuenta` (`stp_baja IS NULL`). Solo se recuerda el
+«vigente», 30 s por usuario, para no consultar la base en cada petición: una baja aplica en todos los micros en a lo más 30 s y una
+cuenta reactivada entra al momento. Sin base, o si la consulta falla, el token no pasa (falla cerrado). Las pruebas de controller con
+`jwt()` no pasan por el decodificador; las que usan un token real simulan `JdbcTemplate`.
+
 **Imagen**: `Dockerfile` multietapa, el mismo en los cinco micros. Las imágenes base van en `--build-arg BUILDER_IMAGE` y
 `RUNTIME_IMAGE`, sin valor por omisión, hasta que Arquitectura las apruebe (guía de despliegue, P-9). Corre como `1001:0`, con `PORT=8080`.
 
 **Deuda conocida**
 - Lista de revocados en memoria (`ListaNegraTokens`), igual que GPIA: se pierde al reiniciar, no se comparte
-  entre réplicas y los demás micros no la consultan (aceptan un access revocado hasta que vence). Se resuelve
-  con una tabla o caché compartida `[POR DEFINIR]`.
+  entre réplicas y los demás micros no la consultan (aceptan el access de un logout hasta que vence). Una baja de cuenta sí
+  cierra la sesión en todos (`CuentaVigente`, 29/12/2026). El logout se resuelve con una tabla o caché compartida `[POR DEFINIR]`.
 - Las cuentas `ind_pendiente` (cargadas de la 4.13 sin usuario de red) se aprueban con `PUT` desde la pantalla Cuentas del portal.

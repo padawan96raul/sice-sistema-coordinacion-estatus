@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -80,6 +81,18 @@ class ConexionControllerTest {
     @Test
     void sinTokenResponde401() throws Exception {
         mvc.perform(get("/v1/mi-conexion")).andExpect(status().isUnauthorized());
+        mvc.perform(delete("/v1/mi-conexion")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void quitarMiContrasenaLaPideDeNuevo() throws Exception {
+        given(servicio.quitar()).willReturn(helpers.buildExito("Se quitó tu contraseña del Instituto.",
+                ConexionDto.builder().refUsuario("ana.demo").indCapturada(false).indPedir(true).build()));
+        mvc.perform(delete("/v1/mi-conexion").with(token("ROLE_OPERATIVO")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.ind_capturada").value(false))
+                .andExpect(jsonPath("$.data.ind_pedir").value(true));
+        org.mockito.Mockito.verify(servicio).quitar();
     }
 
     @Test

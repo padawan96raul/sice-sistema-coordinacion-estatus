@@ -1,5 +1,7 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { ErrorApi } from '../../../core/api/api-tablero.service';
+import { ModalDialogModel, TIPO_MODAL } from '../../../shared/components/modal-dialog/modal-dialog.model';
+import { ModalDialogService } from '../../../shared/components/modal-dialog/modal-dialog.service';
 import { MiConexionService } from './mi-conexion.service';
 
 /**
@@ -14,6 +16,7 @@ import { MiConexionService } from './mi-conexion.service';
 })
 export class MiConexion implements OnInit {
     protected readonly conexion = inject(MiConexionService);
+    private readonly modal = inject(ModalDialogService);
 
     protected readonly usuario = signal('');
     protected readonly password = signal('');
@@ -47,6 +50,29 @@ export class MiConexion implements OnInit {
             },
             // El interceptor muestra el mensaje del micro (400 sin contraseña o usuario inválido).
             error: () => this.guardando.set(false),
+        });
+    }
+
+    protected confirmarQuitar(): void {
+        this.modal.showDialog(new ModalDialogModel({
+            tipoModal: TIPO_MODAL.CONFIRMACION,
+            titulo: 'Quitar mi contraseña',
+            mensajeModel: { mensaje: 'SICE borrará tu contraseña del Instituto. Mientras no la vuelvas a capturar no consultará TFS ni enviará tu correo, tampoco el envío semanal automático. ¿La quitas?' },
+            textoAceptar: 'Quitar',
+        }), (confirmado: boolean) => {
+            // showDialog reemplaza funcionConfirmar del modelo: la acción va en este callback.
+            if (confirmado) this.quitar();
+        });
+    }
+
+    private quitar(): void {
+        this.aviso.set(null);
+        this.conexion.quitar().subscribe({
+            next: mensaje => {
+                this.password.set('');
+                this.aviso.set(mensaje);
+            },
+            error: () => undefined, // El interceptor muestra el mensaje del micro.
         });
     }
 

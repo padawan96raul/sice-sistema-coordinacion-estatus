@@ -88,7 +88,7 @@ class ResumenJefeServiceImplTest {
         AlertaDto alerta = new AlertaDto(3L, "Cartillas <digitales> (demo)", "ana.demo", "Ana (demo)", null, null,
                 OffsetDateTime.parse("2026-12-29T17:30:00-06:00"), null);
         return new ResumenEquipoDto(new KpiEquipoDto(2, activos, activos == 0 ? 0 : 75, 2, 3, 60, 1, 0, 1), List.of(), proyectos, List.of(),
-                new AlertasDto(List.of(), activos == 0 ? List.of() : List.of(alerta)), 48);
+                new AlertasDto(List.of(), activos == 0 ? List.of() : List.of(alerta), List.of()), 48);
     }
 
     private static void sesionJefe() {
@@ -236,6 +236,20 @@ class ResumenJefeServiceImplTest {
         assertThat(c.html()).contains("75%").contains("3 de 4 HU cerradas").contains("18/12/2026 17:30")
                 .contains("Martes 29/12/2026 17:30").contains("Se enviar&#225;n sin cambios");
         assertThat(c.texto()).contains("- Ana (demo) · Cartillas <digitales> (demo) (Sprint 4): 75% (3 de 4 HU cerradas)");
+    }
+
+    @Test
+    void elCorreoAvisaQuienNoTieneContrasenaDelInstitutoVigente() {
+        ResumenEquipoDto base = resumen(1);
+        ResumenEquipoDto r = new ResumenEquipoDto(base.kpi(), base.operativos(), base.proyectos(), base.sprints(),
+                new AlertasDto(base.alertas().sinCambios(), base.alertas().porEnviar(), List.of(
+                        new mx.gob.imss.mssice.equipo.dto.EquipoDtos.AlertaConexionDto("ana.demo", "Ana (demo)", "rechazada",
+                                Instant.parse("2026-12-20T15:00:00Z"), 1),
+                        new mx.gob.imss.mssice.equipo.dto.EquipoDtos.AlertaConexionDto("luis.demo", "Luis (demo)", "sin_capturar", null, 2))),
+                base.numAvisoHoras());
+        CorreoResumen.Armado c = CorreoResumen.armar(r, ZonedDateTime.of(2026, 12, 25, 19, 5, 0, 0, ZONA).toLocalDateTime(), ZONA);
+        assertThat(c.html()).matches("\\A\\p{ASCII}*\\z").contains("Ana (demo): rechazada; Luis (demo): sin capturar");
+        assertThat(c.texto()).contains("Sin contraseña del Instituto vigente (su TFS y su envío automático no salen): Ana (demo): rechazada; Luis (demo): sin capturar.");
     }
 
     // ------------------------------------------------------------------ configuración

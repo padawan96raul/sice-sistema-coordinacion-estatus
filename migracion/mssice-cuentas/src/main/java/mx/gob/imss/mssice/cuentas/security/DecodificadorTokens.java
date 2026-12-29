@@ -1,8 +1,11 @@
 package mx.gob.imss.mssice.cuentas.security;
 
 import java.nio.charset.StandardCharsets;
+import java.time.Clock;
 import javax.crypto.spec.SecretKeySpec;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
 import org.springframework.security.oauth2.core.OAuth2Error;
 import org.springframework.security.oauth2.core.OAuth2TokenValidator;
@@ -17,7 +20,8 @@ import org.springframework.stereotype.Component;
 
 /**
  * Dos decodificadores con la misma llave: uno solo acepta access (las peticiones normales) y otro solo
- * refresh (POST /v1/auth/refresh). Los dos rechazan un jti revocado.
+ * refresh (POST /v1/auth/refresh). Los dos rechazan un jti revocado. El access además rechaza el token de
+ * una cuenta dada de baja ({@link CuentaVigente}); el refresh no lo necesita porque al renovar se relee la cuenta.
  */
 @Component
 public class DecodificadorTokens {
@@ -28,9 +32,10 @@ public class DecodificadorTokens {
     public DecodificadorTokens(
             @Value("${app.seguridad.jwt.secret}") String secreto,
             @Value("${app.seguridad.jwt.issuer}") String emisor,
-            ListaNegraTokens listaNegra) {
-        this.access = crear(secreto, emisor, EmisorToken.ACCESS, listaNegra);
-        this.refresh = crear(secreto, emisor, EmisorToken.REFRESH, listaNegra);
+            ListaNegraTokens listaNegra,
+            ObjectProvider<JdbcTemplate> jdbc) {
+        this.access = crear(secreto, emisor, EmisorToken.ACCESS, listaNegra, new CuentaVigente(jdbc, Clock.systemUTC()));
+        this.refresh = crear(secreto, emisor, EmisorToken.REFRESH, listaNegra, jwt -> OAuth2TokenValidatorResult.success());
     }
 
     public JwtDecoder access() {
@@ -41,7 +46,7 @@ public class DecodificadorTokens {
         return refresh;
     }
 
-    private static JwtDecoder crear(String secreto, String emisor, String tipo, ListaNegraTokens listaNegra) {
+    private static JwtDecoder crear(String secreto, String emisor, String tipo, ListaNegraTokens listaNegra, OAuth2TokenValidator<Jwt> extra) {
         SecretKeySpec clave = new SecretKeySpec(secreto.getBytes(StandardCharsets.UTF_8), "HmacSHA256");
         NimbusJwtDecoder decoder = NimbusJwtDecoder.withSecretKey(clave).macAlgorithm(MacAlgorithm.HS256).build();
         OAuth2TokenValidator<Jwt> noRevocado = jwt -> listaNegra.estaRevocado(jwt.getId())
@@ -50,7 +55,8 @@ public class DecodificadorTokens {
         decoder.setJwtValidator(new DelegatingOAuth2TokenValidator<>(
                 JwtValidators.createDefaultWithIssuer(emisor),
                 new JwtClaimValidator<String>(EmisorToken.TIPO, tipo::equals),
-                noRevocado));
+                noRevocado,
+                extra));
         return decoder;
     }
 }

@@ -3,10 +3,12 @@ package mx.gob.imss.mssice.envios.security;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.HttpServletResponse;
 import mx.gob.imss.mssice.envios.dto.ResponseServiceDto;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -27,6 +29,7 @@ import org.springframework.security.web.access.AccessDeniedHandler;
 import javax.crypto.spec.SecretKeySpec;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.time.Clock;
 
 @Configuration
 @EnableWebSecurity
@@ -66,13 +69,16 @@ public class SecurityConfig {
     @Bean
     public JwtDecoder jwtDecoder(
             @Value("${app.seguridad.jwt.secret}") String secreto,
-            @Value("${app.seguridad.jwt.issuer}") String emisor) {
+            @Value("${app.seguridad.jwt.issuer}") String emisor,
+            ObjectProvider<JdbcTemplate> jdbc) {
         SecretKeySpec clave = new SecretKeySpec(secreto.getBytes(StandardCharsets.UTF_8), "HmacSHA256");
         NimbusJwtDecoder decoder = NimbusJwtDecoder.withSecretKey(clave).macAlgorithm(MacAlgorithm.HS256).build();
         // Solo access: el refresh que emite mssice-cuentas (type=refresh) no debe servir para llamar a la API.
         decoder.setJwtValidator(new DelegatingOAuth2TokenValidator<>(
                 JwtValidators.createDefaultWithIssuer(emisor),
-                new JwtClaimValidator<String>("type", "access"::equals)));
+                new JwtClaimValidator<String>("type", "access"::equals),
+                // Una cuenta dada de baja pierde la sesión aquí también, sin esperar a que venza el access.
+                new CuentaVigente(jdbc, Clock.systemUTC())));
         return decoder;
     }
 

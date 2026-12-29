@@ -72,6 +72,10 @@
   protocolo de seguridad: la conexión se da de baja y el secreto queda en NULL en la misma operación (migración V5, con CHECK).
   Si la cuenta se reactiva, la persona la vuelve a capturar. Los respaldos de `datos-servidor` hechos antes de la baja aún la
   contienen cifrada junto con su llave: se guardan con el mismo cuidado y caducan con el cambio mensual de contraseña.
+- **Mejoras de seguridad y operación elegidas por el responsable el 29/12/2026**: «Quitar mi contraseña» (cada persona la borra);
+  restablecer la contraseña de SICE también borra la del Instituto; aviso al jefe en Equipo y en su resumen de quién no tiene la
+  contraseña del Instituto vigente; una baja de cuenta cierra la sesión en los cinco micros en ≤ 30 s (`CuentaVigente`); y respaldo
+  automático diario de SICE servidor (zip con SHA-256, retención con `_to_delete`, restauración con SICE cerrado), sin la llave.
 
 - **Nombre: SICE, Sistema de Coordinación de Estatus** (antes «Sistema de correos de estatus», siglas SCE). Aplica dentro
   del sistema (pantallas, correos, ventanas) y fuera (documentos, siglas de BD `sice`, micros `mssice-*`, portal

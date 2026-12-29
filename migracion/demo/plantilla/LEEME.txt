@@ -62,15 +62,29 @@ SICE servidor (el equipo entra desde su navegador)
   Instituto y TFS o el correo la rechazan, SICE avisa en todas las pantallas y la vuelve a pedir.
   No copies ni compartas la llave; si se pierde, cada persona vuelve a capturar su contraseña.
 - Al dar de baja una cuenta en «Cuentas», SICE borra también su contraseña del Instituto guardada
-  (protocolo de seguridad). Si se vuelve a dar de alta, la persona la captura otra vez.
+  (protocolo de seguridad) y cierra su sesión en menos de un minuto, aunque tenga SICE abierto.
+  Si se vuelve a dar de alta, la persona la captura otra vez. Lo mismo cuando el jefe le restablece
+  la contraseña de SICE. Cada persona también puede borrarla con «Quitar mi contraseña».
+- En «Equipo», el jefe ve quién no tiene su contraseña del Instituto vigente (sin capturar, rechazada
+  o por actualizar): de esas personas no salen TFS ni el envío automático. También va en su resumen.
 - TFS se enciende escribiendo el nombre del servidor de TFS en tfs.hosts. Mientras esté vacío, los
   hallazgos se cargan con archivo o pegando la tabla.
 - El correo se enciende con correo.smtp.habilitado=true y los datos del servidor de correo que dé
   Infraestructura. Mientras esté apagado, el correo de estatus se descarga como .eml, cada persona lo
   envía con su Outlook, y no salen el envío semanal automático ni «Enviarme una prueba».
-- Respaldo: con SICE servidor cerrado, copia la carpeta datos-servidor completa.
-  El respaldo lleva la llave y las contraseñas cifradas juntas: guárdalo donde solo entre el jefe,
-  nunca en una carpeta compartida ni en una USB que circule.
+- Respaldo automático: una vez al día (13:00, o al abrir SICE servidor si la PC estaba apagada a esa
+  hora) se guarda la base en datos-servidor\respaldos: un .zip y su .sha256, sin detener SICE. Se
+  quedan los 14 más recientes; los viejos pasan a respaldos\_to_delete, que el jefe vacía cuando
+  quiera. La hora, la carpeta y cuántos se quedan se cambian en sice-servidor.properties (respaldo.*).
+  Mejor una carpeta en otra unidad o que solo vea el jefe: si la PC se daña, el respaldo no se pierde.
+- Restaurar: cierra SICE servidor y arrastra el .zip sobre «Restaurar respaldo.cmd». Antes de
+  restaurar guarda el estado actual («antes-de-restaurar»), por si hay que regresar. Un respaldo
+  dañado (no coincide con su .sha256) no se restaura.
+- El respaldo no lleva la llave de las contraseñas del Instituto. Si se restaura en otra PC, cada
+  persona vuelve a capturar la suya en «Mi conexión». Para mudar SICE servidor completo a otra PC,
+  con SICE cerrado copia la carpeta datos-servidor entera: esa copia sí lleva la llave junto con las
+  contraseñas cifradas; guárdala donde solo entre el jefe, nunca en una carpeta compartida ni en una
+  USB que circule.
 
 SICE demo (para mostrar el sistema)
 -----------------------------------

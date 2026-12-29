@@ -54,11 +54,14 @@ class AuthControllerTest {
     @MockitoBean DirectorioActivo directorio;
     @MockitoBean CuentaRepository cuentas;
     @MockitoBean ConexionRepository conexiones;
+    @MockitoBean org.springframework.jdbc.core.JdbcTemplate jdbc;
     @MockitoBean ContrasenasLocales contrasenas;
     @MockitoBean TransactionTemplate transaccion;
 
     @BeforeEach
     void cuentaDeAna() throws IntentionalException {
+        // La cuenta del token sigue vigente (CuentaVigente lo consulta en la base).
+        given(jdbc.queryForObject(anyString(), eq(Boolean.class), org.mockito.ArgumentMatchers.<Object>any())).willReturn(true);
         given(cuentas.consultarPorUsuario("ana.demo")).willReturn(Optional.of(CuentaDemo.operativa("ana.demo")));
         given(directorio.autenticar(eq("ana.demo"), anyString())).willReturn(ResultadoDirectorio.INVALIDO);
         given(directorio.autenticar("ana.demo", "correcta-demo")).willReturn(ResultadoDirectorio.VALIDO);

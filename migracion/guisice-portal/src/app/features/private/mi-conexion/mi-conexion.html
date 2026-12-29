@@ -38,6 +38,9 @@
 
 			<div class="conexion-botones">
 				<button type="submit" class="btn btn-primary" [disabled]="!password() || guardando()">Guardar contraseña</button>
+				@if (e.ind_capturada) {
+				<button type="button" class="btn btn-outline-danger" id="conexion-quitar" (click)="confirmarQuitar()">Quitar mi contraseña</button>
+				}
 			</div>
 			@if (aviso(); as m) { <div class="alert alert-success mt-3" role="status">{{ m }}</div> }
 		</div>

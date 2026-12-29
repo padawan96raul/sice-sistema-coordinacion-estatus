@@ -3,6 +3,8 @@ package mx.gob.imss.mssice.cuentas.controller;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -67,12 +69,15 @@ class AuthLocalControllerTest {
     @Autowired ContrasenasLocales contrasenas;
     @MockitoBean CuentaRepository cuentas;
     @MockitoBean ConexionRepository conexiones;
+    @MockitoBean org.springframework.jdbc.core.JdbcTemplate jdbc;
     @MockitoBean CredencialRepository credenciales;
 
     private final Map<Long, CredencialEntity> tabla = new HashMap<>();
 
     @BeforeEach
     void tablaEnMemoria() throws IntentionalException {
+        // La cuenta del token sigue vigente (CuentaVigente lo consulta en la base).
+        given(jdbc.queryForObject(anyString(), eq(Boolean.class), org.mockito.ArgumentMatchers.<Object>any())).willReturn(true);
         given(credenciales.findByIdCuenta(anyLong())).willAnswer(i -> Optional.ofNullable(tabla.get(i.<Long>getArgument(0))));
         given(credenciales.save(any())).willAnswer(i -> {
             CredencialEntity c = i.getArgument(0);

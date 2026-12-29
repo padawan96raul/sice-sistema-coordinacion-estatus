@@ -8,4 +8,7 @@ public interface ConexionService {
     ResponseServiceDto consultar();
 
     ResponseServiceDto guardar(ConexionSolicitudDto solicitud);
+
+    /** «Quitar mi contraseña»: la persona la retira cuando quiera; SICE deja de usarla y la vuelve a pedir. */
+    ResponseServiceDto quitar();
 }

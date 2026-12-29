@@ -161,6 +161,33 @@ class EquipoServiceImplTest {
     }
 
     @Test
+    void elJefeVeQuienNoTieneContrasenaDelInstitutoVigente() {
+        sesion("jefa.demo", "ROLE_JEFE");
+        equipoDemo(null);
+        mx.gob.imss.mssice.equipo.projection.ConexionPendienteProjection ana =
+                mock(mx.gob.imss.mssice.equipo.projection.ConexionPendienteProjection.class);
+        org.mockito.BDDMockito.given(ana.getCveCuenta()).willReturn("ana.demo");
+        org.mockito.BDDMockito.given(ana.getNomCuenta()).willReturn("Ana (demo)");
+        org.mockito.BDDMockito.given(ana.getCveEstado()).willReturn("rechazada");
+        org.mockito.BDDMockito.given(ana.getStpDesde()).willReturn(Instant.parse("2026-12-20T15:00:00Z"));
+        org.mockito.BDDMockito.given(ana.getNumProyectosActivos()).willReturn(1);
+        org.mockito.BDDMockito.given(repo.conexionesPendientes(org.mockito.ArgumentMatchers.isNull(), org.mockito.ArgumentMatchers.any()))
+                .willReturn(List.of(ana));
+
+        ResumenEquipoDto d = (ResumenEquipoDto) servicio.resumen().getData();
+
+        assertThat(d.alertas().conexion()).singleElement().satisfies(c -> {
+            assertThat(c.cveCuenta()).isEqualTo("ana.demo");
+            assertThat(c.cveEstado()).isEqualTo("rechazada");
+            assertThat(c.numProyectosActivos()).isEqualTo(1);
+        });
+        assertThat(d.kpi().numAlertas()).as("2 de estatus + 1 de conexión").isEqualTo(3);
+        org.mockito.ArgumentCaptor<Instant> vence = org.mockito.ArgumentCaptor.forClass(Instant.class);
+        org.mockito.Mockito.verify(repo).conexionesPendientes(org.mockito.ArgumentMatchers.isNull(), vence.capture());
+        assertThat(vence.getValue()).as("30 días antes de ahora").isEqualTo(RELOJ.instant().minus(java.time.Duration.ofDays(30)));
+    }
+
+    @Test
     void elOperativoSoloConsultaLoSuyo() {
         sesion("ana.demo", "ROLE_OPERATIVO");
         equipoDemo("ana.demo");
@@ -169,6 +196,7 @@ class EquipoServiceImplTest {
 
         verify(repo).proyectos(org.mockito.ArgumentMatchers.eq("ana.demo"), anyString());
         verify(repo).operativos("ana.demo");
+        verify(repo).conexionesPendientes(org.mockito.ArgumentMatchers.eq("ana.demo"), org.mockito.ArgumentMatchers.any());
         verify(repo, never()).proyectos(isNull(), anyString());
     }
 
