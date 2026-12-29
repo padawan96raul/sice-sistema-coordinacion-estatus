@@ -28,7 +28,11 @@ class CifradorConexionTest {
     void otraLlaveOTextoAlteradoNoDescifran() {
         String guardado = new CifradorConexion(llave(7)).cifrar("x");
         assertThatThrownBy(() -> new CifradorConexion(llave(8)).descifrar(guardado)).isInstanceOf(IllegalStateException.class);
-        String alterado = guardado.substring(0, guardado.length() - 2) + (guardado.endsWith("A=") ? "B=" : "A=");
+        // Se cambia un bit de los bytes, no un carácter del Base64: el último carácter antes del «=» lleva bits de relleno que el
+        // decodificador ignora, y cambiarlo a veces dejaba los mismos bytes (la prueba fallaba 1 de cada 16 corridas).
+        byte[] bytes = Base64.getDecoder().decode(guardado.substring(3));
+        bytes[bytes.length / 2] ^= 1;
+        String alterado = "v1:" + Base64.getEncoder().encodeToString(bytes);
         assertThatThrownBy(() -> new CifradorConexion(llave(7)).descifrar(alterado)).isInstanceOf(IllegalStateException.class);
     }
 

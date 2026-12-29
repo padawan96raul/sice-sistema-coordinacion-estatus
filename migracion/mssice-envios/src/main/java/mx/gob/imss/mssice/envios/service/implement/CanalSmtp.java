@@ -66,12 +66,19 @@ public class CanalSmtp {
             relay.send(MensajeCorreo.armar(null, c.correo(), remitente, c.persona(), para, cc, Date.from(ahora), false));
             return "Relay SMTP institucional.";
         }
+        String cifrado = conexion.get().getRefCifrado();
+        if (Boolean.TRUE.equals(conexion.get().getIndRechazada())) {
+            // TFS o el correo ya la rechazaron: probarla otra vez (el envío semanal, la prueba) sumaría intentos fallidos y el
+            // Directorio Activo puede bloquear la cuenta. Tampoco sale por el relay: la persona espera que salga de su buzón.
+            throw new ContrasenaRechazada("Tu contraseña del Instituto fue rechazada y no la has actualizado. Escríbela otra vez en "
+                    + "«Mi conexión»; mientras tanto SICE no la vuelve a probar, para no bloquear tu cuenta. No se envió; quedó en el historial.");
+        }
         String password;
         try {
-            password = cifrador.descifrar(conexion.get().getRefCifrado());
+            password = cifrador.descifrar(cifrado);
         } catch (IllegalStateException e) {
             log.warn("No se pudo descifrar la conexión de una cuenta: {}", e.getMessage());
-            conexiones.marcarRechazo(cuenta, ahora);
+            conexiones.marcarRechazo(cuenta, cifrado, ahora);
             throw new ContrasenaRechazada("SICE no pudo leer tu contraseña guardada. Escríbela otra vez en «Mi conexión».");
         }
         JavaMailSenderImpl propio = comoPersona(conexion.get().getRefUsuario(), password);
@@ -79,7 +86,7 @@ public class CanalSmtp {
         try {
             propio.send(msg);
         } catch (MailAuthenticationException e) {
-            conexiones.marcarRechazo(cuenta, ahora);
+            conexiones.marcarRechazo(cuenta, cifrado, ahora);
             throw new ContrasenaRechazada("El servidor de correo rechazó tu contraseña del Instituto. "
                     + "Si ya la cambiaste, actualízala en «Mi conexión». No se envió; quedó en el historial.");
         }

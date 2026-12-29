@@ -237,7 +237,7 @@ class ProgramadorTfsTest {
 
         assertThat(r.getNomOrigen()).isEqualTo("TFS (cuenta de EJEMPLO\\ana.demo)");
         verify(conexiones).marcarUso(eq("ana.demo"), any());
-        verify(conexiones, never()).marcarRechazo(anyString(), any());
+        verify(conexiones, never()).marcarRechazo(anyString(), anyString(), any());
     }
 
     @Test
@@ -250,9 +250,26 @@ class ProgramadorTfsTest {
 
         assertThatThrownBy(() -> new SincronizadorTfs(cliente, aplicador, conexiones, cifrador).sincronizar(proyecto, "programador"))
                 .isInstanceOf(ErrorTfs.class);
-        verify(conexiones).marcarRechazo(eq("ana.demo"), any());
+        // Con la contraseña que se probó: si la persona ya guardó otra, el UPDATE no la toca.
+        String probada = guardada.getRefCifrado();
+        verify(conexiones).marcarRechazo(eq("ana.demo"), eq(probada), any());
         verify(conexiones, never()).marcarUso(anyString(), any());
         verify(aplicador).registrarError(eq(3L), contains("rechazada"));
+    }
+
+    @Test
+    void unaContrasenaYaRechazadaNoSeVuelveAProbarParaNoBloquearLaCuenta() {
+        given(proyecto.getCveCuenta()).willReturn("ana.demo");
+        ConexionTfsProjection guardada = conexionGuardada();
+        given(guardada.getIndRechazada()).willReturn(true);
+        given(conexiones.deCuenta("ana.demo")).willReturn(Optional.of(guardada));
+        ClienteTfs cliente = mock(ClienteTfs.class);
+
+        assertThatThrownBy(() -> new SincronizadorTfs(cliente, aplicador, conexiones, cifrador).sincronizar(proyecto, "programador"))
+                .isInstanceOf(ErrorTfs.class).extracting("errorCode").isEqualTo(ClienteTfs.RECHAZADA);
+        verify(cliente, never()).consultar(anyString(), any());
+        verify(conexiones, never()).marcarRechazo(anyString(), anyString(), any());
+        verify(aplicador).registrarError(eq(3L), contains("Mi conexión"));
     }
 
     @Test
@@ -266,6 +283,6 @@ class ProgramadorTfsTest {
 
         assertThatThrownBy(() -> new SincronizadorTfs(cliente, aplicador, conexiones, cifrador).sincronizar(proyecto, "programador"))
                 .isInstanceOf(ErrorTfs.class).extracting("errorCode").isEqualTo(ClienteTfs.RECHAZADA);
-        verify(conexiones).marcarRechazo(eq("ana.demo"), any());
+        verify(conexiones).marcarRechazo(eq("ana.demo"), eq("v1:AAAA"), any());
     }
 }

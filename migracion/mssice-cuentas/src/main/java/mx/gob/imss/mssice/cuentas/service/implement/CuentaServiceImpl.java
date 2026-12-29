@@ -24,6 +24,7 @@ import mx.gob.imss.mssice.cuentas.entity.CuentaEntity;
 import mx.gob.imss.mssice.cuentas.exception.IntentionalException;
 import mx.gob.imss.mssice.cuentas.helpers.CuentaMapper;
 import mx.gob.imss.mssice.cuentas.helpers.HelpersResponseService;
+import mx.gob.imss.mssice.cuentas.repository.ConexionRepository;
 import mx.gob.imss.mssice.cuentas.repository.CuentaRepository;
 import mx.gob.imss.mssice.cuentas.service.CuentaService;
 import mx.gob.imss.mssice.cuentas.util.TokenUtil;
@@ -51,6 +52,7 @@ public class CuentaServiceImpl implements CuentaService {
     private final HelpersResponseService helpersResponseService;
     private final ModoAutenticacion modo;
     private final ContrasenasLocales contrasenas;
+    private final ConexionRepository conexionRepository;
 
     @Override
     @Transactional(readOnly = true)
@@ -161,9 +163,13 @@ public class CuentaServiceImpl implements CuentaService {
             CuentaEntity c = vigente(idCuenta);
             if (c.getCveCuenta().equals(yo))
                 throw IntentionalException.conflict("No puedes darte de baja a ti mismo.");
-            c.setStpBaja(Instant.now());
+            Instant ahora = Instant.now();
+            c.setStpBaja(ahora);
             c.setCveUsuarioBaja(yo);
             cuentaRepository.saveAndFlush(c);
+            // Protocolo de seguridad (28/12/2026): en la misma transacción se borra su contraseña del Instituto guardada.
+            // Si la cuenta se reactiva, la persona la vuelve a capturar.
+            conexionRepository.darDeBajaPorCuenta(c.getIdCuenta(), yo, ahora);
             return helpersResponseService.buildExito(MSG_EXITO_ELIMINACION, null);
         } catch (IntentionalException ie) {
             TransactionAspectSupport.currentTransactionStatus().setRollbackOnly();

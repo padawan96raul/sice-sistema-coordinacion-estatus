@@ -84,3 +84,65 @@ este proyecto.
 - `sicet_archivo` rechaza las rutas `/etc/passwd`, `SICE/../x` y `SICE\x`.
 - `conteos-previos-carga.sql` corre sobre la copia de una base de demostración vacía.
 - No se probó con Flyway.
+
+## Revisión de la V4 (plantillas y «Mi conexión»), 23/12/2026
+
+- **Revisor:** agente `imss-bd:dba-postgresql`, en solo lectura y sin ejecutar nada. Revisó
+  [`sql/V4__sice_plantillas_y_conexion.sql`](sql/V4__sice_plantillas_y_conexion.sql) contra la norma imss-bd y contra el código de los micros.
+- **Veredicto:** aprobable con cambios. Hubo 0 hallazgos bloqueantes, 1 alto, 2 medios y 4 bajos.
+- **No se aplicó nada al DDL.** La corrección propuesta es una **V5 nueva**: V4 ya está aplicada en la demo y en la PC del jefe, y
+  editarla rompería el checksum de Flyway. Falta que la revisen el DBA y el responsable.
+
+| ID | Sev. | Hallazgo | Propuesta | ¿Decide una persona? |
+|---|---|---|---|---|
+| V4-01 | ALTA | A `sicet_conexion_institucional` le faltan `stp_baja` y `cve_usuario_baja`, con su CHECK (BD-CTL-01, BD-BAJ-03) | Agregarlos en V5 | El DBA |
+| V4-02 | MEDIA | La contraseña cifrada se queda aunque la cuenta se dé de baja; el usuario `app` no borra | `ref_cifrado` anulable, CHECK «solo la fila vigente tiene secreto» y, al dar de baja la cuenta, dar de baja la conexión y vaciar `ref_cifrado` en la misma transacción | **Sí, el responsable:** es una regla de negocio |
+| V4-03 | MEDIA | El rol de lectura (reportes, soporte) vería `ref_cifrado`. Sin la llave no se descifra, pero no lo necesita | `GRANT SELECT` por columnas, sin `ref_cifrado`. Lo corre el DBA fuera de Flyway | El DBA |
+| V4-04 | BAJA | `ref_cifrado varchar(1000)` puede quedar corto con 256 caracteres de 3 bytes (≈1067) | `varchar(1100)` | — |
+| V4-05 | BAJA | `ref_usuario varchar(150)`, pero el servicio acepta hasta 151 (50 + `\` + 100): da 500 en vez de 400 | `varchar(151)` o acotar la validación | — |
+| V4-06 | BAJA | Los 30 días de vigencia salen de `stp_modifica`; si alguien llena la auditoría en los UPDATE de tfs/envios, la vigencia se reinicia sin cambiar la contraseña | Columna propia `stp_captura` | — |
+| V4-07 | BAJA | `sicex_bt_plantilla_correo_n_nombre_vigente` mide 42 caracteres; lo recomendado es hasta 40 (BD-NOM-03) | Renombrarlo (opcional) | Opcional |
+
+**Lo que no encontró mal:** los nombres, el identity con `SEQUENCE NAME`, los tipos (todo texto con longitud, `stp_` con zona horaria,
+sin `text`, ENUM ni JSON), las FK sin `CASCADE` y con índice, los seis campos y los CHECK de las plantillas, el índice único parcial
+sobre `lower(nom_plantilla)` y la semilla.
+
+**Lo que encontró fuera del DDL, corregido el mismo día en el código:**
+
+- **Riesgo de bloquear la cuenta del Instituto.** El programador de TFS y el envío semanal volvían a probar una contraseña ya rechazada
+  en cada vuelta. Ahora `deCuenta` trae `ind_rechazada` y ni TFS ni el correo se conectan hasta que la persona la guarda otra vez.
+- **Rechazo falso.** Una sincronización que todavía usaba la contraseña anterior podía marcar como rechazada la recién guardada.
+  `marcarRechazo` ahora exige que siga guardada la misma contraseña (`AND ref_cifrado = :refCifrado`).
+- Las dos se comprobaron en PostgreSQL 16 con V1 a V4. La segunda dio `UPDATE 0` con la contraseña vieja y `UPDATE 1` con la vigente.
+  Hay pruebas nuevas en `mssice-tfs` y `mssice-envios`.
+
+**Quedan como recomendación:**
+- Ligar el cifrado AES-GCM a `id_cuenta` con datos asociados, para que el secreto no pueda copiarse de una fila a otra.
+- `sicet_credencial` de la V3 tiene el mismo faltante que V4-01.
+
+### Estado tras la V5 (29/12/2026)
+
+El responsable decidió V4-02 el 28/12/2026: **al dar de baja una cuenta se borra su contraseña del Instituto**, como protocolo de
+seguridad. Se hizo [`sql/V5__sice_conexion_baja.sql`](sql/V5__sice_conexion_baja.sql), copiada idéntica en los cinco micros.
+
+| ID | Estado |
+|---|---|
+| V4-01 | Corregido en V5: `stp_baja` y `cve_usuario_baja`, con el CHECK de coherencia |
+| V4-02 | Corregido en V5 y en `mssice-cuentas`: la baja de la cuenta da de baja la conexión y deja `ref_cifrado` en NULL en la misma transacción. Un CHECK impide que una conexión de baja conserve el secreto. La V5 aplicó lo mismo a las cuentas que ya estaban de baja |
+| V4-03 | **Pendiente del DBA**: el `GRANT` por columnas va fuera de Flyway |
+| V4-04, V4-05 | Corregidos en V5: `varchar(1100)` y `varchar(151)` |
+| V4-06 | Corregido en V5: `stp_captura` propia. Los 30 días salen de ahí |
+| V4-07 | No se aplicó (era opcional): renombrar un índice ya creado no cambia nada funcional |
+| (recomendación) | Agregado en V5: un CHECK de formato `v1:` impide guardar una contraseña en claro |
+
+**Comprobado:**
+- En PostgreSQL 16, con V1 a V5 sobre datos:
+  - la cuenta que ya estaba de baja perdió su secreto al migrar;
+  - los tres CHECK rechazaron una baja con secreto, una reactivación sin secreto y una contraseña en claro;
+  - la reactivación con un secreto nuevo pasó.
+- En la demo, con Flyway aplicando la V5 sobre datos existentes:
+  - baja de la cuenta → la contraseña desaparece;
+  - reactivación → SICE la pide de nuevo y TFS responde `CONEXION_INSTITUCIONAL_REQUERIDA`;
+  - al capturarla otra vez, TFS vuelve a leer.
+
+**Falta:** que el DBA humano revise la V5 y aplique V4-03.

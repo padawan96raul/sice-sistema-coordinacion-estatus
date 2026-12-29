@@ -38,12 +38,16 @@ public class SincronizadorTfs {
 
     public ResultadoCargaDto sincronizar(ProyectoTfsProjection p, String usuario) throws ErrorTfs {
         List<ElementoTfs> items;
+        Optional<ConexionTfsProjection> guardada = conexiones.deCuenta(p.getCveCuenta());
         CredencialTfs credencial = null;
         try {
-            credencial = credencial(p.getCveCuenta());
+            credencial = credencial(guardada);
             items = clienteTfs.consultar(p.getRefConsultaUrl(), credencial);
         } catch (ErrorTfs e) {
-            if (ClienteTfs.RECHAZADA.equals(e.getErrorCode())) conexiones.marcarRechazo(p.getCveCuenta(), Instant.now());
+            // Solo si se acaba de probar: una ya marcada no se vuelve a marcar (el motivo puede ser del correo). Y solo si sigue
+            // guardada la misma: si la persona la cambió mientras TFS contestaba, la nueva no queda como rechazada.
+            if (ClienteTfs.RECHAZADA.equals(e.getErrorCode()) && guardada.isPresent() && !rechazada(guardada.get()))
+                conexiones.marcarRechazo(p.getCveCuenta(), guardada.get().getRefCifrado(), Instant.now());
             aplicador.registrarError(p.getIdProyecto(), "Consulta: " + e.getMessage());
             throw e;
         }
@@ -53,9 +57,14 @@ public class SincronizadorTfs {
         return r;
     }
 
-    private CredencialTfs credencial(String cveCuenta) {
-        Optional<ConexionTfsProjection> c = conexiones.deCuenta(cveCuenta);
+    private CredencialTfs credencial(Optional<ConexionTfsProjection> c) {
         if (c.isEmpty()) return null;
+        if (rechazada(c.get())) {
+            // TFS o el correo ya la rechazaron: probarla otra vez (el programador, cada periodo) sumaría intentos fallidos y
+            // el Directorio Activo puede bloquear la cuenta. No se llama a TFS hasta que la persona la cambie.
+            throw new ErrorTfs("Tu contraseña del Instituto fue rechazada y no la has actualizado. Escríbela otra vez en «Mi conexión»; "
+                    + "mientras tanto SICE no la vuelve a probar, para no bloquear tu cuenta.", HttpStatus.CONFLICT, ClienteTfs.RECHAZADA);
+        }
         try {
             return new CredencialTfs(c.get().getRefUsuario(), cifrador.descifrar(c.get().getRefCifrado()));
         } catch (IllegalStateException e) {
@@ -64,5 +73,9 @@ public class SincronizadorTfs {
             throw new ErrorTfs("SICE no pudo leer tu contraseña guardada. Escríbela otra vez en «Mi conexión».",
                     HttpStatus.CONFLICT, ClienteTfs.RECHAZADA);
         }
+    }
+
+    private static boolean rechazada(ConexionTfsProjection c) {
+        return Boolean.TRUE.equals(c.getIndRechazada());
     }
 }

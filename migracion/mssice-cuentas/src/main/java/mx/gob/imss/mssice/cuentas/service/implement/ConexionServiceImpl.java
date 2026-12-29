@@ -62,7 +62,8 @@ public class ConexionServiceImpl implements ConexionService {
     public ResponseServiceDto consultar() {
         try {
             CuentaProjection c = cuenta();
-            ConexionDto dto = conexiones.findByIdCuenta(c.getIdCuenta()).map(this::estado)
+            // Una conexión dada de baja (cuenta reactivada) ya no tiene contraseña: se pide como si nunca la hubiera capturado.
+            ConexionDto dto = conexiones.findByIdCuenta(c.getIdCuenta()).filter(e -> e.getStpBaja() == null).map(this::estado)
                     .orElseGet(() -> ConexionDto.builder().refUsuario(c.getCveCuenta()).indCapturada(false).indPedir(true)
                             .desMotivo("Captura tu contraseña del Instituto para que SICE consulte TFS y envíe tu correo.").build());
             return helpers.buildExito("Consulta exitosa.", dto);
@@ -102,6 +103,10 @@ public class ConexionServiceImpl implements ConexionService {
                 e.setStpModifica(ahora);
                 e.setCveUsuarioModifica(yo);
             }
+            // Capturarla de nuevo reactiva la conexión dada de baja (la fila es única por cuenta).
+            e.setStpBaja(null);
+            e.setCveUsuarioBaja(null);
+            e.setStpCaptura(ahora);
             e.setRefUsuario(usuario);
             e.setRefCifrado(cifrador.cifrar(s.getPassword()));
             // Contraseña nueva: lo que rechazaron TFS o el correo ya no aplica.
@@ -120,7 +125,7 @@ public class ConexionServiceImpl implements ConexionService {
     }
 
     ConexionDto estado(ConexionEntity e) {
-        Instant actualizada = e.getStpModifica() != null ? e.getStpModifica() : e.getStpAlta();
+        Instant actualizada = e.getStpCaptura() != null ? e.getStpCaptura() : e.getStpAlta();
         int dias = actualizada == null ? 0 : (int) Duration.between(actualizada, reloj.instant()).toDays();
         boolean vencida = dias >= DIAS_VIGENCIA;
         String motivo = null;

@@ -25,11 +25,16 @@ public class ConexionEntity {
     @Column(name = "id_cuenta", nullable = false, updatable = false)
     private Long idCuenta;
 
-    @Column(name = "ref_usuario", nullable = false, length = 150)
+    @Column(name = "ref_usuario", nullable = false, length = 151)
     private String refUsuario;
 
-    @Column(name = "ref_cifrado", nullable = false, length = 1000)
+    /** Null solo con la conexión dada de baja: al dar de baja la cuenta se borra (decisión del 28/12/2026, CHECK en V5). */
+    @Column(name = "ref_cifrado", length = 1100)
     private String refCifrado;
+
+    /** Cuándo la capturó la persona: de aquí salen los 30 días (V5). */
+    @Column(name = "stp_captura", nullable = false)
+    private Instant stpCaptura;
 
     @Column(name = "stp_rechazo_tfs")
     private Instant stpRechazoTfs;
@@ -51,4 +56,10 @@ public class ConexionEntity {
 
     @Column(name = "cve_usuario_modifica", length = 50)
     private String cveUsuarioModifica;
+
+    @Column(name = "stp_baja")
+    private Instant stpBaja;
+
+    @Column(name = "cve_usuario_baja", length = 50)
+    private String cveUsuarioBaja;
 }

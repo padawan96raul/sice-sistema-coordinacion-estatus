@@ -61,11 +61,12 @@ class CanalSmtpTest {
         doReturn(propio).when(canal).comoPersona(anyString(), anyString());
     }
 
-    private void conCuenta() {
+    private ConexionCorreoProjection conCuenta() {
         ConexionCorreoProjection guardada = mock(ConexionCorreoProjection.class);
         given(guardada.getRefUsuario()).willReturn("ana.demo@ejemplo.mx");
         given(guardada.getRefCifrado()).willReturn(cifrador.cifrar("Demo-1234"));
         given(conexiones.deCuenta("ana.demo")).willReturn(Optional.of(guardada));
+        return guardada;
     }
 
     @Test
@@ -94,12 +95,25 @@ class CanalSmtpTest {
 
     @Test
     void siElServidorRechazaLaContrasenaLaMarcaYAvisa() {
-        conCuenta();
+        ConexionCorreoProjection guardada = conCuenta();
         willThrow(new MailAuthenticationException("535")).given(propio).send(any(MimeMessage.class));
         assertThatThrownBy(() -> canal.enviar(c, para, List.of(), Instant.now()))
                 .isInstanceOf(CanalSmtp.ContrasenaRechazada.class).hasMessageContaining("Mi conexión");
-        verify(conexiones).marcarRechazo(eq("ana.demo"), any());
+        String probada = guardada.getRefCifrado();
+        verify(conexiones).marcarRechazo(eq("ana.demo"), eq(probada), any());
         verify(conexiones, never()).marcarUso(anyString(), any());
+    }
+
+    @Test
+    void unaContrasenaYaRechazadaNoSeVuelveAProbarNiSalePorElRelay() throws Exception {
+        ConexionCorreoProjection guardada = conCuenta();
+        given(guardada.getIndRechazada()).willReturn(true);
+        assertThatThrownBy(() -> canal.enviar(c, para, List.of(), Instant.now()))
+                .isInstanceOf(CanalSmtp.ContrasenaRechazada.class).hasMessageContaining("no la vuelve a probar");
+        verify(canal, never()).comoPersona(anyString(), anyString());
+        verify(propio, never()).send(any(MimeMessage.class));
+        verify(relay, never()).send(any(MimeMessage.class));
+        verify(conexiones, never()).marcarRechazo(anyString(), anyString(), any());
     }
 
     @Test

@@ -120,8 +120,8 @@ Hoy cada analista tiene su `estatus.db`. Para pasarlas a una sola base:
 
 | Hoy | Opción en el stack | Quién decide |
 |---|---|---|
-| Outlook COM (envía como la persona) | Relay SMTP institucional o Microsoft Graph con una cuenta de servicio. El correo deja de salir del buzón de la persona. | Arquitectura y responsable del sistema — `[POR DEFINIR]` |
-| TFS con sesión de Windows | Cuenta de servicio de TFS, con su credencial en un Secret de OpenShift (regla común 3) | Administración de TFS — `[POR DEFINIR]` |
+| Outlook COM (envía como la persona) | **Decidido el 22/12/2026:** SMTP autenticado con la cuenta del Instituto de cada persona («Mi conexión», guardada cifrada): el correo sigue saliendo de su buzón. Relay con cuenta de servicio solo para quien no la capture | Servidor, puerto y forma del usuario: Infraestructura — `[POR DEFINIR]` ([`solicitud-infraestructura.md`](solicitud-infraestructura.md)) |
+| TFS con sesión de Windows | **Decidido el 22/12/2026:** la cuenta del Instituto de la persona dueña del proyecto («Mi conexión»; NTLM, Negotiate o Basic). Cuenta de servicio con token, opcional, de respaldo | Host y autenticación: Infraestructura y Administración de TFS — `[POR DEFINIR]` |
 | OCR de Windows | Quitarlo, o un servicio de OCR institucional si existe | `[POR DEFINIR]` |
 | Carpeta compartida del equipo (`equipo.py`) | Ya no hace falta: el tablero lee la base central | — |
 | Archivos en disco: `tfs_imagen` (captura de TFS), capturas de dashboards y `ADJUNTOS/respaldos/<id>` (R-11) | **Aprobado el 17/12/2026:** NFS montado en el pod, como en GPIA (`gpia-archivos-proyecto`). La ruta es `NFS_RUTA/SICE/<AMBIENTE>/<tipo>/v<n>_<nombre>`, con el nombre limpio y validación de que la ruta quede dentro de la carpeta base. En `sicet_archivo` van la ruta relativa, MIME, tamaño y SHA-256. La dona del correo se genera al enviar y no se guarda | Decidido; falta el volumen NFS en la Solicitud de Arquitectura |
@@ -149,12 +149,13 @@ Cómo se despliega cada componente: [`guia-despliegue.md`](guia-despliegue.md).
 3. Enviar la Solicitud de Arquitectura.
 4. Construir el portal y los micros desde los arquetipos, empezando por cuentas y proyectos.
 5. Correr en paralelo con la app local durante un ciclo de estatus. Comparar los correos generados; las
-   pruebas `test_v*.py` sirven como oráculo.
+   pruebas `test_v*.py` sirven como oráculo. Guía y comparador: [`paralelo/`](paralelo/LEEME.md).
 6. Cargar los datos de cada PC y retirar la app local.
 
 ## 7. Riesgos
 
-- **El correo deja de salir del buzón de la persona.** Cambia lo que ven los destinatarios. Hay que
-  validarlo con los jefes de proyecto.
+- ~~**El correo deja de salir del buzón de la persona.**~~ Resuelto el 22/12/2026 con «Mi conexión»: sale de su buzón. Queda como
+  riesgo nuevo que **el Directorio Activo bloquee la cuenta** si se prueba una contraseña vencida: SICE no vuelve a probar una
+  contraseña rechazada hasta que la persona la cambie (corregido el 23/12/2026).
 - **TFS on-premise solo es accesible en la red interna.** Hay que confirmar que OpenShift llega a él.
 - **Los datos de cada PC pueden estar duplicados o no coincidir.** El paso 3 de la carga lo detecta.
