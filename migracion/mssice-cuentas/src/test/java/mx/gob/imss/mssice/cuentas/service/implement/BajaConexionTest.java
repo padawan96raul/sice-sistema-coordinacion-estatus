@@ -18,6 +18,7 @@ import java.util.Optional;
 import mx.gob.imss.mssice.cuentas.conexion.CifradorConexion;
 import mx.gob.imss.mssice.cuentas.dto.ConexionDto;
 import mx.gob.imss.mssice.cuentas.dto.ConexionSolicitudDto;
+import mx.gob.imss.mssice.cuentas.dto.CuentaSolicitudDto;
 import mx.gob.imss.mssice.cuentas.dto.ResponseServiceDto;
 import mx.gob.imss.mssice.cuentas.entity.ConexionEntity;
 import mx.gob.imss.mssice.cuentas.entity.CuentaEntity;
@@ -111,6 +112,50 @@ class BajaConexionTest {
             // currentTransactionStatus() no existe fuera de Spring.
         }
 
+        verify(conexiones, never()).darDeBajaPorCuenta(anyLong(), anyString(), any());
+    }
+
+    @Test
+    void reactivarUnaCuentaDaDeBajaCualquierContrasenaQueHubieraQuedado() {
+        comoUsuario("jefa.demo");
+        CuentaEntity ana = new CuentaEntity();
+        ana.setIdCuenta(5L);
+        ana.setCveCuenta("ana.demo");
+        ana.setStpBaja(ahora.minus(Duration.ofDays(3)));
+        ana.setCveUsuarioBaja("jefa.demo");
+        given(cuentas.findByCveCuenta("ana.demo")).willReturn(Optional.of(ana));
+        given(cuentas.idRolVigente("operativo")).willReturn(Optional.of(1));
+        given(cuentas.saveAndFlush(any(CuentaEntity.class))).willAnswer(i -> i.getArgument(0));
+        given(cuentas.consultarVigente(5L)).willReturn(Optional.of(mock(CuentaProjection.class)));
+        CuentaSolicitudDto s = new CuentaSolicitudDto();
+        s.setCveCuenta("ana.demo");
+        s.setNomCuenta("Ana (demo)");
+        s.setCveRol("operativo");
+
+        ResponseServiceDto r = servicioCuentas().registrarCuenta(s);
+
+        assertThat(r.getCode()).isEqualTo(201);
+        assertThat(ana.getStpBaja()).isNull();
+        verify(conexiones).darDeBajaPorCuenta(eq(5L), eq("jefa.demo"), any(Instant.class));
+    }
+
+    @Test
+    void unaCuentaNuevaNoTocaConexiones() {
+        comoUsuario("jefa.demo");
+        given(cuentas.findByCveCuenta("luis.demo")).willReturn(Optional.empty());
+        given(cuentas.idRolVigente("operativo")).willReturn(Optional.of(1));
+        given(cuentas.saveAndFlush(any(CuentaEntity.class))).willAnswer(i -> {
+            CuentaEntity c = i.getArgument(0);
+            c.setIdCuenta(7L);
+            return c;
+        });
+        given(cuentas.consultarVigente(7L)).willReturn(Optional.of(mock(CuentaProjection.class)));
+        CuentaSolicitudDto s = new CuentaSolicitudDto();
+        s.setCveCuenta("luis.demo");
+        s.setNomCuenta("Luis (demo)");
+        s.setCveRol("operativo");
+
+        assertThat(servicioCuentas().registrarCuenta(s).getCode()).isEqualTo(201);
         verify(conexiones, never()).darDeBajaPorCuenta(anyLong(), anyString(), any());
     }
 

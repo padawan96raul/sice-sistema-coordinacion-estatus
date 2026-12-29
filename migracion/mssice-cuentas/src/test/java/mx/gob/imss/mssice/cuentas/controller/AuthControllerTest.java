@@ -21,6 +21,7 @@ import mx.gob.imss.mssice.cuentas.directorio.DirectorioActivo;
 import mx.gob.imss.mssice.cuentas.directorio.ResultadoDirectorio;
 import mx.gob.imss.mssice.cuentas.exception.IntentionalException;
 import mx.gob.imss.mssice.cuentas.helpers.HelpersResponseService;
+import mx.gob.imss.mssice.cuentas.repository.ConexionRepository;
 import mx.gob.imss.mssice.cuentas.repository.CuentaRepository;
 import mx.gob.imss.mssice.cuentas.security.DecodificadorTokens;
 import mx.gob.imss.mssice.cuentas.security.EmisorToken;
@@ -52,6 +53,7 @@ class AuthControllerTest {
     @Autowired DecodificadorTokens decodificadores;
     @MockitoBean DirectorioActivo directorio;
     @MockitoBean CuentaRepository cuentas;
+    @MockitoBean ConexionRepository conexiones;
     @MockitoBean ContrasenasLocales contrasenas;
     @MockitoBean TransactionTemplate transaccion;
 

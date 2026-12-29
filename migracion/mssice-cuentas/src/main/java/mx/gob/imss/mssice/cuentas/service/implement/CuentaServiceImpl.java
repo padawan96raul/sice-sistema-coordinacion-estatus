@@ -93,6 +93,7 @@ public class CuentaServiceImpl implements CuentaService {
             CuentaEntity c = cuentaRepository.findByCveCuenta(usuario).orElse(null);
             if (c != null && c.getStpBaja() == null)
                 throw IntentionalException.conflict("Ya existe una cuenta con el usuario de red " + usuario + ".");
+            boolean reactivada = c != null;
             if (c == null) {
                 c = new CuentaEntity();
                 c.setCveCuenta(usuario);
@@ -108,6 +109,9 @@ public class CuentaServiceImpl implements CuentaService {
             aplicar(c, solicitud);
             c.setIndPendiente(false);
             Long id = cuentaRepository.saveAndFlush(c).getIdCuenta();
+            // Una cuenta reactivada nunca hereda una contraseña del Instituto (protocolo del 28/12/2026), ni siquiera una
+            // que se haya guardado en el mismo instante en que se daba de baja.
+            if (reactivada) conexionRepository.darDeBajaPorCuenta(id, yo, ahora);
             CuentaDto dto = mapper.toCuentaDto(cuentaRepository.consultarVigente(id).orElseThrow(() -> noExiste(id)));
             if (modo.isLocal()) {
                 String temporal = ContrasenasLocales.generarTemporal();

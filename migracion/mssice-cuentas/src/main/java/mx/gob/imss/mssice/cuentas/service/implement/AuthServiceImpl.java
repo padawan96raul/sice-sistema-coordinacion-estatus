@@ -22,6 +22,7 @@ import mx.gob.imss.mssice.cuentas.dto.RespuestaLoginDto;
 import mx.gob.imss.mssice.cuentas.dto.TokenDto;
 import mx.gob.imss.mssice.cuentas.exception.IntentionalException;
 import mx.gob.imss.mssice.cuentas.projection.CuentaProjection;
+import mx.gob.imss.mssice.cuentas.repository.ConexionRepository;
 import mx.gob.imss.mssice.cuentas.repository.CuentaRepository;
 import mx.gob.imss.mssice.cuentas.security.DecodificadorTokens;
 import mx.gob.imss.mssice.cuentas.security.EmisorToken;
@@ -53,6 +54,7 @@ public class AuthServiceImpl implements AuthService {
     private final ContrasenasLocales contrasenas;
     private final TransactionTemplate transaccion;
     private final CuentaRepository cuentaRepository;
+    private final ConexionRepository conexionRepository;
     private final EmisorToken emisor;
     private final DecodificadorTokens decodificadores;
     private final ListaNegraTokens listaNegra;
@@ -163,6 +165,7 @@ public class AuthServiceImpl implements AuthService {
                 Instant ahora = Instant.now();
                 if (c != null && c.getStpBaja() == null)
                     throw new RegistroRechazado(IntentionalException.conflict("Ya existe una cuenta con ese usuario. Si no recuerdas tu contraseña, pide a tu jefe de área que la restablezca."));
+                boolean reactivada = c != null;
                 if (c == null) {
                     c = new CuentaEntity();
                     c.setCveCuenta(usuario);
@@ -179,6 +182,8 @@ public class AuthServiceImpl implements AuthService {
                 c.setIdRol(idRol);
                 c.setIndPendiente(true);
                 Long id = cuentaRepository.saveAndFlush(c).getIdCuenta();
+                // Igual que el alta del jefe: la cuenta reactivada no hereda una contraseña del Instituto.
+                if (reactivada) conexionRepository.darDeBajaPorCuenta(id, usuario, ahora);
                 try {
                     contrasenas.establecer(id, solicitud.getPassword(), false, usuario);
                 } catch (IntentionalException e) {

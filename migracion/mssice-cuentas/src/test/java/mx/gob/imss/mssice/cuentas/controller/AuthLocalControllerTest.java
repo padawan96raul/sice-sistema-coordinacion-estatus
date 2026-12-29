@@ -23,6 +23,7 @@ import mx.gob.imss.mssice.cuentas.entity.CuentaEntity;
 import mx.gob.imss.mssice.cuentas.exception.IntentionalException;
 import mx.gob.imss.mssice.cuentas.helpers.HelpersResponseService;
 import mx.gob.imss.mssice.cuentas.repository.CredencialRepository;
+import mx.gob.imss.mssice.cuentas.repository.ConexionRepository;
 import mx.gob.imss.mssice.cuentas.repository.CuentaRepository;
 import mx.gob.imss.mssice.cuentas.security.DecodificadorTokens;
 import mx.gob.imss.mssice.cuentas.security.EmisorToken;
@@ -65,6 +66,7 @@ class AuthLocalControllerTest {
     @Autowired DecodificadorTokens decodificadores;
     @Autowired ContrasenasLocales contrasenas;
     @MockitoBean CuentaRepository cuentas;
+    @MockitoBean ConexionRepository conexiones;
     @MockitoBean CredencialRepository credenciales;
 
     private final Map<Long, CredencialEntity> tabla = new HashMap<>();
@@ -173,5 +175,23 @@ class AuthLocalControllerTest {
         mvc.perform(post("/v1/auth/registro").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"usuario\":\"ana.demo\",\"nombreCompleto\":\"Ana (demo)\",\"password\":\"MiClave2026\"}"))
                 .andExpect(status().isConflict());
+    }
+
+    @Test
+    void solicitarUnaCuentaDadaDeBajaLaReactivaSinSuContrasenaDelInstituto() throws Exception {
+        CuentaEntity deBaja = new CuentaEntity();
+        deBaja.setIdCuenta(5L);
+        deBaja.setCveCuenta("ana.demo");
+        deBaja.setStpBaja(java.time.Instant.parse("2026-12-20T10:00:00Z"));
+        deBaja.setCveUsuarioBaja("jefa.demo");
+        given(cuentas.findByCveCuenta("ana.demo")).willReturn(Optional.of(deBaja));
+        given(cuentas.idRolVigente("operativo")).willReturn(Optional.of(1));
+        given(cuentas.saveAndFlush(any())).willAnswer(i -> i.getArgument(0));
+        mvc.perform(post("/v1/auth/registro").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"usuario\":\"ana.demo\",\"nombreCompleto\":\"Ana (demo)\",\"password\":\"MiClave2026\"}"))
+                .andExpect(status().isOk());
+        assertThat(deBaja.getStpBaja()).isNull();
+        assertThat(deBaja.getIndPendiente()).isTrue();
+        verify(conexiones).darDeBajaPorCuenta(org.mockito.ArgumentMatchers.eq(5L), org.mockito.ArgumentMatchers.eq("ana.demo"), any());
     }
 }
